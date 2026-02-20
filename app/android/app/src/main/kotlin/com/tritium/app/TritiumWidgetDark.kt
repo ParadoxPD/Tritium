@@ -7,6 +7,8 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
+import android.util.Log
 import android.widget.RemoteViews
 import java.math.BigDecimal
 import kotlin.math.abs
@@ -14,6 +16,9 @@ import kotlin.math.pow
 import kotlin.math.sqrt
 
 class TritiumWidgetDark : AppWidgetProvider() {
+    companion object {
+        private const val TAG = "TritiumWidgetDark"
+    }
 
     override fun onUpdate(
         context: Context,
@@ -154,57 +159,71 @@ class TritiumWidgetDark : AppWidgetProvider() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
-        super.onReceive(context, intent)
+        val startMs = SystemClock.elapsedRealtime()
+        val action = intent.action ?: "null"
+        try {
+            super.onReceive(context, intent)
 
-        val widgetId =
-            intent.getIntExtra(
-                AppWidgetManager.EXTRA_APPWIDGET_ID,
-                AppWidgetManager.INVALID_APPWIDGET_ID
-            )
-        if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return
+            val widgetId =
+                intent.getIntExtra(
+                    AppWidgetManager.EXTRA_APPWIDGET_ID,
+                    AppWidgetManager.INVALID_APPWIDGET_ID
+                )
+            if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return
 
-        val prefs = context.getSharedPreferences("TritiumWidget_$widgetId", Context.MODE_PRIVATE)
+            val prefs = context.getSharedPreferences("TritiumWidget_$widgetId", Context.MODE_PRIVATE)
 
-        when (intent.action) {
-            "BUTTON_PRESS" -> {
-                val value = intent.getStringExtra("button_value") ?: return
-                val currentInput = prefs.getString("input", "") ?: ""
-                prefs.edit().putString("input", currentInput + value).apply()
-                updateAllWidgets(context)
-            }
-
-            "BUTTON_DELETE" -> {
-                val currentInput = prefs.getString("input", "") ?: ""
-                if (currentInput.isNotEmpty()) {
-                    prefs.edit().putString("input", currentInput.dropLast(1)).apply()
+            when (action) {
+                "BUTTON_PRESS" -> {
+                    val value = intent.getStringExtra("button_value") ?: return
+                    val currentInput = prefs.getString("input", "") ?: ""
+                    prefs.edit().putString("input", currentInput + value).apply()
+                    updateAllWidgets(context)
                 }
-                updateAllWidgets(context)
-            }
 
-            "BUTTON_CLEAR" -> {
-                prefs.edit().putString("input", "").putString("result", "0").apply()
-                updateAllWidgets(context)
-            }
-
-            "BUTTON_ANS" -> {
-                val currentInput = prefs.getString("input", "") ?: ""
-                val lastResult = prefs.getString("result", "0") ?: "0"
-                prefs.edit().putString("input", currentInput + lastResult).apply()
-                updateAllWidgets(context)
-            }
-
-            "BUTTON_EQUALS" -> {
-                val input = prefs.getString("input", "") ?: ""
-                if (input.isNotEmpty()) {
-                    val result = evaluateExpression(input)
-                    prefs.edit().putString("result", result).putString("input", "").apply()
+                "BUTTON_DELETE" -> {
+                    val currentInput = prefs.getString("input", "") ?: ""
+                    if (currentInput.isNotEmpty()) {
+                        prefs.edit().putString("input", currentInput.dropLast(1)).apply()
+                    }
+                    updateAllWidgets(context)
                 }
-                updateAllWidgets(context)
+
+                "BUTTON_CLEAR" -> {
+                    prefs.edit().putString("input", "").putString("result", "0").apply()
+                    updateAllWidgets(context)
+                }
+
+                "BUTTON_ANS" -> {
+                    val currentInput = prefs.getString("input", "") ?: ""
+                    val lastResult = prefs.getString("result", "0") ?: "0"
+                    prefs.edit().putString("input", currentInput + lastResult).apply()
+                    updateAllWidgets(context)
+                }
+
+                "BUTTON_EQUALS" -> {
+                    val input = prefs.getString("input", "") ?: ""
+                    if (input.isNotEmpty()) {
+                        val result = evaluateExpression(input)
+                        prefs.edit().putString("result", result).putString("input", "").apply()
+                    }
+                    updateAllWidgets(context)
+                }
+            }
+        } catch (t: Throwable) {
+            Log.e(TAG, "onReceive failed for action=$action", t)
+        } finally {
+            val tookMs = SystemClock.elapsedRealtime() - startMs
+            if (tookMs > 32) {
+                Log.w(TAG, "Slow widget event action=$action took=${tookMs}ms")
+            } else {
+                Log.d(TAG, "Widget event action=$action took=${tookMs}ms")
             }
         }
     }
 
     private fun evaluateExpression(expr: String): String {
+        val startMs = SystemClock.elapsedRealtime()
         return try {
             // Replace visual operators with math operators
             val cleanExpr =
@@ -226,7 +245,13 @@ class TritiumWidgetDark : AppWidgetProvider() {
                 else -> BigDecimal(result).stripTrailingZeros().toPlainString()
             }
         } catch (e: Exception) {
+            Log.w(TAG, "Expression evaluation failed for \"$expr\"", e)
             "Error"
+        } finally {
+            val tookMs = SystemClock.elapsedRealtime() - startMs
+            if (tookMs > 16) {
+                Log.w(TAG, "evaluateExpression took=${tookMs}ms exprLength=${expr.length}")
+            }
         }
     }
 

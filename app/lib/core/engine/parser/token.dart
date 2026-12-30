@@ -43,6 +43,7 @@ enum TokenType {
   eof,
 }
 
+/// One lexical unit of an expression, as produced by the tokenizer.
 class Token {
   final TokenType type;
   final String lexeme;

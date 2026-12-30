@@ -4,6 +4,7 @@ import 'package:app/core/engine/evaluator/evaluator.dart';
 import 'package:app/core/engine/evaluator/runtime_errors.dart';
 import 'package:app/core/engine/parser/parser.dart';
 import 'package:app/core/engine/parser/tokenizer.dart';
+import 'package:app/core/engine/trace.dart';
 import 'package:app/core/engine_result.dart';
 import 'package:app/core/eval_context.dart';
 import 'package:app/core/eval_types.dart';
@@ -32,6 +33,13 @@ class EvaluationEngine {
   final LoggerService _logger = LoggerService();
   int _callDepth = 0;
 
+  /// Set to record a [lastTrace] for every evaluation, at some cost in speed.
+  bool traceEnabled = false;
+
+  /// How the last traced evaluation was read and computed.
+  EvaluationTrace? get lastTrace => _trace;
+  EvaluationTrace? _trace;
+
   /// Evaluates [input], as typed by the user.
   ///
   /// Blank input evaluates to 0. Pass [updateAns] as false for evaluations the
@@ -41,6 +49,8 @@ class EvaluationEngine {
     EvalContext context, {
     bool updateAns = true,
   }) {
+    _trace = traceEnabled ? EvaluationTrace() : null;
+    _evaluator.onStep = _trace?.addStep;
     if (input.trim().isEmpty) {
       return EngineSuccess(const NumberValue(0), context);
     }
@@ -91,6 +101,7 @@ class EvaluationEngine {
       locals: locals,
       userFunctions: _userFunctions.keys,
     );
+    if (_callDepth == 0) _trace?.setTree(bound);
     final value = _evaluator.evaluate(bound, context);
     if (bound is BoundLetStatement) {
       _binder.defineVariable(bound.name, value.type());

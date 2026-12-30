@@ -13,7 +13,7 @@ const _degrees = EvalContext(angleMode: AngleMode.degrees);
 void main() {
   late EvaluationEngine engine;
 
-  setUpAll(() => LoggerService().enabled = false);
+  setUpAll(() => LoggerService().configure(debug: false, errors: false));
   setUp(() => engine = EvaluationEngine());
 
   Value eval(String input, [EvalContext context = const EvalContext()]) {

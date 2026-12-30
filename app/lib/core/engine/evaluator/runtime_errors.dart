@@ -1,5 +1,7 @@
 import 'package:app/core/engine_result.dart';
 
+/// Thrown while evaluating. The engine turns it into an [EngineError], so it
+/// never reaches the UI.
 class RuntimeError extends Error {
   final ErrorType type;
   final String message;

@@ -6,7 +6,6 @@ import 'package:app/core/eval_context.dart';
 import 'package:app/core/eval_types.dart';
 import 'package:app/services/algebra_service.dart';
 import 'package:app/services/geometry_service.dart';
-import 'package:app/services/logging_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:math_expressions/math_expressions.dart' as mexp;
 
@@ -15,9 +14,7 @@ void main() {
     late EvaluationEngine engine;
     late math.Random rng;
 
-    setUpAll(() {
-      LoggerService().enabled = false;
-    });
+    setUpAll(() {});
 
     setUp(() {
       engine = EvaluationEngine();

@@ -18,6 +18,9 @@ class Evaluator {
 
   final Map<String, Value> _variables = {};
 
+  /// Called with every computed operation, innermost first.
+  void Function(BoundExpression expression, Value value)? onStep;
+
   Evaluator({required this.callUserFunction}) {
     clearUserVariables();
   }
@@ -51,6 +54,12 @@ class Evaluator {
   }
 
   Value _evaluate(BoundExpression expr, EvalContext context) {
+    final value = _compute(expr, context);
+    onStep?.call(expr, value);
+    return value;
+  }
+
+  Value _compute(BoundExpression expr, EvalContext context) {
     switch (expr) {
       case BoundNumberLiteral():
         return NumberValue(expr.value);

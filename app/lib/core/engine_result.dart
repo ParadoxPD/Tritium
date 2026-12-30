@@ -55,5 +55,11 @@ enum ErrorType {
 
   // General
   unknown,
-  runtime,
+  runtime;
+
+  /// Whether other inputs could succeed: `1/x` fails at 0, but is not wrong.
+  bool get dependsOnValues => switch (this) {
+    divisionByZero || domainError || overflow => true,
+    _ => false,
+  };
 }

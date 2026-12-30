@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/custom_function.dart';
 
+/// Stores the custom functions as JSON in the app preferences.
 class FunctionRepository {
   static const _key = 'custom_functions';
 
@@ -19,6 +20,14 @@ class FunctionRepository {
     final raw = prefs.getString(_key);
     if (raw == null) return [];
 
+    try {
+      return _decode(raw);
+    } catch (_) {
+      return []; // Unreadable data must not stop the app from starting.
+    }
+  }
+
+  static List<CustomFunction> _decode(String raw) {
     final List data = jsonDecode(raw);
     return data
         .map(
@@ -29,10 +38,5 @@ class FunctionRepository {
           ),
         )
         .toList();
-  }
-
-  Future<void> clear() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_key);
   }
 }

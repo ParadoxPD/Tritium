@@ -1,6 +1,9 @@
+/// A function the user defined, such as `f(x, y) = x^2 + y`.
 class CustomFunction {
   final String name;
   final List<String> parameters;
+
+  /// Expression in terms of [parameters].
   final String formula;
 
   CustomFunction({
@@ -8,16 +11,4 @@ class CustomFunction {
     required this.parameters,
     required this.formula,
   });
-
-  Map<String, dynamic> toJson() {
-    return {'name': name, 'parameters': parameters, 'formula': formula};
-  }
-
-  factory CustomFunction.fromJson(Map<String, dynamic> json) {
-    return CustomFunction(
-      name: json['name'],
-      parameters: List<String>.from(json['parameters']),
-      formula: json['formula'],
-    );
-  }
 }

@@ -2,116 +2,88 @@ import 'package:app/core/engine.dart';
 import 'package:app/core/engine_result.dart';
 import 'package:app/core/eval_context.dart';
 import 'package:app/core/eval_types.dart';
+import 'package:app/models/custom_function.dart';
 import 'package:app/repositories/function_repository.dart';
-import '../models/custom_function.dart';
+import 'package:flutter/foundation.dart';
 
-class FunctionService {
+/// The user's functions: stored, validated and made available to the engine,
+/// so `f(2)` works in any expression.
+class FunctionService extends ChangeNotifier {
+  static final _identifier = RegExp(r'^[a-zA-Z_][a-zA-Z0-9_]*$');
+
   final FunctionRepository _repo;
   final EvaluationEngine _engine;
-  final List<CustomFunction> _raw = [];
-
-  // Expose repository for testing or advanced usage if needed
-  FunctionRepository get repository => _repo;
+  List<CustomFunction> _functions = [];
 
   FunctionService(this._repo, this._engine);
 
-  List<CustomFunction> get currentFunctions => List.unmodifiable(_raw);
+  List<CustomFunction> get currentFunctions => List.unmodifiable(_functions);
 
-  Future<void> restore() async {
-    final list = await _repo.load();
-    setFunctions(list);
+  Future<void> restore() async => _apply(await _repo.load());
+
+  Future<void> setFunctions(List<CustomFunction> list) {
+    _apply(list);
+    return _repo.save(_functions);
   }
 
-  void setFunctions(List<CustomFunction> list) {
-    _raw
-      ..clear()
-      ..addAll(list);
-
-    _repo.save(list);
+  void _apply(List<CustomFunction> list) {
+    _functions = [...list];
+    _engine.setUserFunctions({
+      for (final f in _functions) f.name: UserFunction(f.parameters, f.formula),
+    });
+    notifyListeners();
   }
 
-  /// Evaluate a custom function with given arguments
-  Value? evaluateFunction(String name, List<Value> args) {
-    final func = _raw.firstWhere(
-      (f) => f.name == name,
-      orElse: () => throw Exception('Function $name not found'),
-    );
+  Future<void> deleteFunction(int index) =>
+      setFunctions([..._functions]..removeAt(index));
 
-    if (args.length != func.parameters.length) {
-      throw Exception(
-        'Function $name expects ${func.parameters.length} arguments, got ${args.length}',
-      );
+  bool isDefined(String name) => _functions.any((f) => f.name == name);
+
+  CustomFunction? getFunction(String name) =>
+      _functions.where((f) => f.name == name).firstOrNull;
+
+  /// Why [name] cannot be used for a function or parameter; null if it can.
+  String? nameError(String name) {
+    if (!_identifier.hasMatch(name)) {
+      return 'Use letters, numbers and underscores, starting with a letter';
     }
-
-    // Create a context with parameter bindings
-    final variables = <String, Value>{};
-    for (int i = 0; i < func.parameters.length; i++) {
-      variables[func.parameters[i]] = args[i];
-    }
-
-    final context = EvalContext(variables: variables);
-    final result = _engine.evaluate(func.formula, context);
-
-    if (result is EngineSuccess) {
-      return result.value;
-    } else if (result is EngineError) {
-      throw Exception('Evaluation error: ${result.message}');
-    }
-
+    if (_engine.isReservedName(name)) return '"$name" is built in';
     return null;
   }
 
-  /// Test a formula with dummy values to check if it's valid
-  bool validateFormula(String formula, List<String> parameters) {
-    // Create test context with dummy parameter values
-    final testVars = <String, Value>{};
-    for (var param in parameters) {
-      testVars[param] = const NumberValue(1.0);
-    }
-
-    final testContext = EvalContext(variables: testVars);
-    final result = _engine.evaluate(formula, testContext);
-
-    return result is EngineSuccess;
-  }
-
-  /// Get validation error for a formula
+  /// Why [formula] cannot be saved; null if it can.
+  ///
+  /// Only mistakes in the formula itself count. `1/(x-1)` is valid even though
+  /// it has no value for the x used to try it out.
   String? getValidationError(String formula, List<String> parameters) {
-    // Create test context with dummy parameter values
-    final testVars = <String, Value>{};
-    for (var param in parameters) {
-      testVars[param] = const NumberValue(1.0);
-    }
-
-    final testContext = EvalContext(variables: testVars);
-    final result = _engine.evaluate(formula, testContext);
-
-    if (result is EngineError) {
-      return result.message;
-    }
-
-    return null;
+    final result = _engine.evaluate(
+      formula,
+      EvalContext(
+        variables: {for (final p in parameters) p: const NumberValue(1)},
+      ),
+      updateAns: false,
+    );
+    return switch (result) {
+      EngineError(:final type, :final message) when !type.dependsOnValues =>
+        message,
+      _ => null,
+    };
   }
 
-  /// Check if a function name is already defined
-  bool isDefined(String name) {
-    return _raw.any((f) => f.name == name);
-  }
-
-  /// Delete a function by index
-  void deleteFunction(int index) {
-    if (index >= 0 && index < _raw.length) {
-      _raw.removeAt(index);
-      _repo.save(_raw);
-    }
-  }
-
-  /// Get a function by name
-  CustomFunction? getFunction(String name) {
-    try {
-      return _raw.firstWhere((f) => f.name == name);
-    } catch (_) {
-      return null;
-    }
+  /// Calls the function [name] with [args].
+  EngineResult evaluateFunction(
+    String name,
+    List<Value> args, {
+    AngleMode angleMode = AngleMode.radians,
+  }) {
+    final names = [for (var i = 0; i < args.length; i++) 'arg_$i'];
+    return _engine.evaluate(
+      '$name(${names.join(', ')})',
+      EvalContext(
+        variables: Map.fromIterables(names, args),
+        angleMode: angleMode,
+      ),
+      updateAns: false,
+    );
   }
 }

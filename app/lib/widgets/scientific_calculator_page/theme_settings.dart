@@ -3,6 +3,7 @@ import 'package:app/theme/theme_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+/// Lets the user search and pick a theme, or create a pastel one.
 class ThemeSettingsDialog extends StatefulWidget {
   const ThemeSettingsDialog({super.key});
 
@@ -34,12 +35,6 @@ class _ThemeSettingsDialogState extends State<ThemeSettingsDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final filterMode = ValueNotifier<ThemeMode>(
-      context.read<ThemeProvider>().currentThemeGroup,
-    );
-    final searchController = TextEditingController();
-    final searchQuery = ValueNotifier('');
-
     return Consumer<ThemeProvider>(
       builder: (context, provider, _) {
         final current = provider.currentTheme;
@@ -52,7 +47,7 @@ class _ThemeSettingsDialogState extends State<ThemeSettingsDialog> {
           ),
           contentPadding: const EdgeInsets.only(top: 20),
           content: SizedBox(
-            width: double.maxFinite,
+            width: 420,
             height: 450,
             child: Column(
               children: [
@@ -123,8 +118,9 @@ class _ThemeSettingsDialogState extends State<ThemeSettingsDialog> {
                               ? themes
                               : themes
                                     .where(
-                                      (t) =>
-                                          t.name.toLowerCase().contains(query),
+                                      (t) => themeName(
+                                        t,
+                                      ).toLowerCase().contains(query),
                                     )
                                     .toList();
 
@@ -144,6 +140,7 @@ class _ThemeSettingsDialogState extends State<ThemeSettingsDialog> {
           ),
           actions: [
             IconButton(
+              tooltip: 'Create pastel theme',
               icon: const Icon(Icons.water_drop),
               onPressed: () async {
                 final color = await showDialog<Color>(
@@ -168,6 +165,7 @@ class _ThemeSettingsDialogState extends State<ThemeSettingsDialog> {
   }
 }
 
+/// One theme in the list, drawn in its own colours.
 class ThemeTile extends StatelessWidget {
   final ThemeType type;
 
@@ -176,9 +174,7 @@ class ThemeTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.read<ThemeProvider>();
-    final preview = type == ThemeType.customPastel
-        ? provider.currentTheme
-        : ThemeProvider.getThemeData(type);
+    final preview = provider.preview(type);
     final current = provider.currentTheme;
 
     return Selector<ThemeProvider, bool>(
@@ -227,12 +223,7 @@ class ThemeTile extends StatelessWidget {
                 // ───── Theme name ─────
                 Expanded(
                   child: Text(
-                    type.name
-                        .replaceAllMapped(
-                          RegExp(r'([A-Z])'),
-                          (m) => ' ${m.group(0)}',
-                        )
-                        .trim(),
+                    themeName(type),
                     style: TextStyle(
                       color: preview.foreground,
                       fontWeight: isSelected
@@ -316,6 +307,7 @@ class _ThemePreviewSwatch extends StatelessWidget {
   );
 }
 
+/// Returns the seed colour the user tapped.
 class _PastelPickerDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -365,6 +357,7 @@ class _PastelPickerDialog extends StatelessWidget {
     ];
 
     return AlertDialog(
+      scrollable: true,
       title: const Text('Create Pastel Theme'),
       content: Wrap(
         spacing: 12,

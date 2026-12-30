@@ -419,8 +419,6 @@ abstract class AppThemeData {
   Color get subtle;
 
   Color get primaryTextColor => Colors.white;
-  Color get secondaryTextColor => Colors.black;
-
   Color get primary;
   Color get secondary;
   Color get accent;
@@ -435,9 +433,6 @@ abstract class AppThemeData {
   Color get buttonOperator;
   Color get buttonFunction;
   Color get buttonSpecial;
-  Color get buttonEquals;
-  Color get buttonClear;
-
   Color shiftColor(Color background) =>
       getOklchShiftAlphaColors(background).shift;
   Color alphaColor(Color background) =>
@@ -445,10 +440,15 @@ abstract class AppThemeData {
 
   // Generate Material ThemeData
   ThemeData toThemeData() {
-    return ThemeData.dark().copyWith(
+    final isDark = background.computeLuminance() < 0.5;
+    final base = isDark ? ThemeData.dark() : ThemeData.light();
+    final scheme = isDark
+        ? const ColorScheme.dark()
+        : const ColorScheme.light();
+    return base.copyWith(
       scaffoldBackgroundColor: background,
 
-      colorScheme: ColorScheme.dark(
+      colorScheme: scheme.copyWith(
         primary: primary,
         secondary: secondary,
         error: error,
@@ -456,6 +456,21 @@ abstract class AppThemeData {
         onSurface: foreground,
         onPrimary: background,
         onSecondary: background,
+        onSurfaceVariant: muted,
+        outline: muted,
+        outlineVariant: subtle,
+        // Selected chips and segments.
+        secondaryContainer: Color.alphaBlend(
+          primary.withValues(alpha: 0.25),
+          surface,
+        ),
+        onSecondaryContainer: foreground,
+        // Menus, dialogs, sheets and switch tracks.
+        surfaceContainerLowest: surface,
+        surfaceContainerLow: surface,
+        surfaceContainer: surface,
+        surfaceContainerHigh: surface,
+        surfaceContainerHighest: panel,
       ),
 
       cardTheme: CardThemeData(
@@ -464,20 +479,23 @@ abstract class AppThemeData {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
 
-      textTheme: TextTheme(
-        titleLarge: TextStyle(
-          color: foreground,
-          fontSize: 22,
-          fontWeight: FontWeight.bold,
+      // Merged, so the platform's font and the other styles are kept.
+      textTheme: base.textTheme.merge(
+        TextTheme(
+          titleLarge: TextStyle(
+            color: foreground,
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+          ),
+          titleMedium: TextStyle(
+            color: foreground,
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+          ),
+          bodyLarge: TextStyle(color: foreground, fontSize: 16),
+          bodyMedium: TextStyle(color: foreground, fontSize: 14),
+          bodySmall: TextStyle(color: muted, fontSize: 12),
         ),
-        titleMedium: TextStyle(
-          color: foreground,
-          fontSize: 18,
-          fontWeight: FontWeight.w600,
-        ),
-        bodyLarge: TextStyle(color: foreground, fontSize: 16),
-        bodyMedium: TextStyle(color: foreground, fontSize: 14),
-        bodySmall: TextStyle(color: muted, fontSize: 12),
       ),
 
       inputDecorationTheme: InputDecorationTheme(
@@ -512,6 +530,8 @@ abstract class AppThemeData {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
       ),
+
+      sliderTheme: SliderThemeData(inactiveTrackColor: subtle),
 
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: surface,
@@ -669,12 +689,6 @@ class OneDarkProTheme extends AppThemeData {
 
   @override
   Color get buttonSpecial => OneDarkProColors.purple;
-
-  @override
-  Color get buttonEquals => OneDarkProColors.green;
-
-  @override
-  Color get buttonClear => OneDarkProColors.red;
 }
 
 /// Gruvbox theme implementation
@@ -732,12 +746,6 @@ class GruvboxTheme extends AppThemeData {
 
   @override
   Color get buttonSpecial => GruvboxColors.purple;
-
-  @override
-  Color get buttonEquals => GruvboxColors.green;
-
-  @override
-  Color get buttonClear => GruvboxColors.red;
 }
 
 // --- DARK THEME IMPLEMENTATIONS ---
@@ -779,10 +787,6 @@ class NordTheme extends AppThemeData {
   Color get buttonFunction => NordColors.cyan;
   @override
   Color get buttonSpecial => NordColors.purple;
-  @override
-  Color get buttonEquals => NordColors.green;
-  @override
-  Color get buttonClear => NordColors.red;
 }
 
 class TokyoNightTheme extends AppThemeData {
@@ -822,10 +826,6 @@ class TokyoNightTheme extends AppThemeData {
   Color get buttonFunction => TokyoNightColors.blue;
   @override
   Color get buttonSpecial => TokyoNightColors.purple;
-  @override
-  Color get buttonEquals => TokyoNightColors.green;
-  @override
-  Color get buttonClear => TokyoNightColors.red;
 }
 
 class DraculaTheme extends AppThemeData {
@@ -865,10 +865,6 @@ class DraculaTheme extends AppThemeData {
   Color get buttonFunction => DraculaColors.purple;
   @override
   Color get buttonSpecial => DraculaColors.orange;
-  @override
-  Color get buttonEquals => DraculaColors.green;
-  @override
-  Color get buttonClear => DraculaColors.red;
 }
 
 class NightOwlTheme extends AppThemeData {
@@ -908,10 +904,6 @@ class NightOwlTheme extends AppThemeData {
   Color get buttonFunction => NightOwlColors.blue;
   @override
   Color get buttonSpecial => NightOwlColors.purple;
-  @override
-  Color get buttonEquals => NightOwlColors.yellow;
-  @override
-  Color get buttonClear => NightOwlColors.red;
 }
 
 class MonokaiTheme extends AppThemeData {
@@ -951,10 +943,6 @@ class MonokaiTheme extends AppThemeData {
   Color get buttonFunction => MonokaiColors.blue;
   @override
   Color get buttonSpecial => MonokaiColors.purple;
-  @override
-  Color get buttonEquals => MonokaiColors.green;
-  @override
-  Color get buttonClear => MonokaiColors.red;
 }
 
 class CatppuccinMochaTheme extends AppThemeData {
@@ -994,10 +982,6 @@ class CatppuccinMochaTheme extends AppThemeData {
   Color get buttonFunction => CatppuccinMochaColors.blue;
   @override
   Color get buttonSpecial => CatppuccinMochaColors.purple;
-  @override
-  Color get buttonEquals => CatppuccinMochaColors.green;
-  @override
-  Color get buttonClear => CatppuccinMochaColors.red;
 }
 
 class GitHubDarkTheme extends AppThemeData {
@@ -1037,10 +1021,6 @@ class GitHubDarkTheme extends AppThemeData {
   Color get buttonFunction => GitHubDarkColors.purple;
   @override
   Color get buttonSpecial => GitHubDarkColors.muted;
-  @override
-  Color get buttonEquals => GitHubDarkColors.green;
-  @override
-  Color get buttonClear => GitHubDarkColors.red;
 }
 
 class AyuDarkTheme extends AppThemeData {
@@ -1080,10 +1060,6 @@ class AyuDarkTheme extends AppThemeData {
   Color get buttonFunction => AyuDarkColors.blue;
   @override
   Color get buttonSpecial => AyuDarkColors.purple;
-  @override
-  Color get buttonEquals => AyuDarkColors.green;
-  @override
-  Color get buttonClear => AyuDarkColors.red;
 }
 
 class DefaultDarkTheme extends AppThemeData {
@@ -1125,10 +1101,6 @@ class DefaultDarkTheme extends AppThemeData {
   Color get buttonFunction => DefaultDarkColors.blue;
   @override
   Color get buttonSpecial => DefaultDarkColors.purple;
-  @override
-  Color get buttonEquals => DefaultDarkColors.green;
-  @override
-  Color get buttonClear => DefaultDarkColors.red;
 }
 
 class MidnightTheme extends AppThemeData {
@@ -1170,10 +1142,6 @@ class MidnightTheme extends AppThemeData {
   Color get buttonFunction => MidnightColors.blue;
   @override
   Color get buttonSpecial => MidnightColors.purple;
-  @override
-  Color get buttonEquals => MidnightColors.green;
-  @override
-  Color get buttonClear => MidnightColors.red;
 }
 
 class AmoledBlackTheme extends AppThemeData {
@@ -1215,10 +1183,6 @@ class AmoledBlackTheme extends AppThemeData {
   Color get buttonFunction => AmoledBlackColors.blue;
   @override
   Color get buttonSpecial => AmoledBlackColors.purple;
-  @override
-  Color get buttonEquals => AmoledBlackColors.green;
-  @override
-  Color get buttonClear => AmoledBlackColors.red;
 }
 
 class DarkOceanTheme extends AppThemeData {
@@ -1260,10 +1224,6 @@ class DarkOceanTheme extends AppThemeData {
   Color get buttonFunction => DarkOceanColors.blue;
   @override
   Color get buttonSpecial => DarkOceanColors.purple;
-  @override
-  Color get buttonEquals => DarkOceanColors.green;
-  @override
-  Color get buttonClear => DarkOceanColors.red;
 }
 
 class ForestNightTheme extends AppThemeData {
@@ -1305,10 +1265,6 @@ class ForestNightTheme extends AppThemeData {
   Color get buttonFunction => ForestNightColors.green;
   @override
   Color get buttonSpecial => ForestNightColors.purple;
-  @override
-  Color get buttonEquals => ForestNightColors.green;
-  @override
-  Color get buttonClear => ForestNightColors.red;
 }
 
 class PurpleDreamsTheme extends AppThemeData {
@@ -1350,10 +1306,6 @@ class PurpleDreamsTheme extends AppThemeData {
   Color get buttonFunction => PurpleDreamsColors.purple;
   @override
   Color get buttonSpecial => PurpleDreamsColors.blue;
-  @override
-  Color get buttonEquals => PurpleDreamsColors.green;
-  @override
-  Color get buttonClear => PurpleDreamsColors.red;
 }
 
 class CyberpunkTheme extends AppThemeData {
@@ -1395,10 +1347,6 @@ class CyberpunkTheme extends AppThemeData {
   Color get buttonFunction => CyberpunkColors.blue;
   @override
   Color get buttonSpecial => CyberpunkColors.purple;
-  @override
-  Color get buttonEquals => CyberpunkColors.green;
-  @override
-  Color get buttonClear => CyberpunkColors.red;
 }
 
 class SunsetTheme extends AppThemeData {
@@ -1440,10 +1388,6 @@ class SunsetTheme extends AppThemeData {
   Color get buttonFunction => SunsetColors.purple;
   @override
   Color get buttonSpecial => SunsetColors.red;
-  @override
-  Color get buttonEquals => SunsetColors.green;
-  @override
-  Color get buttonClear => SunsetColors.red;
 }
 
 // --- LIGHT THEME IMPLEMENTATIONS ---
@@ -1486,27 +1430,7 @@ class GitHubLightTheme extends AppThemeData {
   @override
   Color get buttonSpecial => GitHubLightColors.subtle;
   @override
-  Color get buttonEquals => GitHubLightColors.green;
-  @override
-  Color get buttonClear => GitHubLightColors.red;
-
-  @override
   Color get primaryTextColor => Colors.black;
-
-  @override
-  Color get secondaryTextColor => Colors.white;
-
-  @override
-  ThemeData toThemeData() {
-    return super.toThemeData().copyWith(
-      brightness: Brightness.light,
-      colorScheme: ColorScheme.light(
-        primary: primary,
-        surface: surface,
-        error: error,
-      ),
-    );
-  }
 }
 
 class OneLightTheme extends AppThemeData {
@@ -1547,15 +1471,7 @@ class OneLightTheme extends AppThemeData {
   @override
   Color get buttonSpecial => OneLightColors.orange;
   @override
-  Color get buttonEquals => OneLightColors.green;
-  @override
-  Color get buttonClear => OneLightColors.red;
-
-  @override
   Color get primaryTextColor => Colors.black;
-
-  @override
-  Color get secondaryTextColor => Colors.white;
 }
 
 class SolarizedLightTheme extends AppThemeData {
@@ -1596,15 +1512,7 @@ class SolarizedLightTheme extends AppThemeData {
   @override
   Color get buttonSpecial => SolarizedLightColors.purple;
   @override
-  Color get buttonEquals => SolarizedLightColors.green;
-  @override
-  Color get buttonClear => SolarizedLightColors.red;
-
-  @override
   Color get primaryTextColor => Colors.black;
-
-  @override
-  Color get secondaryTextColor => Colors.white;
 }
 
 class CatppuccinLatteTheme extends AppThemeData {
@@ -1645,15 +1553,7 @@ class CatppuccinLatteTheme extends AppThemeData {
   @override
   Color get buttonSpecial => CatppuccinLatteColors.purple;
   @override
-  Color get buttonEquals => CatppuccinLatteColors.green;
-  @override
-  Color get buttonClear => CatppuccinLatteColors.red;
-
-  @override
   Color get primaryTextColor => Colors.black;
-
-  @override
-  Color get secondaryTextColor => Colors.white;
 }
 
 class EverforestLightTheme extends AppThemeData {
@@ -1694,15 +1594,7 @@ class EverforestLightTheme extends AppThemeData {
   @override
   Color get buttonSpecial => EverforestLightColors.purple;
   @override
-  Color get buttonEquals => EverforestLightColors.green;
-  @override
-  Color get buttonClear => EverforestLightColors.red;
-
-  @override
   Color get primaryTextColor => Colors.black;
-
-  @override
-  Color get secondaryTextColor => Colors.white;
 }
 
 class DefaultLightTheme extends AppThemeData {
@@ -1745,41 +1637,10 @@ class DefaultLightTheme extends AppThemeData {
   @override
   Color get buttonSpecial => DefaultLightColors.purple;
   @override
-  Color get buttonEquals => DefaultLightColors.green;
-  @override
-  Color get buttonClear => DefaultLightColors.red;
-
-  @override
   Color get primaryTextColor => Colors.black;
-  @override
-  Color get secondaryTextColor => Colors.white;
 }
 
-class PastelThemeGenerator {
-  static OKLCH pastelize(
-    OKLCH base, {
-    double l = 0.92,
-    double c = 0.07,
-    double hueShift = 0,
-  }) {
-    return OKLCH(
-      l.clamp(0.0, 1.0),
-      c.clamp(0.0, 0.15),
-      (base.h + hueShift + 360) % 360,
-    );
-  }
-
-  static Color make(
-    AppThemeData theme,
-    OKLCH base, {
-    required double l,
-    required double c,
-    double hueShift = 0,
-  }) {
-    return theme.oklchToRgb(pastelize(base, l: l, c: c, hueShift: hueShift));
-  }
-}
-
+/// A light theme whose colours all derive from the hue of one [seed] colour.
 class PastelGeneratedTheme extends AppThemeData {
   final Color seed;
 
@@ -1848,14 +1709,5 @@ class PastelGeneratedTheme extends AppThemeData {
   Color get buttonSpecial => accent;
 
   @override
-  Color get buttonEquals => success;
-
-  @override
-  Color get buttonClear => error;
-
-  @override
   Color get primaryTextColor => Colors.black;
-
-  @override
-  Color get secondaryTextColor => Colors.white;
 }

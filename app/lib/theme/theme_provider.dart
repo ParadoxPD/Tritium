@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'accessible_theme.dart';
 import 'theme_data.dart';
 
 enum ThemeType {
@@ -51,6 +52,12 @@ enum ThemeType {
   customPastel,
 }
 
+/// Turns a [ThemeType] into a readable name: `oneDarkPro` -> `One Dark Pro`.
+String themeName(ThemeType type) =>
+    type.name[0].toUpperCase() +
+    type.name.substring(1).replaceAllMapped(RegExp('[A-Z]'), (m) => ' ${m[0]}');
+
+/// The selected theme, remembered across restarts.
 class ThemeProvider extends ChangeNotifier {
   AppThemeData _currentTheme = OneDarkProTheme();
   ThemeType _themeType = ThemeType.oneDarkPro;
@@ -60,6 +67,8 @@ class ThemeProvider extends ChangeNotifier {
   static const _themeGroupKey = 'selected_theme_group';
   static const _pastelSeedKey = 'pastel_seed';
   int? _customPastelSeed;
+  bool _highContrast = false;
+  bool _colorBlind = false;
 
   ThemeProvider() {
     _loadTheme();
@@ -69,7 +78,6 @@ class ThemeProvider extends ChangeNotifier {
   ThemeData get theme => _currentTheme.toThemeData();
   ThemeType get themeType => _themeType;
   ThemeMode get currentThemeGroup => _currentThemeGroup;
-  String get pastelSeedKey => _pastelSeedKey;
 
   Future<void> _loadTheme() async {
     final prefs = await SharedPreferences.getInstance();
@@ -99,129 +107,57 @@ class ThemeProvider extends ChangeNotifier {
         : ThemeMode.dark;
 
     _updateTheme();
+    notifyListeners();
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_themeKey, type.name);
     await prefs.setString(_themeGroupKey, _currentThemeGroup.name);
-
-    notifyListeners();
   }
 
   void _updateTheme() {
-    switch (_themeType) {
-      // ---------------- DARK ----------------
-      case ThemeType.oneDarkPro:
-        _currentTheme = OneDarkProTheme();
-        break;
-      case ThemeType.gruvbox:
-        _currentTheme = GruvboxTheme();
-        break;
-      case ThemeType.nord:
-        _currentTheme = NordTheme();
-        break;
-      case ThemeType.tokyoNight:
-        _currentTheme = TokyoNightTheme();
-        break;
-      case ThemeType.dracula:
-        _currentTheme = DraculaTheme();
-        break;
-      case ThemeType.nightOwl:
-        _currentTheme = NightOwlTheme();
-        break;
-      case ThemeType.githubDark:
-        _currentTheme = GitHubDarkTheme();
-        break;
-      case ThemeType.monokai:
-        _currentTheme = MonokaiTheme();
-        break;
-      case ThemeType.catppuccinMocha:
-        _currentTheme = CatppuccinMochaTheme();
-        break;
-      case ThemeType.ayuDark:
-        _currentTheme = AyuDarkTheme();
-        break;
-
-      case ThemeType.defaultDark:
-        _currentTheme = DefaultDarkTheme();
-        break;
-      case ThemeType.midnight:
-        _currentTheme = MidnightTheme();
-        break;
-      case ThemeType.amoledBlack:
-        _currentTheme = AmoledBlackTheme();
-        break;
-      case ThemeType.darkOcean:
-        _currentTheme = DarkOceanTheme();
-        break;
-      case ThemeType.forestNight:
-        _currentTheme = ForestNightTheme();
-        break;
-      case ThemeType.purpleDreams:
-        _currentTheme = PurpleDreamsTheme();
-        break;
-      case ThemeType.cyberpunk:
-        _currentTheme = CyberpunkTheme();
-        break;
-      case ThemeType.sunset:
-        _currentTheme = SunsetTheme();
-        break;
-
-      // ---------------- LIGHT ----------------
-      case ThemeType.githubLight:
-        _currentTheme = GitHubLightTheme();
-        break;
-      case ThemeType.oneLight:
-        _currentTheme = OneLightTheme();
-        break;
-      case ThemeType.solarizedLight:
-        _currentTheme = SolarizedLightTheme();
-        break;
-      case ThemeType.catppuccinLatte:
-        _currentTheme = CatppuccinLatteTheme();
-        break;
-      case ThemeType.everforestLight:
-        _currentTheme = EverforestLightTheme();
-        break;
-      case ThemeType.defaultLight:
-        _currentTheme = DefaultLightTheme();
-        break;
-
-      // -------- AUTO-GENERATED PASTELS --------
-      case ThemeType.pastelBlue:
-        _currentTheme = PastelGeneratedTheme(const Color(0xFF5DA9E9));
-        break;
-      case ThemeType.pastelMint:
-        _currentTheme = PastelGeneratedTheme(const Color(0xFF4ADE80));
-        break;
-      case ThemeType.pastelLavender:
-        _currentTheme = PastelGeneratedTheme(const Color(0xFFB692F6));
-        break;
-      case ThemeType.pastelPeach:
-        _currentTheme = PastelGeneratedTheme(const Color(0xFFFFB4A2));
-        break;
-      case ThemeType.pastelRose:
-        _currentTheme = PastelGeneratedTheme(const Color(0xFFF472B6));
-        break;
-
-      case ThemeType.customPastel:
-        final seed = _customPastelSeed ?? 0xFF5DA9E9;
-        _currentTheme = PastelGeneratedTheme(Color(seed));
-        break;
-    }
+    final base = preview(_themeType);
+    _currentTheme = _highContrast || _colorBlind
+        ? AccessibleTheme(
+            base,
+            highContrast: _highContrast,
+            colorBlind: _colorBlind,
+          )
+        : base;
   }
 
+  /// The colours of [type]; the custom pastel uses the colour the user chose.
+  AppThemeData preview(ThemeType type) =>
+      type == ThemeType.customPastel && _customPastelSeed != null
+      ? PastelGeneratedTheme(Color(_customPastelSeed!))
+      : getThemeData(type);
+
+  /// Applies the accessibility settings on top of the selected theme.
+  void setAccessibility({
+    required bool highContrast,
+    required bool colorBlind,
+  }) {
+    if (highContrast == _highContrast && colorBlind == _colorBlind) return;
+    _highContrast = highContrast;
+    _colorBlind = colorBlind;
+    _updateTheme();
+    notifyListeners();
+  }
+
+  /// Reads the saved theme; also used after all app data was cleared.
+  Future<void> reload() => _loadTheme();
+
+  /// Creates and selects a pastel theme from the hue of [seed].
   Future<void> setCustomPastel(Color seed) async {
     _customPastelSeed = seed.toARGB32();
     _themeType = ThemeType.customPastel;
     _currentThemeGroup = ThemeMode.light;
+    _updateTheme();
+    notifyListeners();
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_pastelSeedKey, seed.toARGB32());
     await prefs.setString(_themeKey, _themeType.name);
     await prefs.setString(_themeGroupKey, _currentThemeGroup.name);
-
-    _updateTheme();
-    notifyListeners();
   }
 
   // Helper method to access theme colors from context
@@ -332,5 +268,6 @@ class ThemeProvider extends ChangeNotifier {
     ThemeType.pastelLavender,
     ThemeType.pastelPeach,
     ThemeType.pastelRose,
+    ThemeType.customPastel,
   ];
 }

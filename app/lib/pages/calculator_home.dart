@@ -4,6 +4,7 @@ import 'package:app/services/app_settings_service.dart';
 import 'package:app/services/floating_window.dart';
 import 'package:app/theme/theme_provider.dart';
 import 'package:app/widgets/common.dart';
+import 'package:app/widgets/quick_access_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -88,6 +89,9 @@ class _CalculatorHomeState extends State<CalculatorHome> {
 
   void _select(CalculatorPageId page) => setState(() => _selected = page);
 
+  void _openQuickAccess() =>
+      showQuickAccessSheet(context, onSelectPage: _select);
+
   Widget _rail(List<CalculatorPageId> pages, int current) {
     final theme = context.read<ThemeProvider>().currentTheme;
     return ColoredBox(
@@ -123,6 +127,14 @@ class _CalculatorHomeState extends State<CalculatorHome> {
                         label: Text(page.label),
                       ),
                   ],
+                  trailing: Padding(
+                    padding: const EdgeInsets.only(top: 8, bottom: 12),
+                    child: IconButton(
+                      tooltip: 'Quick Access',
+                      icon: Icon(Icons.bolt, color: theme.primary),
+                      onPressed: _openQuickAccess,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -137,20 +149,26 @@ class _CalculatorHomeState extends State<CalculatorHome> {
     final inBar = fitsAll ? pages : pages.take(_barPages).toList();
     // BottomNavigationBar needs at least two items.
     if (pages.length < 2) return const SizedBox.shrink();
-    return BottomNavigationBar(
-      currentIndex: current < inBar.length ? current : inBar.length,
-      onTap: (i) => i < inBar.length
-          ? _select(inBar[i])
-          : _showMore(pages.skip(inBar.length).toList()),
-      items: [
-        for (final page in inBar)
-          BottomNavigationBarItem(icon: Icon(page.icon), label: page.label),
-        if (!fitsAll)
-          const BottomNavigationBarItem(
-            icon: Icon(Icons.more_horiz),
-            label: 'More',
-          ),
-      ],
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onVerticalDragEnd: (details) {
+        if ((details.primaryVelocity ?? 0) < -250) _openQuickAccess();
+      },
+      child: BottomNavigationBar(
+        currentIndex: current < inBar.length ? current : inBar.length,
+        onTap: (i) => i < inBar.length
+            ? _select(inBar[i])
+            : _showMore(pages.skip(inBar.length).toList()),
+        items: [
+          for (final page in inBar)
+            BottomNavigationBarItem(icon: Icon(page.icon), label: page.label),
+          if (!fitsAll)
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.more_horiz),
+              label: 'More',
+            ),
+        ],
+      ),
     );
   }
 

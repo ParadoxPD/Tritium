@@ -125,14 +125,14 @@
   - Resizable (small, medium, large)
   - Dark/Light theme sync
 
-- [ ] **Unit Converter Widget**
+- [x] **Unit Converter Widget**
 
   - Quick common conversions
   - Length, Weight, Temperature
   - Favorite conversions
   - 2×1 or 2×2 size
 
-- [ ] **Currency Converter Widget**
+- [ ] **Currency Converter Widget** _(requires network/API; Tritium is offline-first)_
   - Real-time exchange rates (API integration)
   - Top 20 currencies
   - Auto-update daily
@@ -140,8 +140,8 @@
 
 ### Quick Access Panel
 
-- [ ] Bottom sheet with common calculators
-- [ ] Swipe-up gesture from any page
+- [x] Bottom sheet with common calculators
+- [x] Swipe-up gesture from any page
 - [x] Recently used calculators
 - [x] Favorites/Pinned calculators
 - [x] Search functionality

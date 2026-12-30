@@ -2,6 +2,7 @@ import 'package:app/core/engine.dart';
 import 'package:app/core/engine_result.dart';
 import 'package:app/core/eval_context.dart';
 import 'package:app/core/eval_types.dart';
+import 'package:app/core/math/graph_view.dart';
 import 'package:app/core/math/plot.dart';
 import 'package:app/core/number_format.dart';
 import 'package:app/services/app_settings_service.dart';
@@ -24,22 +25,17 @@ class GraphPlotterPage extends StatefulWidget {
 }
 
 class _GraphPlotterPageState extends State<GraphPlotterPage> {
-  static const _initialHalfWidth = 10.0;
   static const _maxShown = 8;
+  static const _samples = 300;
 
   final _f = TextEditingController(text: 'sin(x)');
   final _g = TextEditingController();
-  double _center = 0;
-  double _halfWidth = _initialHalfWidth;
+  GraphView _view = const GraphView();
 
   // Computed only when an input changes, because sampling is the slow part.
-  List<PlotPoint?> _fCurve = const [];
-  List<PlotPoint?> _gCurve = const [];
-  List<double> _roots = const [];
-  List<double> _intersections = const [];
-
-  double get _from => _center - _halfWidth;
-  double get _to => _center + _halfWidth;
+  List<GraphCurve> _curves = const [];
+  List<PlotPoint> _roots = const [];
+  List<PlotPoint> _intersections = const [];
 
   @override
   void initState() {
@@ -55,23 +51,42 @@ class _GraphPlotterPageState extends State<GraphPlotterPage> {
   }
 
   void _compute() {
+    final theme = context.read<ThemeProvider>().currentTheme;
     final (f, g) = (_function(_f.text), _function(_g.text));
-    _fCurve = f == null ? const [] : sampleCurve(f, _from, _to);
-    _gCurve = g == null ? const [] : sampleCurve(g, _from, _to);
-    _roots = f == null ? const [] : findRoots(f, _fCurve);
-    _intersections = const [];
-    if (f != null && g != null) {
-      double? difference(double x) {
-        final (a, b) = (f(x), g(x));
-        return a == null || b == null ? null : a - b;
-      }
-
-      _intersections = findRoots(
-        difference,
-        sampleCurve(difference, _from, _to),
-      );
-    }
+    GraphCurve curve(String name, PartialFunction f, Color color) => (
+      name: name,
+      f: f,
+      points: sampleCurve(f, _view.left, _view.right, steps: _samples),
+      color: color,
+    );
+    final fCurve = f == null ? null : curve('f(x)', f, theme.primary);
+    final gCurve = g == null ? null : curve('g(x)', g, theme.accent);
+    _curves = [?fCurve, ?gCurve];
+    _roots = [
+      if (fCurve != null)
+        for (final x in findRoots(fCurve.f, fCurve.points)) (x: x, y: 0),
+    ];
+    _intersections = [
+      if (fCurve != null && gCurve != null)
+        for (final x in _crossings(fCurve, gCurve))
+          if (fCurve.f(x) case final y?) (x: x, y: y),
+    ];
   }
+
+  /// Where the two curves meet: the roots of their difference.
+  static List<double> _crossings(GraphCurve a, GraphCurve b) => findRoots(
+    (x) => switch ((a.f(x), b.f(x))) {
+      (final y1?, final y2?) => y1 - y2,
+      _ => null,
+    },
+    [
+      for (final (i, p) in a.points.indexed)
+        if ((p, b.points[i]) case (final p?, final q?))
+          (x: p.x, y: p.y - q.y)
+        else
+          null,
+    ],
+  );
 
   /// [formula] as a function of x; null when there is nothing to plot.
   PartialFunction? _function(String formula) {
@@ -96,11 +111,19 @@ class _GraphPlotterPageState extends State<GraphPlotterPage> {
       ? null
       : context.read<FunctionService>().getValidationError(formula, ['x']);
 
-  void _show({double? center, double? halfWidth}) => setState(() {
-    _center = center ?? _center;
-    _halfWidth = (halfWidth ?? _halfWidth).clamp(0.01, 10000);
+  void _show(GraphView view) => setState(() {
+    _view = view;
     _compute();
   });
+
+  /// Chooses the height so that the curves fill the graph.
+  void _fit() {
+    final (:low, :high) = visibleRange([
+      for (final curve in _curves)
+        for (final point in curve.points) ?point?.y,
+    ]);
+    _show(_view.fittedTo(low, high));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -110,48 +133,66 @@ class _GraphPlotterPageState extends State<GraphPlotterPage> {
       child: TwoPane(
         first: [
           SectionCard(
+            title: 'Graph',
+            child: Gaps([
+              FunctionGraph(
+                curves: _curves,
+                marks: [..._roots, ..._intersections],
+                view: _view,
+                onViewChanged: _show,
+              ),
+              Text(
+                'x from ${_rangeText(_view.left)} to ${_rangeText(_view.right)}',
+                key: const ValueKey('graph range'),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: theme.muted),
+              ),
+              _controls(),
+              Text(
+                'Drag to read values. Use two fingers, or the mouse wheel, to '
+                'zoom and move.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, color: theme.muted),
+              ),
+            ]),
+          ),
+        ],
+        second: [
+          SectionCard(
             title: 'Functions',
-            child: Gaps([_formulaField('f(x)', _f), _formulaField('g(x)', _g)]),
+            child: Gaps([
+              _formulaField('f(x)', _f, theme.primary),
+              _formulaField('g(x)', _g, theme.accent),
+            ]),
           ),
           if (_roots.isNotEmpty)
             ResultCard(_list(_roots), title: 'f(x) = 0 at x ='),
           if (_intersections.isNotEmpty)
             ResultCard(_list(_intersections), title: 'f(x) = g(x) at x ='),
         ],
-        second: [
-          SectionCard(
-            title: 'Graph',
-            child: Gaps([
-              FunctionGraph(
-                curves: [(_fCurve, theme.primary), (_gCurve, theme.accent)],
-                from: _from,
-                to: _to,
-                axisColor: theme.muted,
-              ),
-              Text(
-                'x from ${formatNumber(_from)} to ${formatNumber(_to)}',
-                key: const ValueKey('graph range'),
-                textAlign: TextAlign.center,
-                style: TextStyle(color: theme.muted),
-              ),
-              _controls(),
-            ]),
-          ),
-        ],
       ),
     );
   }
 
-  Widget _formulaField(String label, TextEditingController controller) =>
-      TextField(
-        controller: controller,
-        decoration: InputDecoration(
-          labelText: label,
-          hintText: 'x^2 - 4',
-          errorText: _errorIn(controller.text),
-        ),
-        onChanged: (_) => _show(),
-      );
+  /// An end of the x-axis, rounded to what can be seen.
+  String _rangeText(double x) => formatNumber(
+    double.parse(axisLabel(x, niceInterval(2 * _view.halfWidth, 100))),
+  );
+
+  Widget _formulaField(
+    String label,
+    TextEditingController controller,
+    Color color,
+  ) => TextField(
+    controller: controller,
+    decoration: InputDecoration(
+      labelText: label,
+      hintText: 'x^2 - 4',
+      errorText: _errorIn(controller.text),
+      prefixIcon: Icon(Icons.show_chart, color: color),
+    ),
+    onChanged: (_) => _show(_view),
+  );
 
   Widget _controls() {
     Widget button(IconData icon, String tooltip, VoidCallback onPressed) =>
@@ -162,36 +203,25 @@ class _GraphPlotterPageState extends State<GraphPlotterPage> {
         button(
           Icons.chevron_left,
           'Move left',
-          () => _show(center: _center - _halfWidth / 2),
+          () => _show(_view.movedBy(-_view.halfWidth / 2, 0)),
         ),
-        button(
-          Icons.zoom_in,
-          'Zoom in',
-          () => _show(halfWidth: _halfWidth / 2),
-        ),
-        button(
-          Icons.restart_alt,
-          'Reset view',
-          () => _show(center: 0, halfWidth: _initialHalfWidth),
-        ),
-        button(
-          Icons.zoom_out,
-          'Zoom out',
-          () => _show(halfWidth: _halfWidth * 2),
-        ),
+        button(Icons.zoom_in, 'Zoom in', () => _show(_view.zoomedBy(2))),
+        button(Icons.restart_alt, 'Reset view', () => _show(const GraphView())),
+        button(Icons.fit_screen, 'Fit height', _fit),
+        button(Icons.zoom_out, 'Zoom out', () => _show(_view.zoomedBy(0.5))),
         button(
           Icons.chevron_right,
           'Move right',
-          () => _show(center: _center + _halfWidth / 2),
+          () => _show(_view.movedBy(_view.halfWidth / 2, 0)),
         ),
       ],
     );
   }
 
-  static String _list(List<double> values) {
+  static String _list(List<PlotPoint> values) {
     final shown = values
         .take(_maxShown)
-        .map((x) => formatNumber(double.parse(x.toStringAsFixed(6))))
+        .map((p) => formatNumber(double.parse(p.x.toStringAsFixed(6))))
         .join(', ');
     return values.length > _maxShown ? '$shown, …' : shown;
   }

@@ -2,7 +2,9 @@ import 'package:app/core/eval_context.dart';
 import 'package:app/models/app_settings.dart';
 import 'package:app/models/custom_function.dart';
 import 'package:app/services/function_service.dart';
+import 'package:app/widgets/common.dart';
 import 'package:app/widgets/function_graph.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -79,6 +81,133 @@ void main() {
       app.sees('…');
     });
 
+    /// Where the plot area starts inside the graph, after the y labels.
+    const labelWidth = 46.0;
+
+    Rect plot(WidgetTester tester) {
+      final box = tester.getRect(find.byType(FunctionGraph));
+      return Rect.fromLTRB(
+        box.left + labelWidth,
+        box.top,
+        box.right,
+        box.bottom - 24,
+      );
+    }
+
+    testWidgets('a finger drags the tracer and does not scroll the page', (
+      tester,
+    ) async {
+      final app = await open(
+        tester,
+        CalculatorPageId.tools,
+        'Graph Plotter',
+        size: phone,
+      );
+      await app.enter('f(x)', 'x^2');
+      await app.enter('g(x)', 'ln(x)');
+      await tester.ensureVisible(find.byType(FunctionGraph));
+      await tester.pumpAndSettle();
+      final tracer = find.byKey(const ValueKey('graph tracer'));
+      expect(tracer, findsNothing);
+      final area = plot(tester);
+      final finger = await tester.startGesture(
+        area.center + Offset(area.width / 4, 0),
+      );
+      await tester.pump();
+      app.sees('x = 5');
+      app.sees('f(x) = 25');
+      app.sees('g(x) = 1.60944');
+      await finger.moveTo(area.center + Offset(-area.width / 4, 60));
+      await tester.pump();
+      app.sees('x = -5');
+      app.sees('g(x) = undefined');
+      expect(plot(tester), area, reason: 'the page must not scroll');
+      expect(app.text('graph range'), 'x from -10 to 10');
+      await finger.up();
+      await tester.pump();
+      expect(tracer, findsOneWidget);
+    });
+
+    testWidgets('the tracer snaps to roots', (tester) async {
+      final app = await open(tester, CalculatorPageId.tools, 'Graph Plotter');
+      await app.enter('f(x)', 'x^2-2');
+      final area = plot(tester);
+      final root = area.center.dx + 1.41421356 / 20 * area.width;
+      await tester.tapAt(Offset(root + 4, area.center.dy));
+      await tester.pump();
+      app.sees('x = 1.41421');
+    });
+
+    testWidgets('two fingers zoom and move', (tester) async {
+      final app = await open(tester, CalculatorPageId.tools, 'Graph Plotter');
+      final center = plot(tester).center;
+      final a = await tester.startGesture(center - const Offset(40, 0));
+      final b = await tester.startGesture(center + const Offset(40, 0));
+      for (var i = 1; i <= 4; i++) {
+        await a.moveTo(center - Offset(40.0 + 10 * i, 0));
+        await b.moveTo(center + Offset(40.0 + 10 * i, 0));
+        await tester.pump();
+      }
+      final zoomed = app.text('graph range');
+      expect(zoomed, isNot('x from -10 to 10'));
+      final right = double.parse(zoomed.split(' ').last);
+      expect(right, inInclusiveRange(4, 8));
+      final traced = find.textContaining('x = ').evaluate().length;
+      await b.up();
+      await a.moveTo(center - const Offset(150, 0));
+      await tester.pump();
+      expect(find.textContaining('x = ').evaluate().length, traced);
+      expect(app.text('graph range'), zoomed);
+      await a.up();
+    });
+
+    testWidgets('a mouse traces, zooms with its wheel and drags the view', (
+      tester,
+    ) async {
+      final app = await open(tester, CalculatorPageId.tools, 'Graph Plotter');
+      await app.enter('f(x)', 'x');
+      final area = plot(tester);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      await mouse.moveTo(area.center + Offset(area.width / 4, 0));
+      await tester.pump();
+      app.sees('f(x) = 5');
+      await tester.sendEventToBinding(
+        PointerScrollEvent(
+          position: area.center,
+          scrollDelta: const Offset(0, -200),
+        ),
+      );
+      await tester.pump();
+      expect(app.text('graph range'), isNot('x from -10 to 10'));
+      await app.tapTooltip('Reset view');
+      await mouse.moveTo(area.center);
+      await mouse.down(area.center);
+      await mouse.moveTo(area.center + Offset(area.width / 4, 0));
+      await tester.pump();
+      expect(app.text('graph range'), 'x from -15 to 5');
+      await mouse.up();
+    });
+
+    testWidgets('fits the height and survives extreme functions', (
+      tester,
+    ) async {
+      final app = await open(tester, CalculatorPageId.tools, 'Graph Plotter');
+      for (final f in ['x^2+500', 'tan(x)', '10^(x^2)', '7', '1/0', 'x!']) {
+        await app.enter('f(x)', f);
+        await app.tapTooltip('Fit height');
+        for (var i = 0; i < 5; i++) {
+          await app.tapTooltip('Zoom out');
+        }
+        await app.tapTooltip('Fit height');
+        for (var i = 0; i < 30; i++) {
+          await app.tapTooltip('Zoom in');
+        }
+        await app.tapTooltip('Reset view');
+        expect(tester.takeException(), isNull, reason: f);
+      }
+    });
+
     testWidgets('explains mistakes and accepts gaps', (tester) async {
       final app = await open(tester, CalculatorPageId.tools, 'Graph Plotter');
       await app.enter('f(x)', '2+*');
@@ -112,7 +241,10 @@ void main() {
       await app.open(CalculatorPageId.tools);
       await app.tapTooltip('Graph Plotter');
       // In degrees, sin(x) has only one root between -10 and 10.
-      expect(find.text('0'), findsOneWidget);
+      expect(
+        find.descendant(of: find.byType(ResultCard), matching: find.text('0')),
+        findsOneWidget,
+      );
       await app.enter('f(x)', 'sq(x)');
       app.sees('-3, 3');
     });

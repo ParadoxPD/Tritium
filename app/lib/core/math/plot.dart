@@ -70,6 +70,44 @@ double? _bisect(PartialFunction f, PlotPoint a, PlotPoint b) {
   return low.y.abs() <= limit && high.y.abs() <= limit ? low.x : null;
 }
 
+/// [points] with a gap at every jump of [f], such as the poles of `tan(x)`.
+///
+/// Only steps higher than [threshold] are examined. A steep but unbroken curve
+/// stays connected.
+List<PlotPoint?> splitAtJumps(
+  PartialFunction f,
+  List<PlotPoint?> points,
+  double threshold,
+) => [
+  for (final (i, point) in points.indexed) ...[
+    if (i > 0 &&
+        point != null &&
+        points[i - 1] != null &&
+        (point.y - points[i - 1]!.y).abs() > threshold &&
+        _isJump(f, points[i - 1]!, point))
+      null,
+    point,
+  ],
+];
+
+/// Follows the larger half of the step from [a] to [b]. On an unbroken curve it
+/// shrinks along with the interval; at a jump it does not.
+bool _isJump(PartialFunction f, PlotPoint a, PlotPoint b) {
+  final step = (b.y - a.y).abs();
+  var (low, high) = (a, b);
+  for (var i = 0; i < 30; i++) {
+    final middle = _pointAt(f, (low.x + high.x) / 2);
+    if (middle == null) return true;
+    if ((middle.y - low.y).abs() > (high.y - middle.y).abs()) {
+      high = middle;
+    } else {
+      low = middle;
+    }
+    if ((high.y - low.y).abs() < step / 8) return false;
+  }
+  return true;
+}
+
 /// The part of the y-axis to show for [values], with a small margin.
 ///
 /// Extreme values, as `tan(x)` has next to its poles, are cut off so that they

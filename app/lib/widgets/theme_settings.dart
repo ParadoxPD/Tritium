@@ -3,6 +3,12 @@ import 'package:app/theme/theme_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+/// Opens the theme picker, the only place where themes are chosen.
+Future<void> showThemeSettings(BuildContext context) => showDialog<void>(
+  context: context,
+  builder: (_) => const ThemeSettingsDialog(),
+);
+
 /// Lets the user search and pick a theme, or create a pastel one.
 class ThemeSettingsDialog extends StatefulWidget {
   const ThemeSettingsDialog({super.key});

@@ -11,6 +11,7 @@ import 'package:app/theme/theme_provider.dart';
 import 'package:app/widgets/app_page.dart';
 import 'package:app/widgets/common.dart';
 import 'package:app/widgets/settings_controls.dart';
+import 'package:app/widgets/theme_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -60,12 +61,16 @@ class SettingsPage extends StatelessWidget {
     return SettingsSection(
       title: 'Theme Settings',
       children: [
-        EnumSetting(
-          label: 'Theme',
-          value: themeProvider.themeType,
-          values: ThemeType.values,
-          describe: themeName,
-          onChanged: themeProvider.setTheme,
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(
+            Icons.palette_outlined,
+            color: themeProvider.currentTheme.primary,
+          ),
+          title: const Text('Theme'),
+          subtitle: Text(themeName(themeProvider.themeType)),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => showThemeSettings(context),
         ),
         const SizedBox(height: 8),
         Wrap(

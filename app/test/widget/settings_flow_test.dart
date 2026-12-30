@@ -7,6 +7,7 @@ import 'package:app/services/quick_access_service.dart';
 import 'package:app/state/calculator_state.dart';
 import 'package:app/theme/theme_data.dart';
 import 'package:app/theme/theme_provider.dart';
+import 'package:app/widgets/theme_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -352,5 +353,24 @@ void main() {
     expect(after.calculator.scientificThresholdPower, 18);
     expect(after.display.fontScale, greaterThan(before.display.fontScale));
     expect(after.display.buttonScale, greaterThan(before.display.buttonScale));
+  });
+
+  testWidgets('settings open the same theme picker as the calculator', (
+    tester,
+  ) async {
+    final app = await AppDriver.start(tester);
+    await app.open(CalculatorPageId.settings);
+    await app.tap(find.widgetWithText(ListTile, 'Theme'));
+    expect(find.byType(ThemeSettingsDialog), findsOneWidget);
+    await app.tapText('Nord');
+    await app.tapText('Close');
+    expect(read<ThemeProvider>(tester).themeType, ThemeType.nord);
+    expect(
+      find.descendant(
+        of: find.widgetWithText(ListTile, 'Theme'),
+        matching: find.text('Nord'),
+      ),
+      findsOneWidget,
+    );
   });
 }

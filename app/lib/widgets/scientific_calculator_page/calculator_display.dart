@@ -4,7 +4,7 @@ import 'package:app/services/floating_window.dart';
 import 'package:app/state/calculator_state.dart';
 import 'package:app/theme/theme_provider.dart';
 import 'package:app/widgets/scientific_calculator_page/history_list.dart';
-import 'package:app/widgets/scientific_calculator_page/theme_settings.dart';
+import 'package:app/widgets/theme_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -306,10 +306,7 @@ class _StatusRow extends StatelessWidget {
         button(
           Icons.palette_outlined,
           'Themes',
-          () => showDialog<void>(
-            context: context,
-            builder: (_) => const ThemeSettingsDialog(),
-          ),
+          () => showThemeSettings(context),
         ),
       ],
     );

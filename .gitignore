@@ -1,0 +1,4 @@
+# Builds are published as GitHub releases.
+/release/*.apk
+/release/*.aab
+.DS_Store

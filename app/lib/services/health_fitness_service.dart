@@ -194,6 +194,7 @@ class HealthFitnessService {
   }) {
     final minutes =
         positive(distanceKm, 'Distance') * positive(paceMinPerKm, 'Pace');
+    inRange(minutes, 0, 1e9, 'Finish time in minutes');
     return Duration(seconds: (minutes * 60).round());
   }
 

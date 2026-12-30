@@ -1,5 +1,6 @@
 import 'package:app/core/number_format.dart';
 import 'package:app/core/unit_data.dart';
+import 'package:app/models/app_settings.dart';
 import 'package:app/models/unit_models.dart';
 import 'package:flutter/material.dart';
 
@@ -10,6 +11,12 @@ import 'package:flutter/material.dart';
 class ConversionService extends ChangeNotifier {
   static const _format = NumberFormatOptions(significantDigits: 10);
 
+  /// Units to start from when the user prefers the imperial system.
+  static const _imperial = {
+    'ft', 'ft²', 'ac', 'gal US', 'lb', 'psi', 'lb/ft³', 'hp', 'lbf', 'mpg', //
+    'mph', 'ft/s²', 'lb·ft', 'GPM', 'oz', 'fc',
+  };
+
   final TextEditingController inputController = TextEditingController();
 
   late CategoryDefinition _category;
@@ -17,8 +24,31 @@ class ConversionService extends ChangeNotifier {
   late UnitDefinition _toUnit;
   String _output = '';
 
-  ConversionService() {
+  UnitPreferences _preferences;
+
+  ConversionService([this._preferences = const UnitPreferences()]) {
     _selectCategory(UnitData.categories.first);
+  }
+
+  /// Categories in the order to offer them: favorites first.
+  List<CategoryDefinition> get categories {
+    final favorites = {
+      for (final name in _preferences.favoriteConversions) name.toLowerCase(),
+    };
+    bool isFavorite(CategoryDefinition c) =>
+        favorites.contains(c.name.toLowerCase());
+    return [
+      ...UnitData.categories.where(isFavorite),
+      ...UnitData.categories.where((c) => !isFavorite(c)),
+    ];
+  }
+
+  /// Applies changed preferences, starting over with the category's units.
+  void setPreferences(UnitPreferences preferences) {
+    if (identical(preferences, _preferences)) return;
+    _preferences = preferences;
+    _selectCategory(_category);
+    _update();
   }
 
   CategoryDefinition get currentCategory => _category;
@@ -37,8 +67,25 @@ class ConversionService extends ChangeNotifier {
 
   void _selectCategory(CategoryDefinition category) {
     _category = category;
-    _fromUnit = category.units.first;
-    _toUnit = category.units.length > 1 ? category.units[1] : _fromUnit;
+    final units = category.units;
+    _fromUnit = units.first;
+    _toUnit = units[1];
+    if (category.name == 'Temperature') {
+      // Convert to the preferred unit, from the most common other one.
+      final symbol = switch (_preferences.temperaturePreference) {
+        TemperaturePreference.celsius => '°C',
+        TemperaturePreference.fahrenheit => '°F',
+        TemperaturePreference.kelvin => 'K',
+      };
+      _toUnit = units.firstWhere((u) => u.symbol == symbol);
+      _fromUnit = units.firstWhere((u) => u != _toUnit);
+    } else if (_preferences.defaultUnitSystem == UnitSystem.imperial) {
+      final imperial = units.where((u) => _imperial.contains(u.symbol));
+      if (imperial.isNotEmpty) {
+        _toUnit = _fromUnit;
+        _fromUnit = imperial.first;
+      }
+    }
   }
 
   void updateUnits({UnitDefinition? from, UnitDefinition? to}) {

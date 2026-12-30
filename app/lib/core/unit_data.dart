@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../models/unit_models.dart';
 
+/// Every unit category with the factors that convert to its base unit.
 class UnitData {
   // Domains for grouping
   static const String dMath = "Mathematics / General";

@@ -46,6 +46,7 @@ class PasswordOptions {
   });
 }
 
+/// Random numbers, dice, coins, passwords, identifiers and colours.
 class RandomGeneratorService {
   final Random _defaultRandom;
   final Random _secureRandom;

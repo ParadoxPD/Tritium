@@ -235,10 +235,11 @@ void main() {
       s.convert('5');
       s.setCategory(category('Temperature'));
       expect((s.input, s.output), ('', ''));
-      expect(s.fromUnit.symbol, '°C');
-      s.convert('-273.15');
-      expect(s.output, '-459.67');
-      s.convert('-274');
+      // Into the preferred unit, which is Celsius by default.
+      expect((s.fromUnit.symbol, s.toUnit.symbol), ('°F', '°C'));
+      s.convert('-459.67');
+      expect(s.output, '-273.15');
+      s.convert('-460');
       expect(s.output, 'Not possible');
     });
 

@@ -125,14 +125,14 @@
   - Resizable (small, medium, large)
   - Dark/Light theme sync
 
-- [x] **Unit Converter Widget**
+- [~] **Unit Converter Widget** _(3×3 cells; open: smaller sizes)_
 
   - Quick common conversions
   - Length, Weight, Temperature
   - Favorite conversions
   - 2×1 or 2×2 size
 
-- [ ] **Currency Converter Widget** _(requires network/API; Tritium is offline-first)_
+- [ ] **Currency Converter Widget**
   - Real-time exchange rates (API integration)
   - Top 20 currencies
   - Auto-update daily
@@ -141,7 +141,7 @@
 ### Quick Access Panel
 
 - [x] Bottom sheet with common calculators
-- [x] Swipe-up gesture from any page
+- [x] Swipe-up gesture on the bottom bar; a button on wide screens
 - [x] Recently used calculators
 - [x] Favorites/Pinned calculators
 - [x] Search functionality
@@ -260,7 +260,7 @@
   - Custom lottery format
   - Quick picks
 
-- [x] **Coin Flip**
+- [~] **Coin Flip** _(open: statistics over several runs)_
   - Heads/Tails
   - Multiple flips
   - Statistics tracker
@@ -290,7 +290,7 @@
   - Random line picker
   - Lorem ipsum generator
 
-- [x] **UUID/GUID Generator**
+- [~] **UUID/GUID Generator** _(open: sharing)_
   - Version 4 (random)
   - Bulk generation
   - Copy/Share
@@ -320,7 +320,7 @@
   - Favorite currencies
   - Widget integration
 
-- [x] **Sales Tax Calculator**
+- [~] **Sales Tax Calculator** _(open: saved presets)_
 
   - Calculate tax from price
   - Remove tax from total
@@ -328,7 +328,7 @@
   - Custom tax rates
   - Save tax presets
 
-- [x] **Discount Calculator**
+- [~] **Discount Calculator** _(open: comparing discounts)_
 
   - Percentage off
   - Multiple discounts
@@ -336,7 +336,7 @@
   - Savings amount
   - Compare discounts
 
-- [x] **Tip Calculator**
+- [~] **Tip Calculator** _(open: service quality presets)_
 
   - Percentage tips (10%, 15%, 18%, 20%, custom)
   - Split bill
@@ -344,7 +344,7 @@
   - Per person calculation
   - Service quality presets
 
-- [x] **Unit Price Comparison**
+- [~] **Unit Price Comparison** _(open: mixed units, bulk discounts)_
   - Price per unit
   - Best value finder
   - Different units (oz, lb, g, kg)
@@ -352,7 +352,7 @@
 
 ### Loans & Interest
 
-- [x] **Loan Calculator**
+- [~] **Loan Calculator** _(open: comparison, APR)_
 
   - Monthly payment (PMT)
   - Total interest paid
@@ -361,7 +361,7 @@
   - Loan comparison
   - APR calculator
 
-- [x] **Mortgage Calculator**
+- [~] **Mortgage Calculator** _(open: rent or buy, refinancing, affordability)_
 
   - Principal & Interest
   - Include taxes & insurance
@@ -401,7 +401,7 @@
   - Position sizing
   - Commission impact
 
-- [x] **Retirement Calculator**
+- [~] **Retirement Calculator** _(open: retirement age, inflation)_
   - Required savings
   - Retirement age
   - Withdrawal strategy
@@ -409,7 +409,7 @@
 
 ### Business Finance
 
-- [x] **Markup/Margin Calculator**
+- [~] **Markup/Margin Calculator** _(open: gross and net)_
 
   - Profit margin
   - Markup percentage
@@ -430,7 +430,7 @@
 
 ### Body Metrics
 
-- [x] **BMI Calculator**
+- [~] **BMI Calculator** _(open: visual indicator, age and gender)_
 
   - Weight & Height input
   - Metric/Imperial units
@@ -439,7 +439,7 @@
   - Ideal weight range
   - Age/Gender adjustments
 
-- [x] **Body Fat Calculator**
+- [~] **Body Fat Calculator** _(open: YMCA, skinfold, categories)_
 
   - Navy method (neck, waist, hip)
   - YMCA method
@@ -455,7 +455,7 @@
   - Macro calculator
   - Calorie goals
 
-- [x] **Body Measurements**
+- [~] **Body Measurements** _(open: frame size, ideal measurements)_
   - Waist-to-hip ratio
   - Waist-to-height ratio
   - Body frame size
@@ -463,7 +463,7 @@
 
 ### Calorie & Nutrition
 
-- [x] **Caloric Burn Calculator**
+- [~] **Caloric Burn Calculator** _(open: list of activities)_
 
   - Exercise activities (50+ types)
   - Duration & intensity
@@ -478,14 +478,14 @@
   - Healthy rate limits
   - Macro split
 
-- [x] **Macronutrient Calculator**
+- [~] **Macronutrient Calculator** _(open: more diets, such as Paleo)_
 
   - Protein/Carb/Fat grams
   - Percentage-based
   - Custom ratios
   - Popular diets (Keto, Paleo, etc.)
 
-- [x] **Water Intake Calculator**
+- [~] **Water Intake Calculator** _(open: reminders)_
   - Daily recommendation
   - Activity-based
   - Climate adjustment
@@ -493,27 +493,27 @@
 
 ### Fitness Planning
 
-- [x] **One-Rep Max (1RM)**
+- [~] **One-Rep Max (1RM)** _(open: plates)_
 
   - Multiple formulas
   - Training percentages
   - Plate calculator
 
-- [x] **Pace Calculator**
+- [~] **Pace Calculator** _(open: split times)_
 
   - Running pace
   - Split times
   - Finish time predictor
   - Mile/Km conversion
 
-- [x] **Heart Rate Zones**
+- [~] **Heart Rate Zones** _(open: targets for goals)_
 
   - Max HR calculation
   - Zone 1-5 ranges
   - Target HR for goals
   - Karvonen formula
 
-- [x] **Pregnancy Calculator**
+- [~] **Pregnancy Calculator** _(open: information for each week)_
   - Due date
   - Conception date
   - Week-by-week info
@@ -527,7 +527,7 @@
 
 ### Date Calculations
 
-- [x] **Date Difference**
+- [~] **Date Difference** _(open: anniversaries)_
 
   - Days between dates
   - Years, months, weeks breakdown
@@ -549,7 +549,7 @@
   - Future dates
   - Week number
 
-- [x] **World Clock**
+- [~] **World Clock** _(standard time only; open: summer time, meeting planner)_
   - Multiple timezones
   - Time conversion
   - Meeting planner
@@ -557,7 +557,7 @@
 
 ### Time Calculations
 
-- [x] **Time Duration**
+- [~] **Time Duration** _(open: timesheet)_
 
   - Between two times
   - Hours:Minutes:Seconds
@@ -570,7 +570,7 @@
   - Shift calculator
   - Break time deduction
 
-- [x] **Stopwatch & Timer**
+- [~] **Stopwatch & Timer** _(open: several timers, alarm in the background)_
   - Lap times
   - Split times
   - Countdown timer
@@ -578,7 +578,7 @@
 
 ### Specialized
 
-- [x] **Work Hours Calculator**
+- [~] **Work Hours Calculator** _(open: shift differential)_
 
   - Weekly hours
   - Overtime calculation
@@ -591,7 +591,7 @@
   - Working days to deadline
   - Milestone planner
 
-- [x] **Holiday Calculator**
+- [~] **Holiday Calculator** _(US federal only; open: custom and religious)_
   - Next holiday
   - Holiday list
   - Custom holidays
@@ -605,7 +605,7 @@
 
 ### Core Settings Page
 
-- [x] **Theme Settings**
+- [~] **Theme Settings** _(open: import and export)_
 
   - Dark/Light mode selector
   - Theme browser with preview
@@ -621,7 +621,7 @@
   - Scientific notation threshold
   - Auto-close parentheses
 
-- [x] **Page Management**
+- [~] **Page Management** _(open: groups)_
 
   - Toggle pages on/off
   - Reorder navigation tabs
@@ -629,7 +629,7 @@
   - Favorites/Pinned pages
   - Custom page groups
 
-- [x] **Memory Management**
+- [~] **Memory Management** _(open: clearing cached data)_
 
   - Clear all memory (A-F, X-Z, M)
   - Clear calculation history
@@ -637,7 +637,7 @@
   - Export memory variables
   - Import memory variables
 
-- [x] **Data & Privacy**
+- [~] **Data & Privacy** _(open: cloud backup)_
   - Clear all app data
   - Export all settings
   - Import settings
@@ -678,7 +678,7 @@
   - Performance metrics
   - Error logging
 
-- [x] **Accessibility**
+- [~] **Accessibility** _(open: voice input)_
   - Screen reader support
   - Large text mode
   - High contrast
@@ -693,14 +693,14 @@
 
 ### UI/UX Improvements
 
-- [x] **Onboarding**
+- [ ] **Onboarding**
 
   - Welcome screens
   - Feature highlights
   - Tutorial mode
   - Guided tour
 
-- [x] **Help & Documentation**
+- [~] **Help & Documentation** _(a guide exists; open: help and formulas for each tool, tutorials)_
 
   - In-app help for each calculator
   - Formula explanations
@@ -708,14 +708,14 @@
   - Tips & tricks
   - Video tutorials
 
-- [x] **Search Functionality**
+- [~] **Search Functionality** _(Quick Access searches pages and tools; open: recent and suggested searches)_
 
   - Global search
   - Search all calculators
   - Recent searches
   - Suggested searches
 
-- [x] **History**
+- [~] **History** _(search and copy for the calculator; open: other pages, deleting single entries, favorites)_
   - Calculation history (all pages)
   - History search/filter
   - Export history
@@ -732,7 +732,7 @@
   - Battery optimization
   - Startup time reduction
 
-- [x] **Offline Mode**
+- [~] **Offline Mode** _(works offline; open: cached currency rates)_
   - Full offline functionality
   - Cache currency rates
   - Offline help docs
@@ -792,14 +792,14 @@
 
 ### Scientific Extensions
 
-- [x] **Calculus Tools**
+- [~] **Calculus Tools** _(open: limits, convergence tests)_
 
   - Numerical integration (Simpson's, Trapezoidal)
   - Numerical differentiation
   - Limit calculator
   - Series calculator (convergence tests)
 
-- [x] **Linear Algebra**
+- [~] **Linear Algebra** _(open: LU and QR decomposition)_
 
   - Matrix rank
   - Eigenvalues/Eigenvectors
@@ -807,7 +807,7 @@
   - LU decomposition
   - QR decomposition
 
-- [x] **Graph Plotter**
+- [~] **Graph Plotter** _(two functions, zoom, roots, intersections; open: more functions, image export)_
   - 2D function plotting
   - Multiple functions
   - Zoom/Pan
@@ -816,28 +816,28 @@
 
 ### Programming Tools
 
-- [x] **Bitwise Operations**
+- [~] **Bitwise Operations** _(open: changing single bits)_
 
   - AND, OR, XOR, NOT
   - Bit shifts
   - Bit manipulation
   - Binary visualization
 
-- [x] **Boolean Algebra**
+- [~] **Boolean Algebra** _(truth tables; open: expressions, Karnaugh maps)_
 
   - Truth tables
   - Logic gate simulator
   - Boolean expression simplification
   - Karnaugh maps
 
-- [x] **ASCII/Unicode**
+- [~] **ASCII/Unicode** _(open: emoji names)_
   - Character code lookup
   - Text encoding converter
   - Emoji info
 
 ### Engineering
 
-- [x] **Electrical Engineering**
+- [~] **Electrical Engineering** _(Ohm's law, power, RC; open: color code, RL, wire gauge)_
 
   - Ohm's law calculator
   - Resistor color code
@@ -845,14 +845,14 @@
   - Power calculations
   - Wire gauge calculator
 
-- [x] **Mechanical Engineering**
+- [~] **Mechanical Engineering** _(gears, stress; open: belts, strain, beams)_
 
   - Gear ratio calculator
   - Belt/pulley calculator
   - Stress/Strain
   - Beam calculator
 
-- [x] **Chemistry Tools**
+- [~] **Chemistry Tools** _(molarity, pH, ideal gas; open: molar mass)_
   - Molar mass calculator
   - Molarity calculator
   - pH calculator
@@ -860,14 +860,14 @@
 
 ### Specialized
 
-- [x] **Music Theory**
+- [~] **Music Theory** _(tempo, notes, intervals; open: chords)_
 
   - BPM calculator
   - Note frequency
   - Interval calculator
   - Chord finder
 
-- [x] **Photography**
+- [~] **Photography** _(depth of field, print size; open: exposure)_
   - Depth of field
   - Exposure calculator
   - Print size calculator
@@ -881,7 +881,7 @@
 
 ### Pre-Release
 
-- [x] **Code Quality**
+- [~] **Code Quality** _(reviewed; open: profiling on devices, security audit)_
 
   - Code review
   - Refactoring
@@ -980,8 +980,8 @@
 
 1. Release key for the stores (`make keystore`)
 2. Live currency rates, with a cache for offline use
-3. In-app help for each tool
-4. Graph plotter
+3. Onboarding, and help for each tool
+4. Test the unit converter widget on real devices
 5. The open parts of the items marked `[~]`
 
 ---

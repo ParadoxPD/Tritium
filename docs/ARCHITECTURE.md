@@ -30,12 +30,12 @@ Dependencies point down only.
 
 | Folder | Contents | Rule |
 | --- | --- | --- |
-| `core/math/` | Calculus, complex numbers, equations, linear algebra, number theory, statistics | Pure functions. No Flutter, no state. |
+| `core/math/` | Calculus, complex numbers, equations, graphs, linear algebra, number theory, statistics | Pure functions. No Flutter, no state. |
 | `core/engine/` | Tokenizer, parser, binder, evaluator, built-in functions | Used only through `EvaluationEngine`. |
 | `models/` | Settings, custom functions, units | Immutable data. |
-| `repositories/`, `services/` | Saved data, unit conversion, finance, geometry, health, dates, random values | Bad input throws an `ArgumentError` whose message can be shown to the user. |
-| `state/` | Calculator, matrix and modulo state; the keypad layout as data | No widgets, so it can be tested without a UI. |
-| `tools/` | The 96 small calculators of the Tools page | Fields and a function; no UI code. |
+| `repositories/`, `services/` | Saved data, unit conversion, finance, geometry, health, dates, random values, science | Bad input throws an `ArgumentError` whose message can be shown to the user. |
+| `state/` | Calculator, matrix and modulo state; stopwatch and countdown; the keypad layout as data | No widgets, so it can be tested without a UI. |
+| `tools/` | The 111 small calculators of the Tools page | Fields and a function; no UI code. |
 | `pages/`, `widgets/` | Screens and shared parts | No maths. |
 | `theme/` | 30 themes and the accessible variants | Widgets take colours from the current theme. |
 
@@ -113,9 +113,11 @@ Layouts follow the space they get, not the type of device, so split screen and r
 
 Build main pages from `AppPage`, and screens opened on top of them from `ModePage`. Both scroll and limit the width. Use `TwoPane` and `SectionCard` inside.
 
-## Android home-screen widget
+## Android home-screen widgets
 
 The light and dark widgets run without Flutter, so they cannot use the Dart engine. `WidgetCalculator.kt` is a small evaluator with the same precedence rules for the keys the widget has. It differs in two ways: it has no complex numbers, and a number before `√` multiplies the root. If you change precedence in the parser, change it here too.
+
+The unit converter widget works the same way: `UnitConverterCore.kt` holds the units, the input rules and the number format, and `UnitConverterWidget.kt` only draws and saves. Each placed widget has its own units, input and favorite.
 
 ## Floating calculator
 
@@ -168,6 +170,6 @@ Tool(
 | `test/widget/*_flow_test.dart` | What a user does on each page, in the real app |
 | `test/widget/floating_test.dart` | The floating calculator and its calls to Android |
 | `test/widget/responsive_test.dart` | Every page at phone, tablet and split-screen sizes, with normal and large text. An overflow fails the test. |
-| `android/app/src/test/` | The home-screen widget's calculator |
+| `android/app/src/test/` | The calculator and unit converter of the home-screen widgets |
 
 Widget tests use `AppDriver` (`test/widget/app_driver.dart`) to open pages and press keys.

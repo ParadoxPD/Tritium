@@ -1,6 +1,6 @@
 # Tritium
 
-A free, open-source calculator built with Flutter: a scientific calculator in the style of the Casio fx-991EX, unit conversion, and 96 everyday tools. It works offline and has no ads, accounts or tracking.
+A free, open-source calculator built with Flutter: a scientific calculator in the style of the Casio fx-991EX, unit conversion, and 111 everyday tools. It works offline and has no ads, accounts or tracking.
 
 [![Flutter](https://img.shields.io/badge/Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white)](https://flutter.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
@@ -27,14 +27,16 @@ A free, open-source calculator built with Flutter: a scientific calculator in th
 - **Base N:** binary, octal, decimal and hexadecimal, of any size
 - **Convert:** 215 units in 56 categories
 - **Functions:** your own functions, usable in every expression
-- **Tools:** numbers and algebra, geometry, finance, health, dates and random values, with search and favorites
+- **Tools:** numbers and algebra, geometry, finance, health, dates, random values and science, with search and favorites
+- **Quick Access:** swipe up on the bottom bar to find any page or tool
+- **Graph plotter** with roots and intersections, and a **stopwatch and timer**
 
 **Appearance and settings**
 - 30 themes, including pastel themes from a colour you pick
 - High contrast, color-blind and large-text modes
 - Layouts for phones, tablets, landscape and split screen
 - Precision, number format, angle unit, unit system, and the order of the pages
-- Light and dark calculator widgets for the Android home screen
+- Light and dark calculator widgets and a unit converter widget for the Android home screen
 - A floating calculator that stays on top of other apps (Android)
 
 Currency conversion uses an exchange rate that you enter; the app never goes online.

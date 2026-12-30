@@ -5,7 +5,7 @@ import 'package:app/core/eval_types.dart';
 import 'package:app/models/custom_function.dart';
 import 'package:app/repositories/function_repository.dart';
 import 'package:app/services/function_service.dart';
-import 'package:app/services/logging_service.dart';
+import 'package:app/core/logging_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

@@ -4,7 +4,7 @@ import 'package:app/repositories/function_repository.dart';
 import 'package:app/services/app_settings_service.dart';
 import 'package:app/services/conversion_service.dart';
 import 'package:app/services/function_service.dart';
-import 'package:app/services/logging_service.dart';
+import 'package:app/core/logging_service.dart';
 import 'package:app/services/quick_access_service.dart';
 import 'package:app/state/calculator_state.dart';
 import 'package:app/state/matrix_calculator_state.dart';

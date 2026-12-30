@@ -5,7 +5,7 @@ import 'package:app/core/engine/library/standard_library.dart';
 import 'package:app/core/engine_result.dart';
 import 'package:app/core/eval_context.dart';
 import 'package:app/core/eval_types.dart';
-import 'package:app/services/logging_service.dart';
+import 'package:app/core/logging_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _degrees = EvalContext(angleMode: AngleMode.degrees);

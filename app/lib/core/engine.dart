@@ -8,7 +8,7 @@ import 'package:app/core/engine/trace.dart';
 import 'package:app/core/engine_result.dart';
 import 'package:app/core/eval_context.dart';
 import 'package:app/core/eval_types.dart';
-import 'package:app/services/logging_service.dart';
+import 'package:app/core/logging_service.dart';
 
 /// A function defined by the user, e.g. `f(x) = x^2 + 1`.
 class UserFunction {

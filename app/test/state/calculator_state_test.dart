@@ -2,7 +2,7 @@ import 'package:app/core/engine.dart';
 import 'package:app/core/engine_result.dart';
 import 'package:app/core/eval_context.dart';
 import 'package:app/services/app_settings_service.dart';
-import 'package:app/services/logging_service.dart';
+import 'package:app/core/logging_service.dart';
 import 'package:app/state/calculator_keys.dart';
 import 'package:app/state/calculator_state.dart';
 import 'package:flutter/services.dart';

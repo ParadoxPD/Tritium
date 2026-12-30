@@ -1,7 +1,7 @@
 import 'package:app/core/engine.dart';
 import 'package:app/core/eval_context.dart';
 import 'package:app/core/eval_types.dart';
-import 'package:app/services/logging_service.dart';
+import 'package:app/core/logging_service.dart';
 import 'package:app/state/matrix_calculator_state.dart';
 import 'package:app/state/modulo_calculator_state.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -262,6 +262,35 @@ class GeometryService {
     return 0.5 * triangleBase * triangleHeight * prismLength;
   }
 
+  /// Volume of a prism whose base is any triangle with sides [a], [b], [c].
+  double triangularPrismVolumeFromSides(
+    double a,
+    double b,
+    double c,
+    double length,
+  ) {
+    positive(length, 'Length');
+    return triangleAreaHeron(a, b, c) * length;
+  }
+
+  /// Total surface area of a prism whose base is a triangle with sides
+  /// [a], [b], [c] and [length].
+  double triangularPrismSurfaceArea(
+    double a,
+    double b,
+    double c,
+    double length,
+  ) {
+    positive(length, 'Length');
+    return 2 * triangleAreaHeron(a, b, c) + (a + b + c) * length;
+  }
+
+  /// Volume of a pyramid whose base is any triangle with sides [a], [b], [c].
+  double triangularPyramidVolume(double a, double b, double c, double height) {
+    positive(height, 'Height');
+    return triangleAreaHeron(a, b, c) * height / 3;
+  }
+
   /// A pyramid whose base is an equilateral triangle; the apex is above the
   /// centre of the base.
   double equilateralPyramidVolume(double baseSide, double height) {

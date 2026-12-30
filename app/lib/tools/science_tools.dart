@@ -1,5 +1,10 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
+import 'package:app/core/engine.dart';
+import 'package:app/core/engine_result.dart';
+import 'package:app/core/eval_context.dart';
+import 'package:app/core/eval_types.dart';
 import 'package:app/services/science_service.dart';
 import 'package:app/tools/tool.dart';
 
@@ -24,9 +29,16 @@ final scienceTools = [
       ToolField.whole('a', '42', min: _min32, max: _max32),
       ToolField.whole('b', '15', min: _min32, max: _max32),
       ToolField.whole('Shift bits', '2', min: 0, max: 31),
+      ToolField.whole('Bit index (0–31)', '0', min: 0, max: 31),
     ],
     (i) {
-      final (a, b, shift) = (i.whole(0), i.whole(1), i.whole(2));
+      final (a, b, shift, bit) = (
+        i.whole(0),
+        i.whole(1),
+        i.whole(2),
+        i.whole(3),
+      );
+      final mask = 1 << bit;
       return {
         'a AND b': a & b,
         'a OR b': a | b,
@@ -35,6 +47,10 @@ final scienceTools = [
         // Bits shifted out of the 32 are lost, as in most languages.
         'a << shift': (a << shift).toSigned(32),
         'a >> shift': a >> shift,
+        'Bit $bit of a': (a & mask) != 0 ? 1 : 0,
+        'Set bit $bit': (a | mask).toSigned(32),
+        'Clear bit $bit': (a & ~mask).toSigned(32),
+        'Toggle bit $bit': (a ^ mask).toSigned(32),
         'a in binary': _unsigned(a, 2).padLeft(8, '0'),
         'b in binary': _unsigned(b, 2).padLeft(8, '0'),
         'a in hexadecimal': '0x${_unsigned(a, 16)}',
@@ -79,6 +95,11 @@ final scienceTools = [
     final text = i.text(0);
     if (text.isEmpty) throw ArgumentError('Enter at least one character');
     final bytes = utf8.encode(text);
+    final emojiNames = [
+      for (final rune in text.runes)
+        if (_emojiNames[rune] != null)
+          '${String.fromCharCode(rune)} ${_emojiNames[rune]}',
+    ];
     return {
       'Code points': [
         for (final rune in text.runes) 'U+${_hex(rune, 4)}',
@@ -87,6 +108,7 @@ final scienceTools = [
       'UTF-8': [for (final byte in bytes) _hex(byte, 2)].join(' '),
       'Number of code points': text.runes.length,
       'UTF-8 bytes': bytes.length,
+      if (emojiNames.isNotEmpty) 'Emoji names': emojiNames.join(', '),
     };
   }),
   _tool(
@@ -217,7 +239,385 @@ final scienceTools = [
       };
     },
   ),
+  _tool(
+    'boolean_expr',
+    'Boolean Expression & SOP',
+    const [ToolField.text('Expression (A, B, C with & | ^ !)', '(A & B) | !C')],
+    (i) {
+      final expr = i.text(0).trim();
+      if (expr.isEmpty) throw ArgumentError('Enter a boolean expression');
+      final minterms = <String>[];
+      final out = <String, Object?>{};
+      for (final a in [false, true]) {
+        for (final b in [false, true]) {
+          for (final c in [false, true]) {
+            final v = _evalBool(expr, {'A': a, 'B': b, 'C': c});
+            out['A=${a ? 1 : 0} B=${b ? 1 : 0} C=${c ? 1 : 0}'] = v ? 1 : 0;
+            if (v) {
+              minterms.add(
+                '${a ? 'A' : '!A'}&${b ? 'B' : '!B'}&${c ? 'C' : '!C'}',
+              );
+            }
+          }
+        }
+      }
+      out['Canonical SOP'] = minterms.isEmpty
+          ? '0 (Contradiction)'
+          : (minterms.length == 8 ? '1 (Tautology)' : minterms.join(' | '));
+      return out;
+    },
+  ),
+  _tool(
+    'resistor_rl_awg',
+    'Resistor Color Code, RL & Wire Gauge',
+    [
+      ToolField.choice('Band 1', _resistorColors),
+      ToolField.choice('Band 2', _resistorColors),
+      ToolField.choice('Multiplier', [
+        '×1 Ω (Black)',
+        '×10 Ω (Brown)',
+        '×100 Ω (Red)',
+        '×1 kΩ (Orange)',
+        '×10 kΩ (Yellow)',
+        '×100 kΩ (Green)',
+        '×1 MΩ (Blue)',
+      ]),
+      const ToolField.number('Inductance (mH)', '10'),
+      const ToolField.number('RL Resistance (Ω)', '100'),
+      const ToolField.whole('Wire gauge (AWG)', '18', min: 0, max: 40),
+    ],
+    (i) {
+      final ohms = _service.resistorFromBands(
+        i.choice(0),
+        i.choice(1),
+        i.choice(2),
+      );
+      final tauMs =
+          _service.rlTimeConstant(
+            henries: i.number(3) / 1000,
+            ohms: i.number(4),
+          ) *
+          1000;
+      final d = _service.awgDiameterMm(i.whole(5));
+      final area = math.pi * d * d / 4;
+      return {
+        'Resistor (Ω)': ohms,
+        'RL time constant (ms)': tauMs,
+        'AWG ${i.whole(5)} diameter (mm)': d,
+        'Cross-section (mm²)': area,
+        'Copper resistance (Ω/km)': 17.24 / area,
+      };
+    },
+  ),
+  _tool(
+    'mechanical_extra',
+    'Belt Drive, Strain & Beam',
+    const [
+      ToolField.number('Driver pulley diameter (mm)', '100'),
+      ToolField.number('Driven pulley diameter (mm)', '250'),
+      ToolField.number('Change in length ΔL (mm)', '0.2'),
+      ToolField.number('Original length L (mm)', '1000'),
+      ToolField.number('Beam center load (N)', '2000'),
+      ToolField.number('Beam span (m)', '4'),
+    ],
+    (i) {
+      final beltRatio = i.number(1) / i.number(0);
+      return {
+        'Belt ratio': beltRatio,
+        'Driven speed factor': 1 / beltRatio,
+        'Axial strain': _service.strain(
+          deltaLength: i.number(2),
+          length: i.number(3),
+        ),
+        'Max beam bending moment (N·m)': _service.beamMaxMoment(
+          forceN: i.number(4),
+          spanM: i.number(5),
+        ),
+      };
+    },
+  ),
+  _tool(
+    'molar_mass',
+    'Molar Mass',
+    const [ToolField.text('Chemical formula', 'H2O')],
+    (i) => {'Molar mass (g/mol)': _service.molarMass(i.text(0))},
+  ),
+  _tool(
+    'chords',
+    'Chord Builder',
+    [
+      ToolField.choice('Root', const [
+        'C',
+        'C#',
+        'D',
+        'D#',
+        'E',
+        'F',
+        'F#',
+        'G',
+        'G#',
+        'A',
+        'A#',
+        'B',
+      ]),
+      ToolField.choice('Quality', const [
+        'Major',
+        'Minor',
+        'Diminished',
+        'Augmented',
+        'Major 7th',
+        'Minor 7th',
+        'Dominant 7th',
+        'Sus2',
+        'Sus4',
+      ]),
+    ],
+    (i) {
+      const patterns = [
+        [0, 4, 7],
+        [0, 3, 7],
+        [0, 3, 6],
+        [0, 4, 8],
+        [0, 4, 7, 11],
+        [0, 3, 7, 10],
+        [0, 4, 7, 10],
+        [0, 2, 7],
+        [0, 5, 7],
+      ];
+      final notes = _service.chordNotes(i.choice(0), patterns[i.choice(1)]);
+      return {'Notes': notes.join(' – ')};
+    },
+  ),
+  _tool(
+    'exposure',
+    'Exposure & EV',
+    const [
+      ToolField.number('Aperture (f-number)', '2.8'),
+      ToolField.number('Shutter speed (seconds)', '0.004'),
+      ToolField.number('ISO', '100'),
+    ],
+    (i) => {
+      'EV (at ISO 100)': _service.exposureValue(
+        aperture: i.number(0),
+        shutterSeconds: i.number(1),
+        iso: i.number(2),
+      ),
+    },
+  ),
+  _tool(
+    'calculus_limits',
+    'Limits & Series Convergence',
+    const [
+      ToolField.text('f(x) for limit', 'sin(x)/x'),
+      ToolField.number('x approaches', '0'),
+      ToolField.text('Series term a(n)', '1/(2^n)'),
+    ],
+    (i) {
+      final engine = EvaluationEngine();
+      double? evalAt(String expr, String varName, double val) {
+        final res = engine.evaluate(
+          expr,
+          EvalContext(variables: {varName: NumberValue(val)}),
+          updateAns: false,
+        );
+        return switch (res) {
+          EngineSuccess(value: NumberValue(:final value)) when value.isFinite =>
+            value,
+          _ => null,
+        };
+      }
+
+      final a = i.number(1);
+      final left = evalAt(i.text(0), 'x', a - 1e-6);
+      final right = evalAt(i.text(0), 'x', a + 1e-6);
+      final twoSided =
+          left != null && right != null && (left - right).abs() < 1e-3
+          ? (left + right) / 2
+          : null;
+      final a50 = evalAt(i.text(2), 'n', 50);
+      final a51 = evalAt(i.text(2), 'n', 51);
+      final ratio = (a50 != null && a51 != null && a50 != 0)
+          ? (a51 / a50).abs()
+          : null;
+      final test = ratio == null
+          ? 'Could not evaluate'
+          : (ratio < 0.999
+                ? 'Converges (ratio < 1)'
+                : (ratio > 1.001
+                      ? 'Diverges (ratio > 1)'
+                      : 'Inconclusive (ratio ≈ 1)'));
+      return {
+        'Left limit': left ?? 'Undefined',
+        'Right limit': right ?? 'Undefined',
+        'Two-sided limit': twoSided ?? 'Does not exist',
+        'Series ratio |a₅₁/a₅₀|': ratio ?? 'Undefined',
+        'Ratio test': test,
+      };
+    },
+  ),
+  _tool(
+    'lu_qr',
+    'LU & QR Decomposition',
+    const [ToolField.text('Square matrix (rows separated by ;)', '2, 1; 4, 3')],
+    (i) {
+      final rows = i
+          .text(0)
+          .split(';')
+          .map((r) => r.trim())
+          .where((r) => r.isNotEmpty)
+          .map(
+            (r) => r.split(',').map((c) => double.tryParse(c.trim())).toList(),
+          )
+          .toList();
+      final n = rows.length;
+      if (n == 0 || rows.any((r) => r.length != n || r.any((v) => v == null))) {
+        throw ArgumentError('Enter a valid square matrix, e.g. 2, 1; 4, 3');
+      }
+      final a = [
+        for (final r in rows) [for (final v in r) v!],
+      ];
+      // Doolittle LU decomposition without pivoting.
+      final l = List.generate(n, (r) => List.filled(n, 0.0));
+      final u = List.generate(n, (r) => List.filled(n, 0.0));
+      for (var k = 0; k < n; k++) {
+        l[k][k] = 1;
+        for (var j = k; j < n; j++) {
+          var sum = 0.0;
+          for (var s = 0; s < k; s++) {
+            sum += l[k][s] * u[s][j];
+          }
+          u[k][j] = a[k][j] - sum;
+        }
+        if (u[k][k].abs() < 1e-12) {
+          throw ArgumentError('Matrix needs pivoting (zero pivot in LU)');
+        }
+        for (var r = k + 1; r < n; r++) {
+          var sum = 0.0;
+          for (var s = 0; s < k; s++) {
+            sum += l[r][s] * u[s][k];
+          }
+          l[r][k] = (a[r][k] - sum) / u[k][k];
+        }
+      }
+      // Classical Gram-Schmidt QR decomposition.
+      final q = List.generate(n, (r) => List.filled(n, 0.0));
+      final rm = List.generate(n, (r) => List.filled(n, 0.0));
+      for (var j = 0; j < n; j++) {
+        final v = [for (var r = 0; r < n; r++) a[r][j]];
+        for (var k = 0; k < j; k++) {
+          var dot = 0.0;
+          for (var r = 0; r < n; r++) {
+            dot += q[r][k] * a[r][j];
+          }
+          rm[k][j] = dot;
+          for (var r = 0; r < n; r++) {
+            v[r] -= dot * q[r][k];
+          }
+        }
+        final norm = math.sqrt(v.fold(0.0, (s, x) => s + x * x));
+        if (norm < 1e-12) throw ArgumentError('Matrix columns are dependent');
+        rm[j][j] = norm;
+        for (var r = 0; r < n; r++) {
+          q[r][j] = v[r] / norm;
+        }
+      }
+      String fmt(List<List<double>> m) => m
+          .map((r) => '[${r.map((x) => x.toStringAsFixed(3)).join(', ')}]')
+          .join('\n');
+      return {'L': fmt(l), 'U': fmt(u), 'Q': fmt(q), 'R': fmt(rm)};
+    },
+  ),
 ];
+
+const _resistorColors = [
+  '0 – Black',
+  '1 – Brown',
+  '2 – Red',
+  '3 – Orange',
+  '4 – Yellow',
+  '5 – Green',
+  '6 – Blue',
+  '7 – Violet',
+  '8 – Grey',
+  '9 – White',
+];
+
+const _emojiNames = {
+  0x1F642: 'Slightly Smiling Face',
+  0x1F600: 'Grinning Face',
+  0x2764: 'Red Heart',
+  0x1F525: 'Fire',
+  0x1F680: 'Rocket',
+  0x2705: 'Check Mark Button',
+  0x274C: 'Cross Mark',
+  0x2B50: 'Star',
+  0x1F389: 'Party Popper',
+  0x1F44D: 'Thumbs Up',
+};
+
+/// Evaluates a simple boolean expression of A, B, C with `!`, `&`, `^`, `|`.
+bool _evalBool(String raw, Map<String, bool> vars) {
+  final s = raw.replaceAll(RegExp(r'\s+'), '').toUpperCase();
+  var pos = 0;
+  late bool Function() parseOr;
+
+  bool parseUnary() {
+    if (pos < s.length && (s[pos] == '!' || s[pos] == '~')) {
+      pos++;
+      return !parseUnary();
+    }
+    if (pos < s.length && s[pos] == '(') {
+      pos++;
+      final v = parseOr();
+      if (pos >= s.length || s[pos] != ')') {
+        throw ArgumentError('Missing closing parenthesis');
+      }
+      pos++;
+      return v;
+    }
+    if (pos < s.length) {
+      final ch = s[pos++];
+      if (ch == '0') return false;
+      if (ch == '1') return true;
+      if (vars.containsKey(ch)) return vars[ch]!;
+    }
+    throw ArgumentError('Invalid boolean expression');
+  }
+
+  bool parseAnd() {
+    var left = parseUnary();
+    while (pos < s.length && s[pos] == '&') {
+      pos++;
+      final right = parseUnary();
+      left = left && right;
+    }
+    return left;
+  }
+
+  bool parseXor() {
+    var left = parseAnd();
+    while (pos < s.length && s[pos] == '^') {
+      pos++;
+      final right = parseAnd();
+      left = left != right;
+    }
+    return left;
+  }
+
+  parseOr = () {
+    var left = parseXor();
+    while (pos < s.length && s[pos] == '|') {
+      pos++;
+      final right = parseXor();
+      left = left || right;
+    }
+    return left;
+  };
+
+  final value = parseOr();
+  if (pos != s.length) throw ArgumentError('Unexpected character "${s[pos]}"');
+  return value;
+}
 
 /// The 32 bits of [value] in [radix], without a sign.
 String _unsigned(int value, int radix) =>

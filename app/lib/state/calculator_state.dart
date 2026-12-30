@@ -348,8 +348,29 @@ class CalculatorState extends ChangeNotifier {
     insertAtCursor(entry.expression);
   }
 
+  final Set<String> _favoriteHistory = {};
+
+  static String _historyKey(HistoryEntry e) => '${e.expression}=${e.result}';
+
+  bool isHistoryFavorite(HistoryEntry entry) =>
+      _favoriteHistory.contains(_historyKey(entry));
+
+  void toggleHistoryFavorite(HistoryEntry entry) {
+    final key = _historyKey(entry);
+    if (!_favoriteHistory.remove(key)) _favoriteHistory.add(key);
+    notifyListeners();
+  }
+
+  Future<void> removeHistoryEntry(HistoryEntry entry) {
+    _history = _history.where((e) => e != entry).toList();
+    _favoriteHistory.remove(_historyKey(entry));
+    notifyListeners();
+    return _saveHistory();
+  }
+
   Future<void> clearHistory() {
     _history = [];
+    _favoriteHistory.clear();
     notifyListeners();
     return _saveHistory();
   }

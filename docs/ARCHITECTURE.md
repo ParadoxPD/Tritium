@@ -35,7 +35,7 @@ Dependencies point down only.
 | `models/` | Settings, custom functions, units | Immutable data. |
 | `repositories/`, `services/` | Saved data, unit conversion, finance, geometry, health, dates, random values, science | Bad input throws an `ArgumentError` whose message can be shown to the user. |
 | `state/` | Calculator, matrix and modulo state; stopwatch and countdown; the keypad layout as data | No widgets, so it can be tested without a UI. |
-| `tools/` | The 111 small calculators of the Tools page | Fields and a function; no UI code. |
+| `tools/` | The 127 small calculators of the Tools page | Fields and a function; no UI code. |
 | `pages/`, `widgets/` | Screens and shared parts | No maths. |
 | `theme/` | 30 themes and the accessible variants | Widgets take colours from the current theme. |
 

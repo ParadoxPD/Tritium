@@ -67,6 +67,36 @@ class SettingsPage extends StatelessWidget {
           describe: themeName,
           onChanged: themeProvider.setTheme,
         ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton(
+              onPressed: () => showJsonDialog(
+                context,
+                'Theme Export',
+                themeProvider.exportThemeJson(),
+              ),
+              child: const Text('Export Theme'),
+            ),
+            OutlinedButton(
+              onPressed: () async {
+                final raw = await askForJson(context, 'Import Theme JSON');
+                if (raw == null) return;
+                try {
+                  await themeProvider.importThemeJson(raw);
+                  if (!context.mounted) return;
+                  showMessage(context, 'Theme imported');
+                } catch (_) {
+                  if (!context.mounted) return;
+                  showMessage(context, 'This is not a valid theme export');
+                }
+              },
+              child: const Text('Import Theme'),
+            ),
+          ],
+        ),
       ],
     );
   }
@@ -247,6 +277,14 @@ class SettingsPage extends StatelessWidget {
                 }
               },
               child: const Text('Import Memory'),
+            ),
+            OutlinedButton(
+              onPressed: () async {
+                await context.read<QuickAccessService>().clearCache();
+                if (!context.mounted) return;
+                showMessage(context, 'Cached recent tools & searches cleared');
+              },
+              child: const Text('Clear Cached Data'),
             ),
           ],
         ),

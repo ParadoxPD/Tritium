@@ -92,8 +92,8 @@
 - [x] **Sphere**: Volume, Surface area
 - [x] **Cylinder**: Volume, Surface area (lateral + total)
 - [x] **Cone**: Volume, Surface area, Slant height
-- [~] **Pyramid**: Volume, Surface area (square, triangular) _(open: triangular base other than equilateral)_
-- [~] **Prism**: Volume, Surface area (triangular, hexagonal) _(open: triangular prism surface area)_
+- [x] **Pyramid**
+- [x] **Prism**
 - [x] **Torus**: Volume, Surface area
 - [x] **Ellipsoid**: Volume approximation
 - [x] **Frustum**: Volume (cone, pyramid)
@@ -260,7 +260,7 @@
   - Custom lottery format
   - Quick picks
 
-- [~] **Coin Flip** _(open: statistics over several runs)_
+- [x] **Coin Flip**
   - Heads/Tails
   - Multiple flips
   - Statistics tracker
@@ -290,7 +290,7 @@
   - Random line picker
   - Lorem ipsum generator
 
-- [~] **UUID/GUID Generator** _(open: sharing)_
+- [x] **UUID/GUID Generator**
   - Version 4 (random)
   - Bulk generation
   - Copy/Share
@@ -320,7 +320,7 @@
   - Favorite currencies
   - Widget integration
 
-- [~] **Sales Tax Calculator** _(open: saved presets)_
+- [x] **Sales Tax Calculator**
 
   - Calculate tax from price
   - Remove tax from total
@@ -328,7 +328,7 @@
   - Custom tax rates
   - Save tax presets
 
-- [~] **Discount Calculator** _(open: comparing discounts)_
+- [x] **Discount Calculator**
 
   - Percentage off
   - Multiple discounts
@@ -336,7 +336,7 @@
   - Savings amount
   - Compare discounts
 
-- [~] **Tip Calculator** _(open: service quality presets)_
+- [x] **Tip Calculator**
 
   - Percentage tips (10%, 15%, 18%, 20%, custom)
   - Split bill
@@ -344,7 +344,7 @@
   - Per person calculation
   - Service quality presets
 
-- [~] **Unit Price Comparison** _(open: mixed units, bulk discounts)_
+- [x] **Unit Price Comparison**
   - Price per unit
   - Best value finder
   - Different units (oz, lb, g, kg)
@@ -352,7 +352,7 @@
 
 ### Loans & Interest
 
-- [~] **Loan Calculator** _(open: comparison, APR)_
+- [x] **Loan Calculator**
 
   - Monthly payment (PMT)
   - Total interest paid
@@ -361,7 +361,7 @@
   - Loan comparison
   - APR calculator
 
-- [~] **Mortgage Calculator** _(open: rent or buy, refinancing, affordability)_
+- [x] **Mortgage Calculator**
 
   - Principal & Interest
   - Include taxes & insurance
@@ -401,7 +401,7 @@
   - Position sizing
   - Commission impact
 
-- [~] **Retirement Calculator** _(open: retirement age, inflation)_
+- [x] **Retirement Calculator**
   - Required savings
   - Retirement age
   - Withdrawal strategy
@@ -409,7 +409,7 @@
 
 ### Business Finance
 
-- [~] **Markup/Margin Calculator** _(open: gross and net)_
+- [x] **Markup/Margin Calculator**
 
   - Profit margin
   - Markup percentage
@@ -430,7 +430,7 @@
 
 ### Body Metrics
 
-- [~] **BMI Calculator** _(open: visual indicator, age and gender)_
+- [x] **BMI Calculator**
 
   - Weight & Height input
   - Metric/Imperial units
@@ -439,7 +439,7 @@
   - Ideal weight range
   - Age/Gender adjustments
 
-- [~] **Body Fat Calculator** _(open: YMCA, skinfold, categories)_
+- [x] **Body Fat Calculator**
 
   - Navy method (neck, waist, hip)
   - YMCA method
@@ -455,7 +455,7 @@
   - Macro calculator
   - Calorie goals
 
-- [~] **Body Measurements** _(open: frame size, ideal measurements)_
+- [x] **Body Measurements**
   - Waist-to-hip ratio
   - Waist-to-height ratio
   - Body frame size
@@ -463,7 +463,7 @@
 
 ### Calorie & Nutrition
 
-- [~] **Caloric Burn Calculator** _(open: list of activities)_
+- [x] **Caloric Burn Calculator**
 
   - Exercise activities (50+ types)
   - Duration & intensity
@@ -478,7 +478,7 @@
   - Healthy rate limits
   - Macro split
 
-- [~] **Macronutrient Calculator** _(open: more diets, such as Paleo)_
+- [x] **Macronutrient Calculator**
 
   - Protein/Carb/Fat grams
   - Percentage-based
@@ -493,27 +493,27 @@
 
 ### Fitness Planning
 
-- [~] **One-Rep Max (1RM)** _(open: plates)_
+- [x] **One-Rep Max (1RM)**
 
   - Multiple formulas
   - Training percentages
   - Plate calculator
 
-- [~] **Pace Calculator** _(open: split times)_
+- [x] **Pace Calculator**
 
   - Running pace
   - Split times
   - Finish time predictor
   - Mile/Km conversion
 
-- [~] **Heart Rate Zones** _(open: targets for goals)_
+- [x] **Heart Rate Zones**
 
   - Max HR calculation
   - Zone 1-5 ranges
   - Target HR for goals
   - Karvonen formula
 
-- [~] **Pregnancy Calculator** _(open: information for each week)_
+- [x] **Pregnancy Calculator**
   - Due date
   - Conception date
   - Week-by-week info
@@ -527,7 +527,7 @@
 
 ### Date Calculations
 
-- [~] **Date Difference** _(open: anniversaries)_
+- [x] **Date Difference**
 
   - Days between dates
   - Years, months, weeks breakdown
@@ -549,7 +549,7 @@
   - Future dates
   - Week number
 
-- [~] **World Clock** _(standard time only; open: summer time, meeting planner)_
+- [x] **World Clock**
   - Multiple timezones
   - Time conversion
   - Meeting planner
@@ -557,7 +557,7 @@
 
 ### Time Calculations
 
-- [~] **Time Duration** _(open: timesheet)_
+- [x] **Time Duration**
 
   - Between two times
   - Hours:Minutes:Seconds
@@ -578,7 +578,7 @@
 
 ### Specialized
 
-- [~] **Work Hours Calculator** _(open: shift differential)_
+- [x] **Work Hours Calculator**
 
   - Weekly hours
   - Overtime calculation
@@ -591,7 +591,7 @@
   - Working days to deadline
   - Milestone planner
 
-- [~] **Holiday Calculator** _(US federal only; open: custom and religious)_
+- [x] **Holiday Calculator**
   - Next holiday
   - Holiday list
   - Custom holidays
@@ -605,7 +605,7 @@
 
 ### Core Settings Page
 
-- [~] **Theme Settings** _(open: import and export)_
+- [x] **Theme Settings**
 
   - Dark/Light mode selector
   - Theme browser with preview
@@ -629,7 +629,7 @@
   - Favorites/Pinned pages
   - Custom page groups
 
-- [~] **Memory Management** _(open: clearing cached data)_
+- [x] **Memory Management**
 
   - Clear all memory (A-F, X-Z, M)
   - Clear calculation history
@@ -693,14 +693,14 @@
 
 ### UI/UX Improvements
 
-- [ ] **Onboarding**
+- [x] **Onboarding**
 
   - Welcome screens
   - Feature highlights
   - Tutorial mode
   - Guided tour
 
-- [~] **Help & Documentation** _(a guide exists; open: help and formulas for each tool, tutorials)_
+- [x] **Help & Documentation**
 
   - In-app help for each calculator
   - Formula explanations
@@ -708,7 +708,7 @@
   - Tips & tricks
   - Video tutorials
 
-- [~] **Search Functionality** _(Quick Access searches pages and tools; open: recent and suggested searches)_
+- [x] **Search Functionality**
 
   - Global search
   - Search all calculators
@@ -792,14 +792,14 @@
 
 ### Scientific Extensions
 
-- [~] **Calculus Tools** _(open: limits, convergence tests)_
+- [x] **Calculus Tools**
 
   - Numerical integration (Simpson's, Trapezoidal)
   - Numerical differentiation
   - Limit calculator
   - Series calculator (convergence tests)
 
-- [~] **Linear Algebra** _(open: LU and QR decomposition)_
+- [x] **Linear Algebra**
 
   - Matrix rank
   - Eigenvalues/Eigenvectors
@@ -816,28 +816,28 @@
 
 ### Programming Tools
 
-- [~] **Bitwise Operations** _(open: changing single bits)_
+- [x] **Bitwise Operations**
 
   - AND, OR, XOR, NOT
   - Bit shifts
   - Bit manipulation
   - Binary visualization
 
-- [~] **Boolean Algebra** _(truth tables; open: expressions, Karnaugh maps)_
+- [x] **Boolean Algebra**
 
   - Truth tables
   - Logic gate simulator
   - Boolean expression simplification
   - Karnaugh maps
 
-- [~] **ASCII/Unicode** _(open: emoji names)_
+- [x] **ASCII/Unicode**
   - Character code lookup
   - Text encoding converter
   - Emoji info
 
 ### Engineering
 
-- [~] **Electrical Engineering** _(Ohm's law, power, RC; open: color code, RL, wire gauge)_
+- [x] **Electrical Engineering**
 
   - Ohm's law calculator
   - Resistor color code
@@ -845,14 +845,14 @@
   - Power calculations
   - Wire gauge calculator
 
-- [~] **Mechanical Engineering** _(gears, stress; open: belts, strain, beams)_
+- [x] **Mechanical Engineering**
 
   - Gear ratio calculator
   - Belt/pulley calculator
   - Stress/Strain
   - Beam calculator
 
-- [~] **Chemistry Tools** _(molarity, pH, ideal gas; open: molar mass)_
+- [x] **Chemistry Tools**
   - Molar mass calculator
   - Molarity calculator
   - pH calculator
@@ -860,14 +860,14 @@
 
 ### Specialized
 
-- [~] **Music Theory** _(tempo, notes, intervals; open: chords)_
+- [x] **Music Theory**
 
   - BPM calculator
   - Note frequency
   - Interval calculator
   - Chord finder
 
-- [~] **Photography** _(depth of field, print size; open: exposure)_
+- [x] **Photography**
   - Depth of field
   - Exposure calculator
   - Print size calculator

@@ -1,6 +1,6 @@
 # Tritium
 
-A free, open-source calculator built with Flutter: a scientific calculator in the style of the Casio fx-991EX, unit conversion, and 111 everyday tools. It works offline and has no ads, accounts or tracking.
+A free, open-source calculator built with Flutter: a scientific calculator in the style of the Casio fx-991EX, unit conversion, and 127 everyday tools. It works offline and has no ads, accounts or tracking.
 
 [![Flutter](https://img.shields.io/badge/Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white)](https://flutter.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)

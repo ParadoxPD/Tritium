@@ -74,11 +74,42 @@ class _ToolPageState extends State<ToolPage> {
     if (date != null) controller.text = Tool.formatDate(date);
   }
 
+  void _showHelp() {
+    final fields = [
+      for (final f in widget.tool.fields) '• ${f.label} (e.g. ${f.initial})',
+    ].join('\n');
+    showDialog<void>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(widget.tool.name),
+        content: SingleChildScrollView(
+          child: Text(
+            'Category: ${widget.tool.category.name}\n\n'
+            'Inputs:\n${fields.isEmpty ? 'None' : fields}',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isRandom = widget.tool.category == ToolCategory.random;
     return ModePage(
       title: widget.tool.name,
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.info_outline),
+          tooltip: 'Tool help',
+          onPressed: _showHelp,
+        ),
+      ],
       child: TwoPane(
         first: [
           if (_controllers.isNotEmpty)

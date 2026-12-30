@@ -253,6 +253,24 @@ final geometryTools = [
     },
   ),
   _tool(
+    'pyramid_triangle_general',
+    'Triangular Pyramid (3 sides)',
+    _numbers({'Side a': '3', 'Side b': '4', 'Side c': '5', 'Height': '6'}),
+    (i) => {
+      'Base area': _service.triangleAreaHeron(
+        i.number(0),
+        i.number(1),
+        i.number(2),
+      ),
+      'Volume': _service.triangularPyramidVolume(
+        i.number(0),
+        i.number(1),
+        i.number(2),
+        i.number(3),
+      ),
+    },
+  ),
+  _tool(
     'pyramid',
     'Square Pyramid',
     _numbers({'Base side': '6', 'Height': '4'}),
@@ -273,6 +291,25 @@ final geometryTools = [
         i.number(0),
         i.number(1),
         i.number(2),
+      ),
+    },
+  ),
+  _tool(
+    'prism_sides',
+    'Triangular Prism (3 sides)',
+    _numbers({'Side a': '3', 'Side b': '4', 'Side c': '5', 'Length': '10'}),
+    (i) => {
+      'Volume': _service.triangularPrismVolumeFromSides(
+        i.number(0),
+        i.number(1),
+        i.number(2),
+        i.number(3),
+      ),
+      'Surface area': _service.triangularPrismSurfaceArea(
+        i.number(0),
+        i.number(1),
+        i.number(2),
+        i.number(3),
       ),
     },
   ),

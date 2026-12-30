@@ -51,8 +51,26 @@ class _QuickAccessSheetState extends State<_QuickAccessSheet> {
     'geometry.circle',
     'random.password',
   ];
+  static const _suggestedSearches = [
+    'Mortgage',
+    'Molar',
+    'World Clock',
+    'Chords',
+  ];
 
+  final _searchController = TextEditingController();
   String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _applyQuery(String text) {
+    _searchController.text = text;
+    setState(() => _query = text);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +83,10 @@ class _QuickAccessSheetState extends State<_QuickAccessSheet> {
           ActionChip(
             avatar: Icon(page.icon, size: 18),
             label: Text(page.label),
-            onPressed: () => Navigator.pop(context, page),
+            onPressed: () {
+              if (isSearching) saved.addRecentSearch(_query);
+              Navigator.pop(context, page);
+            },
           ),
     ]);
     final sections = [
@@ -73,6 +94,8 @@ class _QuickAccessSheetState extends State<_QuickAccessSheet> {
         ?pages,
         ?_toolSection('Tools', searchTools(query)),
       ] else ...[
+        ?_searchSection('Recent searches', saved.recentSearches),
+        ?_searchSection('Suggested', _suggestedSearches),
         ?_toolSection('Favorites', toolsWithIds(saved.favorites)),
         ?_toolSection('Recent', toolsWithIds(saved.recent.take(_shownRecent))),
         ?_toolSection('Common tools', toolsWithIds(_commonIds)),
@@ -101,12 +124,14 @@ class _QuickAccessSheetState extends State<_QuickAccessSheet> {
             const SizedBox(height: 12),
             TextField(
               key: const ValueKey('quick access search'),
+              controller: _searchController,
               decoration: const InputDecoration(
                 labelText: 'Search pages and tools',
                 prefixIcon: Icon(Icons.search),
                 isDense: true,
               ),
               onChanged: (text) => setState(() => _query = text),
+              onSubmitted: saved.addRecentSearch,
             ),
             ...sections,
             if (sections.isEmpty)
@@ -120,11 +145,26 @@ class _QuickAccessSheetState extends State<_QuickAccessSheet> {
     );
   }
 
+  Widget? _searchSection(String title, List<String> queries) =>
+      _section(title, [
+        for (final q in queries)
+          ActionChip(
+            avatar: const Icon(Icons.history, size: 16),
+            label: Text(q),
+            onPressed: () => _applyQuery(q),
+          ),
+      ]);
+
   Widget? _toolSection(String title, List<Tool> tools) => _section(title, [
     for (final tool in tools)
       ActionChip(
         label: Text(tool.name),
-        onPressed: () => Navigator.pop(context, tool),
+        onPressed: () {
+          if (_query.trim().isNotEmpty) {
+            context.read<QuickAccessService>().addRecentSearch(_query);
+          }
+          Navigator.pop(context, tool);
+        },
       ),
   ]);
 

@@ -22,11 +22,25 @@ final financeTools = [
       const ToolField.number('Tip (%)', '15'),
       const ToolField.whole('People', '2', max: 1000000),
       ToolField.choice('Rounding', ['None', 'Round up', 'Round down']),
+      ToolField.choice('Service quality', [
+        'Custom',
+        'Poor (10%)',
+        'Standard (15%)',
+        'Good (18%)',
+        'Great (20%)',
+      ]),
     ],
     (i) {
+      final tipPercent = switch (i.choice(4)) {
+        1 => 10.0,
+        2 => 15.0,
+        3 => 18.0,
+        4 => 20.0,
+        _ => i.number(1),
+      };
       final r = _service.tipCalculator(
         bill: i.number(0),
-        tipPercent: i.number(1),
+        tipPercent: tipPercent,
         split: i.whole(2),
       );
       final total = switch (i.choice(3)) {
@@ -59,15 +73,54 @@ final financeTools = [
     },
   ),
   _tool(
+    'discount_compare',
+    'Compare Discounts',
+    const [
+      ToolField.number('Price A', '100'),
+      ToolField.numbers('Discounts A (%)', '20, 10'),
+      ToolField.number('Price B', '95'),
+      ToolField.numbers('Discounts B (%)', '25'),
+    ],
+    (i) {
+      final finalA = _service.applyMultipleDiscounts(i.number(0), i.numbers(1));
+      final finalB = _service.applyMultipleDiscounts(i.number(2), i.numbers(3));
+      final better = (finalA - finalB).abs() < 1e-9
+          ? 'Same price'
+          : (finalA < finalB ? 'Offer A' : 'Offer B');
+      return {
+        'Offer A final': Money(finalA),
+        'Offer B final': Money(finalB),
+        'Better deal': better,
+        'Difference': Money((finalA - finalB).abs()),
+      };
+    },
+  ),
+  _tool(
     'sales_tax',
     'Sales Tax',
     [
       const ToolField.number('Price', '100'),
       const ToolField.numbers('Taxes (%), applied in turn', '8.25'),
       ToolField.choice('Tax is', ['Added', 'Already included']),
+      ToolField.choice('Preset rate', [
+        'Custom',
+        'US avg (7.25%)',
+        'UK VAT (20%)',
+        'EU VAT (19%)',
+        'Canada GST (5%)',
+        'India GST (18%)',
+      ]),
     ],
     (i) {
-      final (price, taxes) = (i.number(0), i.numbers(1));
+      final price = i.number(0);
+      final taxes = switch (i.choice(3)) {
+        1 => const [7.25],
+        2 => const [20.0],
+        3 => const [19.0],
+        4 => const [5.0],
+        5 => const [18.0],
+        _ => i.numbers(1),
+      };
       final result = i.flag(2)
           ? taxes.fold(price, _service.removeSalesTax)
           : _service.applyMultipleTaxes(price, taxes);
@@ -94,6 +147,48 @@ final financeTools = [
             prices[k],
             units[k],
           ),
+      };
+    },
+  ),
+  _tool(
+    'best_value_units',
+    'Unit Price (Mixed Units & Bulk)',
+    [
+      const ToolField.number('Price A', '4.50'),
+      const ToolField.number('Amount A', '500'),
+      ToolField.choice('Unit A', ['g', 'kg', 'oz', 'lb', 'mL', 'L', 'fl oz']),
+      const ToolField.number('Bulk discount A (%)', '0'),
+      const ToolField.number('Price B', '9.00'),
+      const ToolField.number('Amount B', '2.5'),
+      ToolField.choice('Unit B', ['lb', 'g', 'kg', 'oz', 'mL', 'L', 'fl oz']),
+      const ToolField.number('Bulk discount B (%)', '10'),
+    ],
+    (i) {
+      const mass = {
+        'g': 1.0,
+        'kg': 1000.0,
+        'oz': 28.349523125,
+        'lb': 453.59237,
+      };
+      const vol = {'mL': 1.0, 'L': 1000.0, 'fl oz': 29.5735295625};
+      final unitA = ['g', 'kg', 'oz', 'lb', 'mL', 'L', 'fl oz'][i.choice(2)];
+      final unitB = ['lb', 'g', 'kg', 'oz', 'mL', 'L', 'fl oz'][i.choice(6)];
+      final isMassA = mass.containsKey(unitA);
+      if (isMassA != mass.containsKey(unitB)) {
+        throw ArgumentError('Both items must use mass units or both volume');
+      }
+      final factors = isMassA ? mass : vol;
+      final baseLabel = isMassA ? 'per 100 g' : 'per 100 mL';
+      final effA = i.number(0) * (1 - i.number(3) / 100);
+      final effB = i.number(4) * (1 - i.number(7) / 100);
+      final perBaseA =
+          _service.unitPrice(effA, i.number(1) * factors[unitA]!) * 100;
+      final perBaseB =
+          _service.unitPrice(effB, i.number(5) * factors[unitB]!) * 100;
+      return {
+        'Item A ($baseLabel)': Money(perBaseA),
+        'Item B ($baseLabel)': Money(perBaseB),
+        'Better value': perBaseA <= perBaseB ? 'Item A' : 'Item B',
       };
     },
   ),
@@ -169,6 +264,71 @@ final financeTools = [
     },
   ),
   _tool(
+    'loan_compare',
+    'Compare Loans & APR',
+    const [
+      ToolField.number('Amount', '20000'),
+      ToolField.number('Loan A rate (%)', '6'),
+      ToolField.whole('Loan A term (months)', '60', min: 1, max: 1200),
+      ToolField.number('Loan A fees', '500'),
+      ToolField.number('Loan B rate (%)', '5.5'),
+      ToolField.whole('Loan B term (months)', '48', min: 1, max: 1200),
+      ToolField.number('Loan B fees', '1000'),
+    ],
+    (i) {
+      final principal = i.number(0);
+      double effectiveApr(double rate, int months, double fees) {
+        final payment = _service.monthlyLoanPayment(
+          principal: principal,
+          annualRatePercent: rate,
+          termMonths: months,
+        );
+        final net = principal - fees;
+        if (net <= 0) throw ArgumentError('Fees must be less than the loan');
+        var lo = 0.0;
+        var hi = 200.0;
+        for (var step = 0; step < 50; step++) {
+          final mid = (lo + hi) / 2;
+          final p = _service.monthlyLoanPayment(
+            principal: net,
+            annualRatePercent: mid,
+            termMonths: months,
+          );
+          if (p < payment) {
+            lo = mid;
+          } else {
+            hi = mid;
+          }
+        }
+        return (lo + hi) / 2;
+      }
+
+      final totA = _service.loanTotals(
+        principal: principal,
+        annualRatePercent: i.number(1),
+        termMonths: i.whole(2),
+      );
+      final totB = _service.loanTotals(
+        principal: principal,
+        annualRatePercent: i.number(4),
+        termMonths: i.whole(5),
+      );
+      final costA = totA.totalPaid + i.number(3);
+      final costB = totB.totalPaid + i.number(6);
+      return {
+        'Loan A total cost': Money(costA),
+        'Loan A effective APR': Percent(
+          effectiveApr(i.number(1), i.whole(2), i.number(3)),
+        ),
+        'Loan B total cost': Money(costB),
+        'Loan B effective APR': Percent(
+          effectiveApr(i.number(4), i.whole(5), i.number(6)),
+        ),
+        'Cheaper overall': costA <= costB ? 'Loan A' : 'Loan B',
+      };
+    },
+  ),
+  _tool(
     'mortgage',
     'Mortgage',
     const [
@@ -197,6 +357,55 @@ final financeTools = [
           termMonths: i.whole(2) * 12,
         ),
       ),
+    },
+  ),
+  _tool(
+    'mortgage_planner',
+    'Mortgage: Refinance, Affordability & Rent vs Buy',
+    const [
+      ToolField.number('Current balance', '250000'),
+      ToolField.number('Current rate (%)', '6.5'),
+      ToolField.number('New rate (%)', '5.5'),
+      ToolField.whole('Term (years)', '30', min: 1, max: 100),
+      ToolField.number('Refinance closing costs', '4000'),
+      ToolField.number('Monthly income', '8000'),
+      ToolField.number('Comparable monthly rent', '2200'),
+    ],
+    (i) {
+      final months = i.whole(3) * 12;
+      final oldPay = _service.monthlyLoanPayment(
+        principal: i.number(0),
+        annualRatePercent: i.number(1),
+        termMonths: months,
+      );
+      final newPay = _service.monthlyLoanPayment(
+        principal: i.number(0),
+        annualRatePercent: i.number(2),
+        termMonths: months,
+      );
+      final monthlySavings = oldPay - newPay;
+      final rawBreakEven = monthlySavings > 0
+          ? i.number(4) / monthlySavings
+          : double.nan;
+      final breakEvenMonths = rawBreakEven.isFinite
+          ? rawBreakEven.ceil()
+          : null;
+      // Standard 28% front-end housing ratio.
+      final affordablePayment = i.number(5) * 0.28;
+      final r = i.number(2) / 100 / 12;
+      final maxLoan = r == 0
+          ? affordablePayment * months
+          : affordablePayment * (1 - math.pow(1 + r, -months)) / r;
+      final diffRent = newPay - i.number(6);
+      return {
+        'Monthly refinance savings': Money(monthlySavings),
+        'Refinance break-even (months)': breakEvenMonths ?? 'No savings',
+        'Affordable payment (28% rule)': Money(affordablePayment),
+        'Estimated max loan': Money(maxLoan),
+        'Buy vs rent (per month)': diffRent <= 0
+            ? 'Buying saves ${Money(-diffRent)}'
+            : 'Renting saves ${Money(diffRent)}',
+      };
     },
   ),
   _tool(
@@ -369,8 +578,11 @@ final financeTools = [
       ToolField.number('Monthly contribution', '1000'),
       ToolField.number('Annual return (%)', '6'),
       ToolField.whole('Years', '25', max: 200),
+      ToolField.number('Inflation (%)', '2.5'),
+      ToolField.whole('Current age', '35', min: 0, max: 120),
     ],
     (i) {
+      final years = i.whole(5);
       final needed = _service.retirementRequiredSavings(
         annualExpenses: i.number(0),
         withdrawalRatePercent: i.number(1),
@@ -379,12 +591,15 @@ final financeTools = [
         currentSavings: i.number(2),
         monthlyContribution: i.number(3),
         annualRatePercent: i.number(4),
-        years: i.whole(5),
+        years: years,
       );
+      final realSaved = saved / math.pow(1 + i.number(6) / 100, years);
       return {
+        'Retirement age': i.whole(7) + years,
         'Savings needed': Money(needed),
         'Projected savings': Money(saved),
-        'Enough': saved >= needed,
+        'In today\'s money': Money(realSaved),
+        'Enough (inflation-adjusted)': realSaved >= needed,
       };
     },
   ),
@@ -419,11 +634,20 @@ final financeTools = [
     const [
       ToolField.number('Cost', '60'),
       ToolField.number('Selling price', '100'),
+      ToolField.number('Operating expenses', '0'),
     ],
-    (i) => {
-      'Profit': Money(i.number(1) - i.number(0)),
-      'Margin': Percent(_service.profitMargin(i.number(1), i.number(0))),
-      'Markup': Percent(_service.markupPercent(i.number(0), i.number(1))),
+    (i) {
+      final cost = i.number(0);
+      final price = i.number(1);
+      final expenses = i.number(2);
+      final netProfit = price - cost - expenses;
+      return {
+        'Profit': Money(price - cost),
+        'Margin': Percent(_service.profitMargin(price, cost)),
+        'Markup': Percent(_service.markupPercent(cost, price)),
+        'Net profit': Money(netProfit),
+        'Net margin': Percent(price == 0 ? 0 : (netProfit / price) * 100),
+      };
     },
   ),
   _tool(

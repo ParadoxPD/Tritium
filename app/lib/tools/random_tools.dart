@@ -57,11 +57,41 @@ final randomTools = [
   _tool(
     'coins',
     'Coin Flips',
-    const [ToolField.whole('Flips', '10', min: 1, max: 100000)],
+    const [
+      ToolField.whole('Flips per run', '10', min: 1, max: 100000),
+      ToolField.whole('Runs', '1', min: 1, max: 1000),
+    ],
     (i) {
-      if (i.whole(0) == 1) return {'Result': _service.coinFlips(1).single};
-      final stats = _service.coinFlipStats(i.whole(0));
-      return {'Heads': stats.heads, 'Tails': stats.tails};
+      final flips = i.whole(0);
+      final runs = i.whole(1);
+      if (flips == 1 && runs == 1) {
+        return {'Result': _service.coinFlips(1).single};
+      }
+      if (runs == 1) {
+        final stats = _service.coinFlipStats(flips);
+        return {
+          'Heads': stats.heads,
+          'Tails': stats.tails,
+          'Heads %': '${(stats.heads / flips * 100).toStringAsFixed(1)}%',
+        };
+      }
+      var totalHeads = 0;
+      var minHeads = flips;
+      var maxHeads = 0;
+      for (var r = 0; r < runs; r++) {
+        final h = _service.coinFlipStats(flips).heads;
+        totalHeads += h;
+        if (h < minHeads) minHeads = h;
+        if (h > maxHeads) maxHeads = h;
+      }
+      final totalFlips = flips * runs;
+      return {
+        'Total heads': totalHeads,
+        'Total tails': totalFlips - totalHeads,
+        'Average heads/run': totalHeads / runs,
+        'Min heads/run': minHeads,
+        'Max heads/run': maxHeads,
+      };
     },
   ),
   _tool(
@@ -140,14 +170,29 @@ final randomTools = [
   _tool(
     'uuid',
     'UUID',
-    const [ToolField.whole('How many', '1', min: 1, max: 50)],
+    [
+      const ToolField.whole('How many', '1', min: 1, max: 50),
+      ToolField.choice('Format', [
+        'Standard',
+        'Uppercase',
+        'No hyphens',
+        'URN',
+      ]),
+    ],
     (i) {
       final count = i.whole(0);
+      String format(String id) => switch (i.choice(1)) {
+        1 => id.toUpperCase(),
+        2 => id.replaceAll('-', ''),
+        3 => 'urn:uuid:$id',
+        _ => id,
+      };
       return count == 1
-          ? {'UUID v4': _service.generateUuidV4()}
+          ? {'UUID v4': format(_service.generateUuidV4())}
           : {
               'UUIDs': [
-                for (var k = 0; k < count; k++) _service.generateUuidV4(),
+                for (var k = 0; k < count; k++)
+                  format(_service.generateUuidV4()),
               ].join('\n'),
             };
     },

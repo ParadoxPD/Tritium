@@ -51,18 +51,39 @@ class _HistoryListState extends State<HistoryList> {
           ),
           SliverList.builder(
             itemCount: shown.length,
-            itemBuilder: (context, i) => ListTile(
-              dense: true,
-              title: Text(shown[i].expression, textAlign: TextAlign.right),
-              subtitle: Text(
-                '= ${shown[i].result}',
-                textAlign: TextAlign.right,
-              ),
-              onTap: () {
-                state.recall(shown[i]);
-                widget.onSelected?.call();
-              },
-            ),
+            itemBuilder: (context, i) {
+              final entry = shown[i];
+              final fav = state.isHistoryFavorite(entry);
+              return ListTile(
+                dense: true,
+                leading: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      icon: Icon(
+                        fav ? Icons.star : Icons.star_border,
+                        size: 18,
+                      ),
+                      tooltip: fav ? 'Remove favorite' : 'Favorite',
+                      onPressed: () => state.toggleHistoryFavorite(entry),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close, size: 18),
+                      tooltip: 'Delete entry',
+                      onPressed: () => state.removeHistoryEntry(entry),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ],
+                ),
+                title: Text(entry.expression, textAlign: TextAlign.right),
+                subtitle: Text('= ${entry.result}', textAlign: TextAlign.right),
+                onTap: () {
+                  state.recall(entry);
+                  widget.onSelected?.call();
+                },
+              );
+            },
           ),
           SliverToBoxAdapter(
             child: Wrap(

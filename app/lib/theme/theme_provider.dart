@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'accessible_theme.dart';
@@ -157,6 +158,25 @@ class ThemeProvider extends ChangeNotifier {
     await prefs.setInt(_pastelSeedKey, seed.toARGB32());
     await prefs.setString(_themeKey, _themeType.name);
     await prefs.setString(_themeGroupKey, _currentThemeGroup.name);
+  }
+
+  /// Exports the active theme and custom pastel seed as JSON.
+  String exportThemeJson() =>
+      jsonEncode({'theme': _themeType.name, 'pastelSeed': _customPastelSeed});
+
+  /// Imports a theme JSON exported by [exportThemeJson].
+  Future<void> importThemeJson(String raw) async {
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map) throw const FormatException('Invalid theme JSON');
+    final name = decoded['theme'] as String?;
+    final type = ThemeType.values.asNameMap()[name];
+    if (type == null) throw const FormatException('Unknown theme');
+    final seed = decoded['pastelSeed'];
+    if (type == ThemeType.customPastel && seed is int) {
+      await setCustomPastel(Color(seed));
+    } else {
+      await setTheme(type);
+    }
   }
 
   // Helper method to access theme colors from context

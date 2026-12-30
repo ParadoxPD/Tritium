@@ -74,9 +74,16 @@ class HelpPage extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => const ModePage(
+  Widget build(BuildContext context) => ModePage(
     title: 'Help & Guide',
-    child: TwoPane(
+    actions: [
+      TextButton.icon(
+        onPressed: () => showOnboardingDialog(context),
+        icon: const Icon(Icons.tour_outlined),
+        label: const Text('Quick Tour'),
+      ),
+    ],
+    child: const TwoPane(
       first: [
         _TopicCard('Getting Started', _basics),
         _TopicCard('Tips', _tips),
@@ -84,6 +91,64 @@ class HelpPage extends StatelessWidget {
       second: [_TopicCard('Pages', _reference)],
     ),
   );
+}
+
+/// Interactive 3-step welcome tour introducing the app.
+Future<void> showOnboardingDialog(BuildContext context) => showDialog<void>(
+  context: context,
+  builder: (_) => const _OnboardingDialog(),
+);
+
+class _OnboardingDialog extends StatefulWidget {
+  const _OnboardingDialog();
+
+  @override
+  State<_OnboardingDialog> createState() => _OnboardingDialogState();
+}
+
+class _OnboardingDialogState extends State<_OnboardingDialog> {
+  static const _steps = [
+    (
+      'Scientific & Casio Modes',
+      'Use the scientific keypad for fractions, complex numbers, calculus and '
+          'statistics. Open the mode menu for equations, vectors, tables and graphs.',
+    ),
+    (
+      'Everyday Tools & Quick Access',
+      'Swipe up on the bottom bar (or tap the bolt on wide screens) to search '
+          'all pages and 120+ offline tools for finance, health, dates and science.',
+    ),
+    (
+      'Make It Yours',
+      'Pick from 30 themes (or generate a custom pastel), reorder pages, and '
+          'export or import your settings and memory variables in Settings.',
+    ),
+  ];
+
+  int _index = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final (title, body) = _steps[_index];
+    final isLast = _index == _steps.length - 1;
+    return AlertDialog(
+      title: Text('${_index + 1}/${_steps.length}  $title'),
+      content: Text(body),
+      actions: [
+        if (_index > 0)
+          TextButton(
+            onPressed: () => setState(() => _index--),
+            child: const Text('Back'),
+          ),
+        FilledButton(
+          onPressed: isLast
+              ? () => Navigator.pop(context)
+              : () => setState(() => _index++),
+          child: Text(isLast ? 'Done' : 'Next'),
+        ),
+      ],
+    );
+  }
 }
 
 class _TopicCard extends StatelessWidget {

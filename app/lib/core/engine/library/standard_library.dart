@@ -1,5 +1,7 @@
 import 'package:app/core/engine/evaluator/evaluator.dart';
 import 'package:app/core/engine/library/core_math_module.dart';
+import 'package:app/core/engine/library/finance_module.dart';
+import 'package:app/core/engine/library/geometry_module.dart';
 import 'package:app/core/engine/library/library_module.dart';
 import 'package:app/core/engine/library/matrix_module.dart';
 import 'package:app/core/engine/library/modulo_module.dart';
@@ -11,8 +13,8 @@ class StandardLibrary {
     CoreMathModule(),
     MatrixMathModule(),
     ModuloMathModule(),
-    // Future: GeometryModule(),
-    // Future: FinanceModule(),
+    GeometryModule(),
+    FinanceModule(),
   ];
 
   /// Aggregates all functions from all modules

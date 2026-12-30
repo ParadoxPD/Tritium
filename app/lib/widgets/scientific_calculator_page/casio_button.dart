@@ -1,7 +1,15 @@
-// _CasioButton class remains unchanged (omitted for brevity, assume it's same as provided)
 import 'package:flutter/material.dart';
 
+/// A calculator key with its SHIFT label at the top left and its ALPHA label
+/// at the top right. All text shrinks to fit the key.
 class CasioButton extends StatelessWidget {
+  static const _fonts = [
+    'Roboto',
+    'Noto Sans Math',
+    'Noto Sans Symbols',
+    'Segoe UI Symbol',
+  ];
+
   final String label;
   final String? shiftLabel;
   final String? alphaLabel;
@@ -11,8 +19,10 @@ class CasioButton extends StatelessWidget {
   final Color textColor;
   final Color shiftColor;
   final Color alphaColor;
+
+  /// Null shows the key as disabled.
   final VoidCallback? onPressed;
-  final bool isDisabled;
+  final VoidCallback? onLongPress;
 
   const CasioButton({
     super.key,
@@ -25,145 +35,125 @@ class CasioButton extends StatelessWidget {
     required this.textColor,
     required this.shiftColor,
     required this.alphaColor,
-    required this.isDisabled,
     required this.onPressed,
+    this.onLongPress,
   });
-
-  double _buttonFontSize(String label, bool isCenter) {
-    if (isCenter) {
-      // Heavy math / operators
-      if (RegExp(r'[∫Σ√π]').hasMatch(label)) return 16;
-
-      // Superscripts / scientific notation
-      if (label.contains('ˣ') || label.contains('⁻¹')) return 15;
-
-      // Long textual labels
-      if (label.length >= 4) return 14;
-
-      // Normal digits / ops
-      return 18;
-    } else {
-      // Heavy math / operators
-      if (RegExp(r'[∫Σ√π]').hasMatch(label)) return 18;
-
-      // Superscripts / scientific notation
-      if (label.contains('ˣ') || label.contains('⁻¹')) return 14;
-
-      if (label.length <= 2) return 14;
-
-      return 10;
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
-    Color mainLabelColor = textColor;
-    if (isActiveShift && shiftLabel != null) {
-      mainLabelColor = textColor.withValues(alpha: 0.3);
-    }
-    if (isActiveAlpha && alphaLabel != null) {
-      mainLabelColor = textColor.withValues(alpha: 0.3);
-    }
+    final isReplaced =
+        (isActiveShift && shiftLabel != null) ||
+        (isActiveAlpha && alphaLabel != null);
+    final opacity = onPressed == null ? 0.3 : 1.0;
 
-    return Material(
-      color: isDisabled ? baseColor.withValues(alpha: 0.3) : baseColor,
-      borderRadius: BorderRadius.circular(8),
-      elevation: 1,
-      shadowColor: Colors.black.withValues(alpha: 0.1),
-      child: InkWell(
-        onTap: onPressed,
-
-        borderRadius: BorderRadius.circular(8),
-        splashColor: Colors.white.withValues(alpha: 0.2),
-        highlightColor: Colors.white.withValues(alpha: 0.1),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: Colors.black.withValues(alpha: 0.1),
-              width: 0.5,
-            ),
-          ),
-          child: Stack(
-            children: [
-              Center(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: _buttonFontSize(label, true),
-                    fontWeight: FontWeight.w600,
-                    color: isDisabled
-                        ? mainLabelColor.withValues(alpha: 0.3)
-                        : mainLabelColor,
-                    height: 1.0, // prevents vertical shrink
-                    fontFamilyFallback: const [
-                      'Roboto',
-                      'Noto Sans Math',
-                      'Noto Sans Symbols',
-                      'Segoe UI Symbol',
-                    ],
-                  ),
-                ),
-              ),
-              if (shiftLabel != null)
-                Positioned(
-                  left: 4,
-                  top: 3,
-                  child: Text(
-                    shiftLabel!,
-
-                    style: TextStyle(
-                      fontSize: _buttonFontSize(shiftLabel!, false),
-                      fontWeight: FontWeight.bold,
-                      height: 1.0, // prevents vertical shrink
-                      fontFamilyFallback: const [
-                        'Roboto',
-                        'Noto Sans Math',
-                        'Noto Sans Symbols',
-                        'Segoe UI Symbol',
-                      ],
-                      color: isActiveShift
-                          ? isDisabled
-                                ? shiftColor.withValues(alpha: 0.3)
-                                : shiftColor
-                          : shiftColor.withValues(alpha: 0.6),
-                      decoration: isActiveShift
-                          ? TextDecoration.underline
-                          : null,
+    return Semantics(
+      button: true,
+      enabled: onPressed != null,
+      label: [
+        label,
+        if (shiftLabel != null) 'shift $shiftLabel',
+        if (alphaLabel != null) 'alpha $alphaLabel',
+      ].join(', '),
+      excludeSemantics: true,
+      onTap: onPressed,
+      child: Material(
+        color: baseColor.withValues(alpha: opacity),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: BorderSide(color: textColor.withValues(alpha: 0.12)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          onLongPress: onLongPress,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              // Text grows with the key, so tablets get readable labels.
+              final height = constraints.maxHeight;
+              final mainSize = (height * 0.36).clamp(14.0, 30.0);
+              final smallSize = (height * 0.2).clamp(9.0, 15.0);
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                child: Column(
+                  children: [
+                    if (shiftLabel != null || alphaLabel != null)
+                      SizedBox(
+                        height: smallSize * 1.2,
+                        child: Row(
+                          children: [
+                            _corner(
+                              shiftLabel,
+                              shiftColor,
+                              isActiveShift,
+                              smallSize,
+                              opacity,
+                              Alignment.centerLeft,
+                            ),
+                            _corner(
+                              alphaLabel,
+                              alphaColor,
+                              isActiveAlpha,
+                              smallSize,
+                              opacity,
+                              Alignment.centerRight,
+                            ),
+                          ],
+                        ),
+                      ),
+                    Expanded(
+                      child: Center(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            label,
+                            style: TextStyle(
+                              fontSize: mainSize,
+                              height: 1.1,
+                              fontWeight: FontWeight.w600,
+                              fontFamilyFallback: _fonts,
+                              color: textColor.withValues(
+                                alpha: isReplaced ? 0.3 * opacity : opacity,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
-              if (alphaLabel != null)
-                Positioned(
-                  right: 4,
-                  top: 3,
-                  child: Text(
-                    alphaLabel!,
-                    style: TextStyle(
-                      fontSize: _buttonFontSize(alphaLabel!, false),
-                      height: 1.0, // prevents vertical shrink
-                      fontFamilyFallback: const [
-                        'Roboto',
-                        'Noto Sans Math',
-                        'Noto Sans Symbols',
-                        'Segoe UI Symbol',
-                      ],
-                      fontWeight: FontWeight.bold,
-                      color: isActiveAlpha
-                          ? isDisabled
-                                ? alphaColor.withValues(alpha: 0.3)
-                                : alphaColor
-                          : alphaColor.withValues(alpha: 0.6),
-                      decoration: isActiveAlpha && !isDisabled
-                          ? TextDecoration.underline
-                          : null,
-                    ),
-                  ),
-                ),
-            ],
+              );
+            },
           ),
         ),
       ),
     );
   }
+
+  Widget _corner(
+    String? text,
+    Color color,
+    bool isActive,
+    double size,
+    double opacity,
+    Alignment alignment,
+  ) => Expanded(
+    // The longer label gets more of the width.
+    flex: 1 + (text?.length ?? 0),
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: alignment,
+      child: Text(
+        text ?? '',
+        style: TextStyle(
+          fontSize: size,
+          height: 1.1,
+          fontWeight: FontWeight.bold,
+          fontFamilyFallback: _fonts,
+          color: color.withValues(alpha: (isActive ? 1 : 0.7) * opacity),
+          decoration: isActive ? TextDecoration.underline : null,
+          decorationColor: color,
+        ),
+      ),
+    ),
+  );
 }

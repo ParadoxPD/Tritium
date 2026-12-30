@@ -36,7 +36,6 @@
             android:label="Tritium Light">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="BUTTON_CLICK" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -50,7 +49,6 @@
             android:label="Tritium Dark">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="BUTTON_CLICK" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"

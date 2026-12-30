@@ -299,4 +299,24 @@ void main() {
     expect(app.text('result'), '42');
     expect(tester.widget<TextField>(field).focusNode!.hasFocus, isTrue);
   });
+
+  testWidgets('labels are centered on their keys and hints are smaller', (
+    tester,
+  ) async {
+    final app = await AppDriver.start(tester, size: phone);
+    if (find.byKey(const ValueKey('key Sci')).evaluate().isNotEmpty) {
+      await app.keys('Sci');
+    }
+    for (final label in ['7', 'DEL', 'sin', '×', '3']) {
+      final key = find.byKey(ValueKey('key $label'));
+      final text = find.descendant(of: key, matching: find.text(label));
+      final offset = tester.getCenter(text) - tester.getCenter(key);
+      expect(offset.distance, lessThan(1), reason: label);
+    }
+    final seven = find.byKey(const ValueKey('key 7'));
+    double height(String text) => tester
+        .getRect(find.descendant(of: seven, matching: find.text(text)))
+        .height;
+    expect(height('CONST'), lessThan(height('7') * 0.7));
+  });
 }

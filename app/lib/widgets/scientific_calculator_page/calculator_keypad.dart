@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:app/state/calculator_keys.dart';
 import 'package:app/state/calculator_state.dart';
+import 'package:app/theme/accessible_theme.dart';
 import 'package:app/theme/theme_provider.dart';
 import 'package:app/widgets/scientific_calculator_page/casio_button.dart';
 import 'package:flutter/material.dart';
@@ -76,6 +77,8 @@ class CalculatorKeypad extends StatelessWidget {
         baseColor: color,
         shiftColor: theme.shiftColor(color),
         alphaColor: theme.alphaColor(color),
+        // High contrast and color-blind themes keep the labels strong.
+        hintOpacity: theme is AccessibleTheme ? 0.9 : 0.55,
         onPressed: enabled ? () => onPressed(key) : null,
         onLongPress: enabled && onLongPress != null
             ? () => onLongPress!(key)

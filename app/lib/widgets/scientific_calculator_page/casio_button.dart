@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
 /// A calculator key with its SHIFT label at the top left and its ALPHA label
-/// at the top right. All text shrinks to fit the key.
+/// at the top right.
+///
+/// The main label is centered on the key whether or not there are small ones,
+/// so the labels of a row line up. All text shrinks to fit its part of the key.
 class CasioButton extends StatelessWidget {
   static const _fonts = [
     'Roboto',
@@ -17,8 +20,11 @@ class CasioButton extends StatelessWidget {
   final bool isActiveAlpha;
   final Color baseColor;
   final Color textColor;
-  final Color shiftColor;
-  final Color alphaColor;
+  final Color? shiftColor;
+  final Color? alphaColor;
+
+  /// Opacity of a small label until its modifier key is active.
+  final double hintOpacity;
 
   /// Null shows the key as disabled.
   final VoidCallback? onPressed;
@@ -29,12 +35,13 @@ class CasioButton extends StatelessWidget {
     required this.label,
     this.shiftLabel,
     this.alphaLabel,
-    required this.isActiveShift,
-    required this.isActiveAlpha,
+    this.isActiveShift = false,
+    this.isActiveAlpha = false,
     required this.baseColor,
     required this.textColor,
-    required this.shiftColor,
-    required this.alphaColor,
+    this.shiftColor,
+    this.alphaColor,
+    this.hintOpacity = 0.55,
     required this.onPressed,
     this.onLongPress,
   });
@@ -71,56 +78,60 @@ class CasioButton extends StatelessWidget {
               // Text grows with the key, so tablets get readable labels.
               final height = constraints.maxHeight;
               final mainSize = (height * 0.36).clamp(14.0, 30.0);
-              final smallSize = (height * 0.2).clamp(9.0, 15.0);
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                child: Column(
-                  children: [
-                    if (shiftLabel != null || alphaLabel != null)
-                      SizedBox(
-                        height: smallSize * 1.2,
-                        child: Row(
-                          children: [
-                            _corner(
-                              shiftLabel,
-                              shiftColor,
-                              isActiveShift,
-                              smallSize,
-                              opacity,
-                              Alignment.centerLeft,
-                            ),
-                            _corner(
-                              alphaLabel,
-                              alphaColor,
-                              isActiveAlpha,
-                              smallSize,
-                              opacity,
-                              Alignment.centerRight,
-                            ),
-                          ],
-                        ),
-                      ),
-                    Expanded(
-                      child: Center(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            label,
-                            style: TextStyle(
-                              fontSize: mainSize,
-                              height: 1.1,
-                              fontWeight: FontWeight.w600,
-                              fontFamilyFallback: _fonts,
-                              color: textColor.withValues(
-                                alpha: isReplaced ? 0.3 * opacity : opacity,
-                              ),
+              final hintSize = (height * 0.17).clamp(7.5, 12.0);
+              return Stack(
+                alignment: Alignment.center,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: SizedBox(
+                      height: height * 0.52,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: mainSize,
+                            height: 1.1,
+                            fontWeight: FontWeight.w600,
+                            fontFamilyFallback: _fonts,
+                            color: textColor.withValues(
+                              alpha: isReplaced ? 0.3 * opacity : opacity,
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                  if (shiftLabel != null || alphaLabel != null)
+                    Positioned(
+                      top: 2,
+                      left: 5,
+                      right: 5,
+                      height: height * 0.21,
+                      child: Row(
+                        spacing: 4,
+                        children: [
+                          _corner(
+                            shiftLabel,
+                            shiftColor ?? textColor,
+                            isActiveShift,
+                            hintSize,
+                            opacity,
+                            Alignment.centerLeft,
+                          ),
+                          _corner(
+                            alphaLabel,
+                            alphaColor ?? textColor,
+                            isActiveAlpha,
+                            hintSize,
+                            opacity,
+                            Alignment.centerRight,
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
               );
             },
           ),
@@ -147,9 +158,11 @@ class CasioButton extends StatelessWidget {
         style: TextStyle(
           fontSize: size,
           height: 1.1,
-          fontWeight: FontWeight.bold,
+          fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
           fontFamilyFallback: _fonts,
-          color: color.withValues(alpha: (isActive ? 1 : 0.7) * opacity),
+          color: color.withValues(
+            alpha: (isActive ? 1 : hintOpacity) * opacity,
+          ),
           decoration: isActive ? TextDecoration.underline : null,
           decorationColor: color,
         ),

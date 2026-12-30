@@ -1,10 +1,12 @@
-import 'package:app/core/eval_types.dart';
+import 'package:app/core/eval_context.dart';
 import 'package:app/models/app_settings.dart';
 import 'package:app/services/app_settings_service.dart';
 import 'package:app/widgets/scientific_calculator_page/calculator_display.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:provider/provider.dart';
 
 import 'app_driver.dart';
 
@@ -337,7 +339,12 @@ void main() {
     app.sees('Angle Unit');
     await app.tapText('Angle Unit');
     expect(
-      read<AppSettingsService>(tester).settings.calculator.defaultAngleMode,
+      tester
+          .element(find.byType(Scaffold).first)
+          .read<AppSettingsService>()
+          .settings
+          .calculator
+          .defaultAngleMode,
       AngleMode.degrees,
     );
   });

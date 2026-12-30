@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:app/services/validation.dart';
+
 enum PasswordStrength { weak, medium, strong }
 
 class DiceRollResult {
@@ -49,17 +51,33 @@ class RandomGeneratorService {
   final Random _secureRandom;
 
   RandomGeneratorService({Random? random, Random? secureRandom})
-      : _defaultRandom = random ?? Random(),
-        _secureRandom = secureRandom ?? Random.secure();
+    : _defaultRandom = random ?? Random(),
+      _secureRandom = secureRandom ?? Random.secure();
 
   Random _random(bool secure) => secure ? _secureRandom : _defaultRandom;
 
   int randomInt(int min, int max, {bool secure = false}) {
-    if (max < min) {
-      throw ArgumentError('max must be >= min');
+    _checkBounds(min, max);
+    return min + _below(max - min + 1, _random(secure));
+  }
+
+  static void _checkBounds(num min, num max) {
+    if (max < min) throw ArgumentError('Maximum must not be below minimum');
+  }
+
+  static const _twoTo32 = 4294967296;
+  static const _twoTo53 = 9007199254740992;
+
+  /// Uniform integer in `[0, span)`. `Random.nextInt` stops at 2^32, so larger
+  /// spans combine two draws and reject the values that would cause bias.
+  static int _below(int span, Random rng) {
+    if (span <= 0 || span > _twoTo53) throw ArgumentError('Range is too large');
+    if (span <= _twoTo32) return rng.nextInt(span);
+    final limit = _twoTo53 - _twoTo53 % span;
+    while (true) {
+      final value = rng.nextInt(1 << 21) * _twoTo32 + rng.nextInt(_twoTo32);
+      if (value < limit) return value % span;
     }
-    final rng = _random(secure);
-    return min + rng.nextInt(max - min + 1);
   }
 
   double randomDecimal(
@@ -68,13 +86,11 @@ class RandomGeneratorService {
     int precision = 2,
     bool secure = false,
   }) {
-    if (max < min) {
-      throw ArgumentError('max must be >= min');
-    }
-    final rng = _random(secure);
-    final value = min + (max - min) * rng.nextDouble();
-    final factor = pow(10, precision).toDouble();
-    return (value * factor).round() / factor;
+    _checkBounds(min, max);
+    inRange(precision, 0, 15, 'Precision');
+    final value = min + (max - min) * _random(secure).nextDouble();
+    // Rounding may step just outside the bounds.
+    return double.parse(value.toStringAsFixed(precision)).clamp(min, max);
   }
 
   List<int> randomIntegers(
@@ -84,20 +100,23 @@ class RandomGeneratorService {
     bool noDuplicates = false,
     bool secure = false,
   }) {
-    if (count < 0) {
-      throw ArgumentError('count must be non-negative');
+    nonNegative(count, 'Count');
+    _checkBounds(min, max);
+    if (!noDuplicates) {
+      return List.generate(count, (_) => randomInt(min, max, secure: secure));
     }
-    if (noDuplicates && count > (max - min + 1)) {
+    final span = max - min + 1;
+    if (count > span) {
       throw ArgumentError('Not enough unique values in range');
     }
-    final values = <int>[];
-    final seen = <int>{};
-    while (values.length < count) {
-      final value = randomInt(min, max, secure: secure);
-      if (!noDuplicates || seen.add(value)) {
-        values.add(value);
-      }
+    // Floyd's algorithm: exactly `count` draws, even to use up a whole range.
+    final picked = <int>{};
+    for (var i = span - count; i < span; i++) {
+      final value = _below(i + 1, _random(secure));
+      picked.add(picked.contains(value) ? i : value);
     }
+    final values = [for (final offset in picked) min + offset];
+    _shuffle(values, secure: secure);
     return values;
   }
 
@@ -107,9 +126,8 @@ class RandomGeneratorService {
     int modifier = 0,
     bool secure = false,
   }) {
-    if (diceCount <= 0 || sides <= 0) {
-      throw ArgumentError('diceCount and sides must be positive');
-    }
+    inRange(diceCount, 1, 1000, 'Number of dice');
+    inRange(sides, 1, 1000000, 'Number of sides');
     final rolls = randomIntegers(
       1,
       sides,
@@ -118,20 +136,28 @@ class RandomGeneratorService {
       secure: secure,
     );
     return DiceRollResult(
-      notation: '${diceCount}d$sides${modifier >= 0 ? '+' : ''}$modifier',
+      notation:
+          '${diceCount}d$sides${switch (modifier) {
+            0 => '',
+            > 0 => '+$modifier',
+            _ => '$modifier',
+          }}',
       rolls: rolls,
       modifier: modifier,
     );
   }
 
   DiceRollResult rollDiceNotation(String notation, {bool secure = false}) {
-    final match = RegExp(r'^(\d+)d(\d+)([+-]\d+)?$').firstMatch(notation.trim());
+    final match = RegExp(
+      r'^(\d+)[dD](\d+)([+-]\d+)?$',
+    ).firstMatch(notation.replaceAll(' ', ''));
     if (match == null) {
       throw ArgumentError('Invalid dice notation. Example: 3d6+2');
     }
-    final count = int.parse(match.group(1)!);
-    final sides = int.parse(match.group(2)!);
-    final modifier = int.parse(match.group(3) ?? '0');
+    // Out-of-range numbers become 0 here and are rejected by `rollDice`.
+    final count = int.tryParse(match.group(1)!) ?? 0;
+    final sides = int.tryParse(match.group(2)!) ?? 0;
+    final modifier = int.tryParse(match.group(3) ?? '0') ?? 0;
     return rollDice(count, sides, modifier: modifier, secure: secure);
   }
 
@@ -164,6 +190,7 @@ class RandomGeneratorService {
 
   List<String> coinFlips(int count, {bool secure = false}) {
     final rng = _random(secure);
+    nonNegative(count, 'Count');
     return List.generate(count, (_) => rng.nextBool() ? 'Heads' : 'Tails');
   }
 
@@ -173,38 +200,41 @@ class RandomGeneratorService {
     return CoinFlipStats(heads: heads, tails: count - heads);
   }
 
+  /// Generates a password with at least one character of every enabled kind.
   String generatePassword(PasswordOptions options, {bool secure = true}) {
-    const uppercase = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-    const lowercase = 'abcdefghijklmnopqrstuvwxyz';
-    const digits = '0123456789';
-    const symbols = '!@#%^&*()-_=+[]{};:,.?/';
     const ambiguous = '0O1lI';
-
-    final buffer = StringBuffer();
-    if (options.uppercase) buffer.write(uppercase);
-    if (options.lowercase) buffer.write(lowercase);
-    if (options.digits) buffer.write(digits);
-    if (options.symbols) buffer.write(symbols);
-
-    var charset = buffer.toString();
-    if (charset.isEmpty) {
+    final kinds = [
+      if (options.uppercase) 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+      if (options.lowercase) 'abcdefghijklmnopqrstuvwxyz',
+      if (options.digits) '0123456789',
+      if (options.symbols) '!@#%^&*()-_=+[]{};:,.?/',
+    ];
+    if (kinds.isEmpty) {
       throw ArgumentError('At least one character set must be enabled');
     }
-
+    inRange(options.length, kinds.length, 256, 'Length');
     if (options.excludeAmbiguous) {
-      charset = charset
-          .split('')
-          .where((char) => !ambiguous.contains(char))
-          .join();
+      for (var i = 0; i < kinds.length; i++) {
+        kinds[i] = kinds[i]
+            .split('')
+            .where((c) => !ambiguous.contains(c))
+            .join();
+      }
     }
 
     final rng = _random(secure);
-    return List.generate(options.length, (_) {
-      return charset[rng.nextInt(charset.length)];
-    }).join();
+    String pick(String from) => from[rng.nextInt(from.length)];
+    final all = kinds.join();
+    final characters = [
+      ...kinds.map(pick),
+      for (var i = kinds.length; i < options.length; i++) pick(all),
+    ];
+    _shuffle(characters, secure: secure);
+    return characters.join();
   }
 
   PasswordStrength passwordStrength(String password) {
+    if (password.length < 8) return PasswordStrength.weak;
     int score = 0;
     if (password.length >= 12) score++;
     if (RegExp(r'[A-Z]').hasMatch(password)) score++;
@@ -218,9 +248,13 @@ class RandomGeneratorService {
   }
 
   String randomAlphanumeric(int length, {bool secure = false}) {
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    const chars =
+        'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
     final rng = _random(secure);
-    return List.generate(length, (_) => chars[rng.nextInt(chars.length)]).join();
+    return List.generate(
+      length,
+      (_) => chars[rng.nextInt(chars.length)],
+    ).join();
   }
 
   String randomHex(int byteLength, {bool secure = false}) {
@@ -244,17 +278,24 @@ class RandomGeneratorService {
       throw ArgumentError('Alphabet cannot be empty');
     }
     final rng = _random(secure);
-    return List.generate(length, (_) => alphabet[rng.nextInt(alphabet.length)]).join();
+    return List.generate(
+      length,
+      (_) => alphabet[rng.nextInt(alphabet.length)],
+    ).join();
   }
 
   String shuffleWords(String text, {bool secure = false}) {
-    final words = text.split(RegExp(r'\s+')).where((word) => word.isNotEmpty).toList();
+    final words = text
+        .split(RegExp(r'\s+'))
+        .where((word) => word.isNotEmpty)
+        .toList();
     _shuffle(words, secure: secure);
     return words.join(' ');
   }
 
   String shuffleLetters(String text, {bool secure = false}) {
-    final chars = text.split('');
+    // Runes, not code units, so that emoji are not torn apart.
+    final chars = text.runes.map(String.fromCharCode).toList();
     _shuffle(chars, secure: secure);
     return chars.join();
   }
@@ -289,7 +330,10 @@ class RandomGeneratorService {
       'aliqua',
     ];
     final rng = _random(secure);
-    return List.generate(words, (_) => corpus[rng.nextInt(corpus.length)]).join(' ');
+    return List.generate(
+      words,
+      (_) => corpus[rng.nextInt(corpus.length)],
+    ).join(' ');
   }
 
   String generateUuidV4({bool secure = true}) {
@@ -307,9 +351,21 @@ class RandomGeneratorService {
   }
 
   String randomHexColor({bool secure = false}) {
-    final r = randomInt(0, 255, secure: secure).toRadixString(16).padLeft(2, '0');
-    final g = randomInt(0, 255, secure: secure).toRadixString(16).padLeft(2, '0');
-    final b = randomInt(0, 255, secure: secure).toRadixString(16).padLeft(2, '0');
+    final r = randomInt(
+      0,
+      255,
+      secure: secure,
+    ).toRadixString(16).padLeft(2, '0');
+    final g = randomInt(
+      0,
+      255,
+      secure: secure,
+    ).toRadixString(16).padLeft(2, '0');
+    final b = randomInt(
+      0,
+      255,
+      secure: secure,
+    ).toRadixString(16).padLeft(2, '0');
     return '#$r$g$b';
   }
 

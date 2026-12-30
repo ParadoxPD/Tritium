@@ -1,45 +1,70 @@
 import 'package:app/services/finance_service.dart';
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-class QuickAccessService {
-  final List<String> _recent = [];
-  final Set<String> _favorites = {};
-  final Set<String> _pinned = {};
+/// Recently used, favorite and pinned calculators, kept across restarts.
+class QuickAccessService extends ChangeNotifier {
+  static const _recentKey = 'quick_access_recent';
+  static const _favoritesKey = 'quick_access_favorites';
+  static const _pinnedKey = 'quick_access_pinned';
 
+  List<String> _recent = [];
+  Set<String> _favorites = {};
+  Set<String> _pinned = {};
+
+  /// Most recently used first.
   List<String> get recent => List.unmodifiable(_recent);
 
   List<String> get favorites => _favorites.toList()..sort();
 
   List<String> get pinned => _pinned.toList()..sort();
 
-  void markUsed(String calculatorId, {int maxRecent = 12}) {
-    _recent.remove(calculatorId);
-    _recent.insert(0, calculatorId);
-    if (_recent.length > maxRecent) {
-      _recent.removeRange(maxRecent, _recent.length);
-    }
+  bool isFavorite(String calculatorId) => _favorites.contains(calculatorId);
+
+  Future<void> load() async {
+    final prefs = await SharedPreferences.getInstance();
+    _recent = [...?prefs.getStringList(_recentKey)];
+    _favorites = {...?prefs.getStringList(_favoritesKey)};
+    _pinned = {...?prefs.getStringList(_pinnedKey)};
+    notifyListeners();
   }
 
-  void toggleFavorite(String calculatorId) {
-    if (!_favorites.remove(calculatorId)) {
-      _favorites.add(calculatorId);
-    }
+  Future<void> markUsed(String calculatorId, {int maxRecent = 12}) {
+    _recent = [
+      calculatorId,
+      ..._recent.where((id) => id != calculatorId),
+    ].take(maxRecent).toList();
+    return _save();
   }
 
-  void togglePinned(String calculatorId) {
-    if (!_pinned.remove(calculatorId)) {
-      _pinned.add(calculatorId);
-    }
+  Future<void> toggleFavorite(String calculatorId) {
+    if (!_favorites.remove(calculatorId)) _favorites.add(calculatorId);
+    return _save();
+  }
+
+  Future<void> togglePinned(String calculatorId) {
+    if (!_pinned.remove(calculatorId)) _pinned.add(calculatorId);
+    return _save();
   }
 
   List<String> search(List<String> allCalculatorNames, String query) {
     final q = query.trim().toLowerCase();
-    if (q.isEmpty) return List.from(allCalculatorNames);
-    return allCalculatorNames
-        .where((name) => name.toLowerCase().contains(q))
-        .toList();
+    return [
+      for (final name in allCalculatorNames)
+        if (name.toLowerCase().contains(q)) name,
+    ];
+  }
+
+  Future<void> _save() async {
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_recentKey, _recent);
+    await prefs.setStringList(_favoritesKey, favorites);
+    await prefs.setStringList(_pinnedKey, pinned);
   }
 }
 
+/// Four-function arithmetic with memory, for a home-screen widget.
 class MiniCalculatorCore {
   double memory = 0;
 
@@ -68,6 +93,7 @@ class MiniCalculatorCore {
   }
 }
 
+/// Common unit conversions, for a home-screen widget.
 class WidgetConversionCore {
   static const Map<String, double> _lengthInMeters = {
     'mm': 0.001,
@@ -123,6 +149,7 @@ class WidgetConversionCore {
   }
 }
 
+/// Currency conversion, for a home-screen widget.
 class WidgetCurrencyCore {
   final FinanceService financeService;
 

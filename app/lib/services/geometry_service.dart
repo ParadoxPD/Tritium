@@ -1,98 +1,138 @@
 import 'dart:math' as math;
 
+import 'package:app/core/engine/library/geometry_module.dart' show heronArea;
+import 'package:app/core/math/real_math.dart';
+import 'package:app/core/number_format.dart';
+import 'package:app/services/validation.dart';
+
+/// Plane, solid and coordinate geometry. Angles are in degrees.
 class GeometryService {
-  static const double _epsilon = 1e-10;
+  double circleArea(double radius) {
+    _lengths([radius]);
+    return math.pi * radius * radius;
+  }
 
-  double circleArea(double radius) => math.pi * radius * radius;
-
-  double circleCircumference(double radius) => 2 * math.pi * radius;
+  double circleCircumference(double radius) {
+    _lengths([radius]);
+    return 2 * math.pi * radius;
+  }
 
   double circleArcLength(double radius, double angleDegrees) {
+    _lengths([radius]);
+    _angle(angleDegrees);
     return 2 * math.pi * radius * (angleDegrees / 360.0);
   }
 
   double circleSectorArea(double radius, double angleDegrees) {
+    _lengths([radius]);
+    _angle(angleDegrees);
     return math.pi * radius * radius * (angleDegrees / 360.0);
   }
 
   double triangleAreaHeron(double a, double b, double c) {
-    final s = (a + b + c) / 2.0;
-    final term = s * (s - a) * (s - b) * (s - c);
-    if (term < 0) {
-      throw ArgumentError('Invalid triangle sides');
-    }
-    return math.sqrt(term);
+    final area = heronArea(a, b, c);
+    if (area.isNaN) throw ArgumentError('These sides cannot form a triangle');
+    return area;
   }
 
   double triangleAreaBaseHeight(double base, double height) {
+    _lengths([base, height]);
     return 0.5 * base * height;
   }
 
-  double trianglePerimeter(double a, double b, double c) => a + b + c;
+  double trianglePerimeter(double a, double b, double c) {
+    _checkTriangle(a, b, c);
+    return a + b + c;
+  }
 
+  /// Angles opposite sides [a], [b] and [c].
   List<double> triangleAnglesFromSides(double a, double b, double c) {
+    _checkTriangle(a, b, c);
     final alpha = _clampedAcos((b * b + c * c - a * a) / (2 * b * c));
     final beta = _clampedAcos((a * a + c * c - b * b) / (2 * a * c));
-    final gamma = 180.0 - alpha - beta;
-    return [alpha, beta, gamma];
+    return [alpha, beta, 180.0 - alpha - beta];
   }
 
   bool isRightTriangle(double a, double b, double c) {
-    final sides = [a, b, c]..sort();
-    return (sides[0] * sides[0] + sides[1] * sides[1] - sides[2] * sides[2])
-            .abs() <
-        _epsilon;
+    _checkTriangle(a, b, c);
+    final [x, y, z] = [a, b, c]..sort();
+    // Relative, so the answer does not depend on the unit of length.
+    return (hypot([x, y]) - z).abs() <= 1e-9 * z;
   }
 
-  double rectangleArea(double length, double width) => length * width;
+  double rectangleArea(double length, double width) {
+    _lengths([length, width]);
+    return length * width;
+  }
 
-  double rectanglePerimeter(double length, double width) => 2 * (length + width);
+  double rectanglePerimeter(double length, double width) {
+    _lengths([length, width]);
+    return 2 * (length + width);
+  }
 
   double rectangleDiagonal(double length, double width) {
+    _lengths([length, width]);
     return math.sqrt(length * length + width * width);
   }
 
-  double parallelogramArea(double base, double height) => base * height;
+  double parallelogramArea(double base, double height) {
+    _lengths([base, height]);
+    return base * height;
+  }
 
-  double parallelogramPerimeter(double a, double b) => 2 * (a + b);
+  double parallelogramPerimeter(double a, double b) {
+    _lengths([a, b]);
+    return 2 * (a + b);
+  }
 
   double trapezoidArea(double a, double b, double height) {
+    _lengths([a, b, height]);
     return 0.5 * (a + b) * height;
   }
 
   double trapezoidPerimeter(double a, double b, double c, double d) {
+    _lengths([a, b, c, d]);
     return a + b + c + d;
   }
 
-  double rhombusAreaFromDiagonals(double d1, double d2) => 0.5 * d1 * d2;
+  double rhombusAreaFromDiagonals(double d1, double d2) {
+    _lengths([d1, d2]);
+    return 0.5 * d1 * d2;
+  }
 
-  double rhombusPerimeter(double side) => 4 * side;
+  double rhombusPerimeter(double side) {
+    _lengths([side]);
+    return 4 * side;
+  }
 
   double regularPolygonPerimeter(int sides, double sideLength) {
+    _lengths([sideLength]);
     _validatePolygonSides(sides);
     return sides * sideLength;
   }
 
   double regularPolygonArea(int sides, double sideLength) {
+    _lengths([sideLength]);
     _validatePolygonSides(sides);
-    return (sides * sideLength * sideLength) /
-        (4 * math.tan(math.pi / sides));
+    return (sides * sideLength * sideLength) / (4 * math.tan(math.pi / sides));
   }
 
   double ellipseArea(double majorRadius, double minorRadius) {
+    _lengths([majorRadius, minorRadius]);
     return math.pi * majorRadius * minorRadius;
   }
 
+  /// Ramanujan's second approximation.
   double ellipsePerimeterApprox(double majorRadius, double minorRadius) {
-    // Ramanujan approximation.
-    final h = math.pow(majorRadius - minorRadius, 2) /
-        math.pow(majorRadius + minorRadius, 2);
-    return math.pi *
-        (majorRadius + minorRadius) *
-        (1 + 3 * h / (10 + math.sqrt(4 - 3 * h)));
+    _lengths([majorRadius, minorRadius]);
+    final sum = majorRadius + minorRadius;
+    if (sum == 0) return 0;
+    final h = math.pow((majorRadius - minorRadius) / sum, 2);
+    return math.pi * sum * (1 + 3 * h / (10 + math.sqrt(4 - 3 * h)));
   }
 
   double annulusArea(double outerRadius, double innerRadius) {
+    _lengths([outerRadius, innerRadius]);
     if (outerRadius < innerRadius) {
       throw ArgumentError('Outer radius must be >= inner radius');
     }
@@ -100,60 +140,90 @@ class GeometryService {
   }
 
   double segmentArea(double radius, double angleDegrees) {
+    _lengths([radius]);
+    _angle(angleDegrees);
     final theta = _toRadians(angleDegrees);
     return 0.5 * radius * radius * (theta - math.sin(theta));
   }
 
-  double cubeVolume(double side) => math.pow(side, 3).toDouble();
+  double cubeVolume(double side) {
+    _lengths([side]);
+    return math.pow(side, 3).toDouble();
+  }
 
-  double cubeSurfaceArea(double side) => 6 * side * side;
+  double cubeSurfaceArea(double side) {
+    _lengths([side]);
+    return 6 * side * side;
+  }
 
-  double cubeDiagonal(double side) => side * math.sqrt(3);
+  double cubeDiagonal(double side) {
+    _lengths([side]);
+    return side * math.sqrt(3);
+  }
 
-  double cuboidVolume(double l, double w, double h) => l * w * h;
+  double cuboidVolume(double l, double w, double h) {
+    _lengths([l, w, h]);
+    return l * w * h;
+  }
 
   double cuboidSurfaceArea(double l, double w, double h) {
+    _lengths([l, w, h]);
     return 2 * (l * w + w * h + l * h);
   }
 
   double cuboidDiagonal(double l, double w, double h) {
+    _lengths([l, w, h]);
     return math.sqrt(l * l + w * w + h * h);
   }
 
-  double sphereVolume(double radius) => (4 / 3) * math.pi * math.pow(radius, 3);
+  double sphereVolume(double radius) {
+    _lengths([radius]);
+    return (4 / 3) * math.pi * math.pow(radius, 3);
+  }
 
-  double sphereSurfaceArea(double radius) => 4 * math.pi * radius * radius;
+  double sphereSurfaceArea(double radius) {
+    _lengths([radius]);
+    return 4 * math.pi * radius * radius;
+  }
 
   double cylinderVolume(double radius, double height) {
+    _lengths([radius, height]);
     return math.pi * radius * radius * height;
   }
 
   double cylinderLateralArea(double radius, double height) {
+    _lengths([radius, height]);
     return 2 * math.pi * radius * height;
   }
 
   double cylinderTotalArea(double radius, double height) {
+    _lengths([radius, height]);
     return cylinderLateralArea(radius, height) + 2 * math.pi * radius * radius;
   }
 
   double coneVolume(double radius, double height) {
+    _lengths([radius, height]);
     return (1 / 3) * math.pi * radius * radius * height;
   }
 
   double coneSlantHeight(double radius, double height) {
+    _lengths([radius, height]);
     return math.sqrt(radius * radius + height * height);
   }
 
   double coneSurfaceArea(double radius, double height) {
+    _lengths([radius, height]);
     final slant = coneSlantHeight(radius, height);
     return math.pi * radius * (radius + slant);
   }
 
   double squarePyramidVolume(double baseSide, double height) {
+    _lengths([baseSide, height]);
     return (1 / 3) * baseSide * baseSide * height;
   }
 
   double squarePyramidSurfaceArea(double baseSide, double height) {
+    _lengths([baseSide, height]);
     final slant = math.sqrt(math.pow(baseSide / 2, 2) + height * height);
     return baseSide * baseSide + 2 * baseSide * slant;
   }
@@ -163,37 +233,35 @@ class GeometryService {
     double triangleHeight,
     double prismLength,
   ) {
+    _lengths([triangleBase, triangleHeight, prismLength]);
     return 0.5 * triangleBase * triangleHeight * prismLength;
   }
 
   double torusVolume(double majorRadius, double minorRadius) {
+    _checkTorus(majorRadius, minorRadius);
     return 2 * math.pi * math.pi * majorRadius * minorRadius * minorRadius;
   }
 
   double torusSurfaceArea(double majorRadius, double minorRadius) {
+    _checkTorus(majorRadius, minorRadius);
     return 4 * math.pi * math.pi * majorRadius * minorRadius;
   }
 
   double ellipsoidVolume(double a, double b, double c) {
+    _lengths([a, b, c]);
     return (4 / 3) * math.pi * a * b * c;
   }
 
-  double frustumConeVolume(
-    double radius1,
-    double radius2,
-    double height,
-  ) {
+  double frustumConeVolume(double radius1, double radius2, double height) {
+    _lengths([radius1, radius2, height]);
     return (1 / 3) *
         math.pi *
         height *
         (radius1 * radius1 + radius1 * radius2 + radius2 * radius2);
   }
 
-  double distance2D(double x1, double y1, double x2, double y2) {
-    final dx = x2 - x1;
-    final dy = y2 - y1;
-    return math.sqrt(dx * dx + dy * dy);
-  }
+  double distance2D(double x1, double y1, double x2, double y2) =>
+      hypot([x2 - x1, y2 - y1]);
 
   double distance3D(
     double x1,
@@ -206,7 +274,7 @@ class GeometryService {
     final dx = x2 - x1;
     final dy = y2 - y1;
     final dz = z2 - z1;
-    return math.sqrt(dx * dx + dy * dy + dz * dz);
+    return hypot([dx, dy, dz]);
   }
 
   (double, double) midpoint2D(double x1, double y1, double x2, double y2) {
@@ -225,37 +293,44 @@ class GeometryService {
   }
 
   double slope(double x1, double y1, double x2, double y2) {
-    final dx = x2 - x1;
-    if (dx.abs() < _epsilon) {
-      throw ArgumentError('Slope is undefined for vertical lines');
-    }
-    return (y2 - y1) / dx;
+    if (x1 == x2) throw ArgumentError('Slope is undefined for vertical lines');
+    return (y2 - y1) / (x2 - x1);
   }
 
   String lineEquationSlopeIntercept(double m, double b) {
-    return 'y = ${m}x + $b';
+    if (m == 0) return 'y = ${formatNumber(b)}';
+    final slope = switch (m) {
+      1 => '',
+      -1 => '-',
+      _ => formatNumber(m),
+    };
+    return 'y = ${slope}x${b == 0 ? '' : _signed(b)}';
   }
 
-  String lineEquationPointSlope(double x0, double y0, double m) {
-    return 'y - $y0 = $m(x - $x0)';
-  }
+  String lineEquationPointSlope(double x0, double y0, double m) =>
+      'y${_signed(-y0)} = ${formatNumber(m)}(x${_signed(-x0)})';
 
+  /// Coefficients of `ax + by + c = 0` through two different points.
   (double, double, double) lineStandardFromPoints(
     double x1,
     double y1,
     double x2,
     double y2,
   ) {
-    final a = y1 - y2;
-    final b = x2 - x1;
-    final c = x1 * y2 - x2 * y1;
-    return (a, b, c);
+    if (x1 == x2 && y1 == y2) throw ArgumentError('The points must differ');
+    return (y1 - y2, x2 - x1, x1 * y2 - x2 * y1);
   }
 
-  String circleEquationCenterRadius(double h, double k, double r) {
-    return '(x - $h)^2 + (y - $k)^2 = ${r * r}';
-  }
+  String circleEquationCenterRadius(double h, double k, double r) =>
+      '(x${_signed(-h)})^2 + (y${_signed(-k)})^2 = '
+      '${formatNumber(nonNegative(r, 'Radius') * r)}';
 
+  /// [v] as a term to append: `' + 3'` or `' - 3'`.
+  static String _signed(double v) =>
+      ' ${v < 0 ? '-' : '+'} ${formatNumber(v.abs())}';
+
+  /// Meeting point of `a1x + b1y + c1 = 0` and `a2x + b2y + c2 = 0`, or
+  /// null when the lines are parallel.
   (double, double)? lineLineIntersection(
     double a1,
     double b1,
@@ -265,7 +340,8 @@ class GeometryService {
     double c2,
   ) {
     final det = a1 * b2 - a2 * b1;
-    if (det.abs() < _epsilon) {
+    // Relative, so scaling an equation does not change the answer.
+    if (det.abs() <= 1e-12 * ((a1 * b2).abs() + (a2 * b1).abs())) {
       return null;
     }
     final x = (b1 * c2 - b2 * c1) / det;
@@ -287,8 +363,28 @@ class GeometryService {
   }
 
   void _validatePolygonSides(int sides) {
-    if (sides < 3 || sides > 12) {
-      throw ArgumentError('Regular polygon sides must be between 3 and 12');
+    if (sides < 3) throw ArgumentError('A polygon needs at least 3 sides');
+  }
+
+  static void _lengths(List<double> values) {
+    for (final value in values) {
+      nonNegative(value, 'Each length');
+    }
+  }
+
+  /// The torus formulas only hold while the tube does not overlap itself.
+  static void _checkTorus(double majorRadius, double minorRadius) {
+    _lengths([majorRadius, minorRadius]);
+    if (minorRadius > majorRadius) {
+      throw ArgumentError('Major radius must not be below minor radius');
+    }
+  }
+
+  static void _angle(double degrees) => inRange(degrees, 0, 360, 'Angle');
+
+  static void _checkTriangle(double a, double b, double c) {
+    if (math.min(a, math.min(b, c)) <= 0 || heronArea(a, b, c).isNaN) {
+      throw ArgumentError('These sides cannot form a triangle');
     }
   }
 

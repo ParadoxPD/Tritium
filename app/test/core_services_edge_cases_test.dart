@@ -12,18 +12,18 @@ void main() {
       final service = GeometryService();
       expect(() => service.annulusArea(2, 3), throwsArgumentError);
       expect(() => service.slope(1, 1, 1, 2), throwsArgumentError);
-      expect(
-        () => service.regularPolygonArea(2, 5),
-        throwsArgumentError,
-      );
+      expect(() => service.regularPolygonArea(2, 5), throwsArgumentError);
       expect(service.distance3D(0, 0, 0, 1, 2, 2), 3);
     });
 
     test('AlgebraService edge cases', () {
       final service = AlgebraService();
-      expect(service.factorial(30).toString(), '265252859812191058636308480000000');
+      expect(
+        service.factorial(30).toString(),
+        '265252859812191058636308480000000',
+      );
       expect(service.combinations(52, 5).toString(), '2598960');
-      expect(service.derangements(6), 265);
+      expect(service.derangements(6), BigInt.from(265));
       expect(service.isArmstrong(9474), true);
       expect(() => service.combinations(5, 6), throwsArgumentError);
     });
@@ -37,7 +37,10 @@ void main() {
       final pwd = service.generatePassword(const PasswordOptions(length: 20));
       expect(pwd.length, 20);
       expect(service.passwordStrength('abc'), PasswordStrength.weak);
-      expect(service.passwordStrength('Abcdef12!xyz9876'), PasswordStrength.strong);
+      expect(
+        service.passwordStrength('Abcdef12!xyz9876'),
+        PasswordStrength.strong,
+      );
     });
 
     test('FinanceService consistency', () {
@@ -80,10 +83,16 @@ void main() {
       );
       expect(bmr, closeTo(1648.75, 0.1));
 
-      final tdee = service.tdee(bmr: bmr, activity: ActivityLevel.moderatelyActive);
+      final tdee = service.tdee(
+        bmr: bmr,
+        activity: ActivityLevel.moderatelyActive,
+      );
       expect(tdee, closeTo(2555.56, 1));
 
-      expect(() => service.oneRepMaxBrzycki(weight: 100, reps: 37), throwsArgumentError);
+      expect(
+        () => service.oneRepMaxBrzycki(weight: 100, reps: 37),
+        throwsArgumentError,
+      );
     });
 
     test('DateTimeService business/date helpers', () {
@@ -107,7 +116,11 @@ void main() {
         DateTime(2026, 1, 2),
         service.usFederalHolidays(2026),
       );
-      expect(holiday.isAfter(DateTime(2026, 1, 2)) || holiday == DateTime(2026, 1, 2), true);
+      expect(
+        holiday.isAfter(DateTime(2026, 1, 2)) ||
+            holiday == DateTime(2026, 1, 2),
+        true,
+      );
     });
   });
 }

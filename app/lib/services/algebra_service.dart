@@ -1,410 +1,371 @@
 import 'dart:math' as math;
 
+import 'package:app/core/math/number_theory.dart' as nt;
+import 'package:app/services/validation.dart';
+
+/// An exact fraction. Results of arithmetic are always in lowest terms with a
+/// positive denominator.
 class Fraction {
   final int numerator;
   final int denominator;
 
   const Fraction(this.numerator, this.denominator)
-      : assert(denominator != 0, 'Denominator cannot be zero');
+    : assert(denominator != 0, 'Denominator cannot be zero');
 
-  Fraction simplify() {
-    final sign = denominator < 0 ? -1 : 1;
-    final gcdValue = _gcd(numerator.abs(), denominator.abs());
-    return Fraction(
-      sign * (numerator ~/ gcdValue),
-      denominator.abs() ~/ gcdValue,
-    );
+  /// Reduces `n/d`, computed in [BigInt] so cross products cannot overflow.
+  factory Fraction._reduced(BigInt n, BigInt d) {
+    if (d == BigInt.zero) throw ArgumentError('Denominator must not be 0');
+    final divisor = d.isNegative ? -n.gcd(d) : n.gcd(d);
+    final (top, bottom) = (n ~/ divisor, d ~/ divisor);
+    if (!top.isValidInt || !bottom.isValidInt) {
+      throw ArgumentError('Fraction is too large');
+    }
+    return Fraction(top.toInt(), bottom.toInt());
   }
 
-  Fraction add(Fraction other) {
-    return Fraction(
-      numerator * other.denominator + other.numerator * denominator,
-      denominator * other.denominator,
-    ).simplify();
-  }
+  BigInt get _n => BigInt.from(numerator);
+  BigInt get _d => BigInt.from(denominator);
 
-  Fraction subtract(Fraction other) {
-    return Fraction(
-      numerator * other.denominator - other.numerator * denominator,
-      denominator * other.denominator,
-    ).simplify();
-  }
+  Fraction simplify() => Fraction._reduced(_n, _d);
 
-  Fraction multiply(Fraction other) {
-    return Fraction(
-      numerator * other.numerator,
-      denominator * other.denominator,
-    ).simplify();
-  }
+  Fraction add(Fraction other) =>
+      Fraction._reduced(_n * other._d + other._n * _d, _d * other._d);
+
+  Fraction subtract(Fraction other) =>
+      Fraction._reduced(_n * other._d - other._n * _d, _d * other._d);
+
+  Fraction multiply(Fraction other) =>
+      Fraction._reduced(_n * other._n, _d * other._d);
 
   Fraction divide(Fraction other) {
-    if (other.numerator == 0) {
-      throw ArgumentError('Cannot divide by zero fraction');
-    }
-    return Fraction(
-      numerator * other.denominator,
-      denominator * other.numerator,
-    ).simplify();
+    if (other.numerator == 0) throw ArgumentError('Cannot divide by zero');
+    return Fraction._reduced(_n * other._d, _d * other._n);
   }
 
   double toDouble() => numerator / denominator;
 
+  @override
+  String toString() =>
+      denominator == 1 ? '$numerator' : '$numerator/$denominator';
+
+  /// Builds `whole num/den`. The sign belongs to the first non-zero part, so
+  /// -1 1/2 is (-1, 1, 2) and -1/2 is (0, -1, 2).
   static Fraction fromMixedNumber(int whole, int num, int den) {
-    final sign = whole < 0 ? -1 : 1;
-    final absWhole = whole.abs();
-    return Fraction(sign * (absWhole * den + num), den).simplify();
+    positive(den, 'Denominator');
+    if (whole != 0) nonNegative(num, 'Numerator');
+    final sign = whole < 0 ? -BigInt.one : BigInt.one;
+    final top = BigInt.from(whole).abs() * BigInt.from(den) + BigInt.from(num);
+    return Fraction._reduced(sign * top, BigInt.from(den));
   }
 
+  /// Inverse of [fromMixedNumber], with the same sign convention.
   static (int, int, int) toMixedNumber(Fraction fraction) {
     final f = fraction.simplify();
     final whole = f.numerator ~/ f.denominator;
-    final remainder = (f.numerator % f.denominator).abs();
-    return (whole, remainder, f.denominator);
+    final rest = f.numerator.remainder(f.denominator);
+    return (whole, whole == 0 ? rest : rest.abs(), f.denominator);
   }
 
-  static Fraction fromDecimal(double value, {int precision = 1000000}) {
-    final numerator = (value * precision).round();
-    return Fraction(numerator, precision).simplify();
-  }
-
-  static int compare(Fraction a, Fraction b) {
-    final lhs = a.numerator * b.denominator;
-    final rhs = b.numerator * a.denominator;
-    return lhs.compareTo(rhs);
-  }
-
-  static int _gcd(int a, int b) {
-    while (b != 0) {
-      final t = b;
-      b = a % b;
-      a = t;
+  /// The closest fraction to [value] with a denominator up to
+  /// [maxDenominator], so 0.333333333333 becomes 1/3.
+  static Fraction fromDecimal(double value, {int maxDenominator = 1000000}) {
+    if (!value.isFinite || value.abs() > 1e15) {
+      throw ArgumentError('Value is too large');
     }
-    return a;
+    // Continued-fraction expansion.
+    var (h0, h1) = (0, 1);
+    var (k0, k1) = (1, 0);
+    var x = value.abs();
+    while (true) {
+      final whole = x.floor();
+      final h = whole * h1 + h0;
+      final k = whole * k1 + k0;
+      if (k > maxDenominator) break;
+      (h0, h1) = (h1, h);
+      (k0, k1) = (k1, k);
+      final error = (h / k - value.abs()).abs();
+      if (x == whole || error <= 1e-15 * value.abs()) break;
+      x = 1 / (x - whole);
+      if (x > 1e15) break; // Only rounding noise is left.
+    }
+    return Fraction(value < 0 ? -h1 : h1, k1);
   }
+
+  static int compare(Fraction a, Fraction b) =>
+      a.subtract(b).numerator.compareTo(0);
 }
 
+/// Percentages, proportions, averages, number properties and counting.
 class AlgebraService {
-  double xIsWhatPercentOfY(double x, double y) => (x / y) * 100;
+  /// Factorials past this have over 16,000 digits and would stall the UI.
+  static const maxFactorial = 5000;
 
-  double whatIsXPercentOfY(double xPercent, double y) => (xPercent / 100) * y;
+  // --- Percentages and proportions ------------------------------------------
 
-  double xIsYPercentOfWhat(double x, double yPercent) => x / (yPercent / 100);
+  double xIsWhatPercentOfY(double x, double y) => x / nonZero(y, 'y') * 100;
 
-  double percentageIncrease(double oldValue, double newValue) {
-    return ((newValue - oldValue) / oldValue) * 100;
-  }
+  double whatIsXPercentOfY(double xPercent, double y) => xPercent / 100 * y;
 
-  double percentageDecrease(double oldValue, double newValue) {
-    return ((oldValue - newValue) / oldValue) * 100;
-  }
+  double xIsYPercentOfWhat(double x, double yPercent) =>
+      x / (nonZero(yPercent, 'Percent') / 100);
 
-  double percentageChange(double oldValue, double newValue) {
-    return ((newValue - oldValue) / oldValue).abs() * 100;
-  }
+  double percentageIncrease(double oldValue, double newValue) =>
+      (newValue - oldValue) / nonZero(oldValue, 'Old value') * 100;
+
+  double percentageDecrease(double oldValue, double newValue) =>
+      -percentageIncrease(oldValue, newValue);
+
+  /// Size of the change, ignoring its direction.
+  double percentageChange(double oldValue, double newValue) =>
+      percentageIncrease(oldValue, newValue).abs();
 
   (int, int) simplifyRatio(int a, int b) {
-    final g = gcdMany([a.abs(), b.abs()]);
-    return (a ~/ g, b ~/ g);
+    final divisor = nonZero(nt.gcd(a, b), 'At least one part');
+    return (a ~/ divisor, b ~/ divisor);
   }
 
-  (double, double) divideQuantityByRatio(double quantity, int partA, int partB) {
-    final total = partA + partB;
-    return (quantity * partA / total, quantity * partB / total);
+  (double, double) divideQuantityByRatio(double quantity, int a, int b) {
+    final total = positive(
+      nonNegative(a, 'Part A') + nonNegative(b, 'Part B'),
+      'The sum of the parts',
+    );
+    return (quantity * a / total, quantity * b / total);
   }
 
-  double crossMultiply(double a, double b, double c) => (b * c) / a;
+  /// Solves `a / b = c / x` for x.
+  double crossMultiply(double a, double b, double c) => b * c / nonZero(a, 'a');
 
-  double directProportion(double x1, double y1, double x2) => (x2 * y1) / x1;
+  double directProportion(double x1, double y1, double x2) =>
+      x2 * y1 / nonZero(x1, 'x1');
 
-  double inverseProportion(double x1, double y1, double x2) => (x1 * y1) / x2;
+  double inverseProportion(double x1, double y1, double x2) =>
+      x1 * y1 / nonZero(x2, 'x2');
 
   double goldenRatio() => (1 + math.sqrt(5)) / 2;
 
-  double mean(List<double> values) {
-    return values.reduce((a, b) => a + b) / values.length;
-  }
+  // --- Averages -------------------------------------------------------------
 
-  double median(List<double> values) {
-    final sorted = [...values]..sort();
-    final mid = sorted.length ~/ 2;
-    if (sorted.length.isOdd) {
-      return sorted[mid];
-    }
-    return (sorted[mid - 1] + sorted[mid]) / 2;
-  }
+  double mean(List<double> values) =>
+      notEmpty(values).reduce((a, b) => a + b) / values.length;
 
+  double median(List<double> values) => percentile(values, 50);
+
+  /// Every value that occurs most often, in ascending order.
   List<double> mode(List<double> values) {
     final counts = <double, int>{};
-    for (final value in values) {
+    for (final value in notEmpty(values)) {
       counts[value] = (counts[value] ?? 0) + 1;
     }
-    final maxCount = counts.values.reduce(math.max);
-    return counts.entries
-        .where((entry) => entry.value == maxCount)
-        .map((entry) => entry.key)
-        .toList()
-      ..sort();
+    final most = counts.values.reduce(math.max);
+    return [
+      for (final MapEntry(:key, :value) in counts.entries)
+        if (value == most) key,
+    ]..sort();
   }
 
-  double range(List<double> values) {
-    final sorted = [...values]..sort();
-    return sorted.last - sorted.first;
-  }
+  double range(List<double> values) =>
+      notEmpty(values).reduce(math.max) - values.reduce(math.min);
 
   double variance(List<double> values, {bool sample = false}) {
-    final m = mean(values);
-    final sumSq = values.fold<double>(0, (acc, v) => acc + math.pow(v - m, 2));
-    final divisor = sample ? values.length - 1 : values.length;
-    return sumSq / divisor;
+    if (sample && values.length < 2) {
+      throw ArgumentError('A sample needs at least 2 values');
+    }
+    final average = mean(values);
+    final squares = values.fold(
+      0.0,
+      (sum, v) => sum + (v - average) * (v - average),
+    );
+    return squares / (sample ? values.length - 1 : values.length);
   }
 
+  double standardDeviation(List<double> values, {bool sample = false}) =>
+      math.sqrt(variance(values, sample: sample));
+
   double weightedAverage(List<double> values, List<double> weights) {
-    if (values.length != weights.length || values.isEmpty) {
-      throw ArgumentError('Values and weights must have same non-zero length');
+    sameLength(notEmpty(values), weights);
+    var sum = 0.0;
+    var total = 0.0;
+    for (var i = 0; i < values.length; i++) {
+      sum += values[i] * nonNegative(weights[i], 'Weight');
+      total += weights[i];
     }
-    final weightedSum =
-        Iterable<int>.generate(values.length).fold<double>(0, (acc, i) {
-      return acc + values[i] * weights[i];
-    });
-    final totalWeight = weights.reduce((a, b) => a + b);
-    return weightedSum / totalWeight;
+    return sum / nonZero(total, 'Total weight');
   }
 
   List<double> movingAverage(List<double> values, int window) {
-    if (window <= 0 || window > values.length) {
-      throw ArgumentError('Invalid moving average window size');
-    }
-    final result = <double>[];
-    for (int i = 0; i <= values.length - window; i++) {
-      final slice = values.sublist(i, i + window);
-      result.add(mean(slice));
-    }
-    return result;
+    inRange(window, 1, notEmpty(values).length, 'Window');
+    return [
+      for (var i = 0; i <= values.length - window; i++)
+        mean(values.sublist(i, i + window)),
+    ];
   }
 
+  /// Linear interpolation between the closest ranks.
   double percentile(List<double> values, double percentile) {
-    if (percentile < 0 || percentile > 100) {
-      throw ArgumentError('Percentile must be between 0 and 100');
-    }
-    final sorted = [...values]..sort();
-    final rank = (percentile / 100) * (sorted.length - 1);
-    final low = rank.floor();
-    final high = rank.ceil();
-    if (low == high) {
-      return sorted[low];
-    }
-    final weight = rank - low;
-    return sorted[low] * (1 - weight) + sorted[high] * weight;
+    inRange(percentile, 0, 100, 'Percentile');
+    final sorted = [...notEmpty(values)]..sort();
+    final rank = percentile / 100 * (sorted.length - 1);
+    final (low, high) = (sorted[rank.floor()], sorted[rank.ceil()]);
+    return low + (high - low) * (rank - rank.floor());
   }
 
-  int gcdMany(List<int> values) {
-    return values.reduce((a, b) => _gcd(a.abs(), b.abs()));
-  }
+  // --- Number properties ----------------------------------------------------
 
-  int lcmMany(List<int> values) {
-    return values.reduce((a, b) => _lcm(a.abs(), b.abs()));
-  }
+  int gcdMany(List<int> values) => notEmpty(values).fold(0, nt.gcd);
 
+  int lcmMany(List<int> values) => notEmpty(values).fold(1, (a, b) {
+    final result = nt.lcm(a, b);
+    if (!result.isValidInt) throw ArgumentError('Result is too large');
+    return result.toInt();
+  });
+
+  /// The lines of Euclid's algorithm for [a] and [b].
   List<String> gcdSteps(int a, int b) {
     final steps = <String>[];
-    int x = a.abs();
-    int y = b.abs();
+    var (x, y) = (a.abs(), b.abs());
     while (y != 0) {
       steps.add('$x = ${x ~/ y} * $y + ${x % y}');
-      final temp = y;
-      y = x % y;
-      x = temp;
+      (x, y) = (y, x % y);
     }
-    steps.add('gcd($a, $b) = $x');
-    return steps;
+    return steps..add('gcd($a, $b) = $x');
   }
 
-  bool isPrime(int n) {
-    if (n < 2) return false;
-    if (n == 2) return true;
-    if (n.isEven) return false;
-    for (int i = 3; i * i <= n; i += 2) {
-      if (n % i == 0) return false;
-    }
-    return true;
-  }
+  bool isPrime(int n) => nt.isPrime(n);
 
+  /// Maps each prime factor of |[n]| to its exponent.
   Map<int, int> primeFactorization(int n) {
-    int value = n.abs();
     final factors = <int, int>{};
-    while (value % 2 == 0) {
-      factors[2] = (factors[2] ?? 0) + 1;
-      value ~/= 2;
-    }
-    int p = 3;
-    while (p * p <= value) {
-      while (value % p == 0) {
-        factors[p] = (factors[p] ?? 0) + 1;
-        value ~/= p;
-      }
-      p += 2;
-    }
-    if (value > 1) {
-      factors[value] = (factors[value] ?? 0) + 1;
+    for (final p in nt.primeFactors(nonZero(n, 'n'))) {
+      factors[p] = (factors[p] ?? 0) + 1;
     }
     return factors;
   }
 
   List<int> primesInRange(int start, int end) {
-    final low = math.min(start, end);
+    final low = math.max(2, math.min(start, end));
     final high = math.max(start, end);
-    return [for (int i = low; i <= high; i++) if (isPrime(i)) i];
+    return [
+      for (var i = low; i <= high; i++)
+        if (nt.isPrime(i)) i,
+    ];
   }
 
   int nthPrime(int n) {
-    if (n <= 0) throw ArgumentError('n must be positive');
-    int count = 0;
-    int current = 1;
-    while (count < n) {
-      current++;
-      if (isPrime(current)) {
-        count++;
-      }
+    var remaining = positive(n, 'n');
+    var candidate = 1;
+    while (remaining > 0) {
+      candidate++;
+      if (nt.isPrime(candidate)) remaining--;
     }
-    return current;
+    return candidate;
   }
 
   List<(int, int)> twinPrimesInRange(int start, int end) {
     final primes = primesInRange(start, end);
-    final twins = <(int, int)>[];
-    for (int i = 0; i < primes.length - 1; i++) {
-      if (primes[i + 1] - primes[i] == 2) {
-        twins.add((primes[i], primes[i + 1]));
-      }
-    }
-    return twins;
+    return [
+      for (var i = 0; i + 1 < primes.length; i++)
+        if (primes[i + 1] - primes[i] == 2) (primes[i], primes[i + 1]),
+    ];
   }
 
   bool isEven(int n) => n.isEven;
 
   bool isOdd(int n) => n.isOdd;
 
-  bool isPerfectSquare(int n) {
-    final root = math.sqrt(n.abs()).round();
-    return root * root == n.abs();
-  }
+  /// Negative numbers are never perfect squares.
+  bool isPerfectSquare(int n) => n >= 0 && _isPower(n, 2);
 
-  bool isPerfectCube(int n) {
-    final root = math.pow(n.abs(), 1 / 3).round();
-    return root * root * root == n.abs();
+  /// Negative cubes count: -8 is (-2)³.
+  bool isPerfectCube(int n) => _isPower(n.abs(), 3);
+
+  static bool _isPower(int n, int exponent) {
+    final root = math.pow(n, 1 / exponent).round();
+    // Check the neighbours too, because the root of a large n is inexact.
+    return [
+      root - 1,
+      root,
+      root + 1,
+    ].any((r) => r >= 0 && BigInt.from(r).pow(exponent) == BigInt.from(n));
   }
 
   bool isFibonacci(int n) {
-    final x = 5 * n * n;
-    return isPerfectSquare(x + 4) || isPerfectSquare(x - 4);
-  }
-
-  bool isArmstrong(int n) {
-    final digits = n.abs().toString().split('').map(int.parse).toList();
-    final power = digits.length;
-    final sum = digits.fold<int>(0, (acc, d) => acc + math.pow(d, power) as int);
-    return sum == n.abs();
-  }
-
-  bool isPalindromeNumber(int n) {
-    final s = n.abs().toString();
-    return s == s.split('').reversed.join();
-  }
-
-  BigInt factorial(int n) {
-    if (n < 0) throw ArgumentError('n must be non-negative');
-    BigInt result = BigInt.one;
-    for (int i = 2; i <= n; i++) {
-      result *= BigInt.from(i);
+    var (a, b) = (BigInt.zero, BigInt.one);
+    final target = BigInt.from(n);
+    while (a < target) {
+      (a, b) = (b, a + b);
     }
-    return result;
+    return a == target;
   }
+
+  /// Whether [n] equals the sum of its digits raised to the digit count.
+  bool isArmstrong(int n) {
+    if (n < 0) return false;
+    final digits = '$n'.split('');
+    final sum = digits.fold(
+      BigInt.zero,
+      (total, d) => total + BigInt.parse(d).pow(digits.length),
+    );
+    return sum == BigInt.from(n);
+  }
+
+  bool isPalindromeNumber(int n) =>
+      n >= 0 && '$n' == '$n'.split('').reversed.join();
+
+  // --- Counting -------------------------------------------------------------
+
+  BigInt factorial(int n) => nt.factorial(inRange(n, 0, maxFactorial, 'n'));
 
   BigInt permutations(int n, int r) {
-    if (n < 0 || r < 0 || r > n) {
-      throw ArgumentError('Expected n >= 0 and 0 <= r <= n');
-    }
-    BigInt result = BigInt.one;
-    for (int i = 0; i < r; i++) {
-      result *= BigInt.from(n - i);
-    }
-    return result;
+    inRange(n, 0, maxFactorial, 'n');
+    inRange(r, 0, n, 'r');
+    return factorial(n) ~/ factorial(n - r);
   }
 
-  BigInt combinations(int n, int r) {
-    if (n < 0 || r < 0 || r > n) {
-      throw ArgumentError('Expected n >= 0 and 0 <= r <= n');
-    }
-    final optimizedR = math.min(r, n - r);
-    BigInt numerator = BigInt.one;
-    BigInt denominator = BigInt.one;
-    for (int i = 1; i <= optimizedR; i++) {
-      numerator *= BigInt.from(n - optimizedR + i);
-      denominator *= BigInt.from(i);
-    }
-    return numerator ~/ denominator;
-  }
+  BigInt combinations(int n, int r) => permutations(n, r) ~/ factorial(r);
 
-  BigInt circularPermutations(int n) {
-    if (n <= 0) throw ArgumentError('n must be positive');
-    return factorial(n - 1);
-  }
+  /// Arrangements of [n] items around a circle.
+  BigInt circularPermutations(int n) => factorial(positive(n, 'n') - 1);
 
+  /// Arrangements of [n] items where groups of [repeats] are identical.
   BigInt permutationsWithRepetition(int n, List<int> repeats) {
-    BigInt denominator = BigInt.one;
-    for (final rep in repeats) {
-      denominator *= factorial(rep);
-    }
-    return factorial(n) ~/ denominator;
+    final total = repeats.fold(0, (sum, r) => sum + nonNegative(r, 'Repeat'));
+    if (total > n) throw ArgumentError('Repeats must not add up to over n');
+    return repeats.fold(factorial(n), (result, r) => result ~/ factorial(r));
   }
 
-  int derangements(int n) {
-    if (n < 0) throw ArgumentError('n must be non-negative');
-    if (n == 0) return 1;
-    if (n == 1) return 0;
-    int prev2 = 1;
-    int prev1 = 0;
-    for (int i = 2; i <= n; i++) {
-      final current = (i - 1) * (prev1 + prev2);
-      prev2 = prev1;
-      prev1 = current;
+  /// Permutations of [n] items that leave none in its original place.
+  BigInt derangements(int n) {
+    inRange(n, 0, maxFactorial, 'n');
+    var (previous, current) = (BigInt.zero, BigInt.one); // D(-1), D(0)
+    for (var i = 1; i <= n; i++) {
+      (previous, current) = (
+        current,
+        BigInt.from(i - 1) * (current + previous),
+      );
     }
-    return prev1;
+    return current;
   }
 
+  /// Ways to choose [r] of [n] kinds when repeats are allowed.
   BigInt multisetCombinations(int n, int r) {
-    return combinations(n + r - 1, r);
+    nonNegative(n, 'n');
+    nonNegative(r, 'r');
+    if (r == 0) return BigInt.one;
+    return n == 0 ? BigInt.zero : combinations(n + r - 1, r);
   }
 
-  BigInt starsAndBars(int stars, int bins) {
-    return combinations(stars + bins - 1, bins - 1);
-  }
+  /// Ways to put [stars] identical items into [bins] distinct bins.
+  BigInt starsAndBars(int stars, int bins) => multisetCombinations(bins, stars);
 
   BigInt doubleFactorial(int n) {
-    if (n < 0) throw ArgumentError('n must be non-negative');
-    BigInt result = BigInt.one;
-    for (int i = n; i >= 2; i -= 2) {
+    inRange(n, 0, maxFactorial, 'n');
+    var result = BigInt.one;
+    for (var i = n; i >= 2; i -= 2) {
       result *= BigInt.from(i);
     }
     return result;
   }
 
-  double stirlingApproximation(int n) {
-    if (n <= 0) throw ArgumentError('n must be positive');
-    return math.sqrt(2 * math.pi * n) * math.pow(n / math.e, n);
-  }
-
-  int _gcd(int a, int b) {
-    while (b != 0) {
-      final t = b;
-      b = a % b;
-      a = t;
-    }
-    return a;
-  }
-
-  int _lcm(int a, int b) {
-    if (a == 0 || b == 0) return 0;
-    return (a ~/ _gcd(a, b)) * b;
-  }
+  double stirlingApproximation(int n) =>
+      math.sqrt(2 * math.pi * positive(n, 'n')) * math.pow(n / math.e, n);
 }

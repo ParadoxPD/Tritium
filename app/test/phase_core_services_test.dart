@@ -99,7 +99,10 @@ void main() {
     final service = DateTimeService();
 
     test('date difference', () {
-      final diff = service.dateDifference(DateTime(2025, 1, 1), DateTime(2026, 1, 1));
+      final diff = service.dateDifference(
+        DateTime(2025, 1, 1),
+        DateTime(2026, 1, 1),
+      );
       expect(diff.totalDays, 365);
       expect(diff.years, 1);
     });

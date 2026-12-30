@@ -42,6 +42,7 @@ void main() async {
   // Restore saved data
   await functionService.restore();
   await appSettingsService.load();
+  await quickAccessService.load();
 
   runApp(
     MultiProvider(
@@ -58,8 +59,12 @@ void main() async {
         Provider<FinanceService>.value(value: financeService),
         Provider<HealthFitnessService>.value(value: healthFitnessService),
         Provider<DateTimeService>.value(value: dateTimeService),
-        Provider<QuickAccessService>.value(value: quickAccessService),
-        ChangeNotifierProvider<AppSettingsService>.value(value: appSettingsService),
+        ChangeNotifierProvider<QuickAccessService>.value(
+          value: quickAccessService,
+        ),
+        ChangeNotifierProvider<AppSettingsService>.value(
+          value: appSettingsService,
+        ),
         ChangeNotifierProvider<ConversionService>.value(
           value: conversionService,
         ),

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import '../models/unit_models.dart';
 
@@ -29,15 +31,11 @@ class UnitData {
         UnitDefinition(name: 'Millimeter', symbol: 'mm', factor: 1000.0),
         UnitDefinition(name: 'Micrometer', symbol: 'µm', factor: 1e6),
         UnitDefinition(name: 'Nanometer', symbol: 'nm', factor: 1e9),
-        UnitDefinition(name: 'Inch', symbol: 'in', factor: 39.3701),
-        UnitDefinition(name: 'Foot', symbol: 'ft', factor: 3.28084),
-        UnitDefinition(name: 'Yard', symbol: 'yd', factor: 1.09361),
-        UnitDefinition(name: 'Mile', symbol: 'mi', factor: 0.000621371),
-        UnitDefinition(
-          name: 'Nautical Mile',
-          symbol: 'nmi',
-          factor: 0.000539957,
-        ),
+        UnitDefinition(name: 'Inch', symbol: 'in', factor: 1 / 0.0254),
+        UnitDefinition(name: 'Foot', symbol: 'ft', factor: 1 / 0.3048),
+        UnitDefinition(name: 'Yard', symbol: 'yd', factor: 1 / 0.9144),
+        UnitDefinition(name: 'Mile', symbol: 'mi', factor: 1 / 1609.344),
+        UnitDefinition(name: 'Nautical Mile', symbol: 'nmi', factor: 1 / 1852),
       ],
     ),
     CategoryDefinition(
@@ -48,15 +46,18 @@ class UnitData {
         UnitDefinition(name: 'Square Meter', symbol: 'm²', factor: 1.0),
         UnitDefinition(name: 'Sq. Kilometer', symbol: 'km²', factor: 1e-6),
         UnitDefinition(name: 'Sq. Centimeter', symbol: 'cm²', factor: 10000.0),
-        UnitDefinition(name: 'Sq. Inch', symbol: 'in²', factor: 1550.0),
+        UnitDefinition(name: 'Sq. Inch', symbol: 'in²', factor: 1 / 0.00064516),
         UnitDefinition(name: 'Hectare', symbol: 'ha', factor: 0.0001),
-        UnitDefinition(name: 'Acre', symbol: 'ac', factor: 0.000247105),
-        UnitDefinition(name: 'Sq. Foot', symbol: 'ft²', factor: 10.7639),
-        UnitDefinition(name: 'Sq. Mile', symbol: 'mi²', factor: 3.861e-7),
+        UnitDefinition(name: 'Acre', symbol: 'ac', factor: 1 / 4046.8564224),
+        UnitDefinition(name: 'Sq. Foot', symbol: 'ft²', factor: 1 / 0.09290304),
+        UnitDefinition(
+          name: 'Sq. Mile',
+          symbol: 'mi²',
+          factor: 1 / 2589988.110336,
+        ),
       ],
     ),
 
-    // Update Volume to include all missing units
     CategoryDefinition(
       name: 'Volume',
       domain: dMath,
@@ -66,13 +67,29 @@ class UnitData {
         UnitDefinition(name: 'Liter', symbol: 'L', factor: 1000.0),
         UnitDefinition(name: 'Milliliter', symbol: 'mL', factor: 1e6),
         UnitDefinition(name: 'Cubic Centimeter', symbol: 'cc', factor: 1e6),
-        UnitDefinition(name: 'Cubic Inch', symbol: 'in³', factor: 61023.7),
-        UnitDefinition(name: 'Cubic Foot', symbol: 'ft³', factor: 35.3147),
-        UnitDefinition(name: 'Gallon (US)', symbol: 'gal US', factor: 264.172),
-        UnitDefinition(name: 'Gallon (UK)', symbol: 'gal UK', factor: 219.969),
-        UnitDefinition(name: 'Quart', symbol: 'qt', factor: 1056.69),
-        UnitDefinition(name: 'Pint', symbol: 'pt', factor: 2113.38),
-        UnitDefinition(name: 'Cup', symbol: 'cup', factor: 4226.75),
+        UnitDefinition(
+          name: 'Cubic Inch',
+          symbol: 'in³',
+          factor: 1 / 1.6387064e-5,
+        ),
+        UnitDefinition(
+          name: 'Cubic Foot',
+          symbol: 'ft³',
+          factor: 1 / 0.028316846592,
+        ),
+        UnitDefinition(
+          name: 'Gallon (US)',
+          symbol: 'gal US',
+          factor: 1 / 0.003785411784,
+        ),
+        UnitDefinition(
+          name: 'Gallon (UK)',
+          symbol: 'gal UK',
+          factor: 1 / 0.00454609,
+        ),
+        UnitDefinition(name: 'Quart', symbol: 'qt', factor: 4 / 0.003785411784),
+        UnitDefinition(name: 'Pint', symbol: 'pt', factor: 8 / 0.003785411784),
+        UnitDefinition(name: 'Cup', symbol: 'cup', factor: 16 / 0.003785411784),
       ],
     ),
     CategoryDefinition(
@@ -81,8 +98,8 @@ class UnitData {
       icon: Icons.architecture,
       units: [
         UnitDefinition(name: 'Degree', symbol: '°', factor: 1.0),
-        UnitDefinition(name: 'Radian', symbol: 'rad', factor: 0.0174533),
-        UnitDefinition(name: 'Gradian', symbol: 'gon', factor: 1.11111),
+        UnitDefinition(name: 'Radian', symbol: 'rad', factor: math.pi / 180),
+        UnitDefinition(name: 'Gradian', symbol: 'gon', factor: 10 / 9),
         UnitDefinition(name: 'Revolution', symbol: 'rev', factor: 1 / 360),
       ],
     ),
@@ -98,13 +115,16 @@ class UnitData {
         UnitDefinition(name: 'Milligram', symbol: 'mg', factor: 1e6),
         UnitDefinition(name: 'Microgram', symbol: 'µg', factor: 1e9),
         UnitDefinition(name: 'Tonne', symbol: 't', factor: 0.001),
-        UnitDefinition(name: 'Pound', symbol: 'lb', factor: 2.20462),
-        UnitDefinition(name: 'Ounce', symbol: 'oz', factor: 35.274),
-        UnitDefinition(name: 'Atomic Mass Unit', symbol: 'u', factor: 6.022e26),
+        UnitDefinition(name: 'Pound', symbol: 'lb', factor: 1 / 0.45359237),
+        UnitDefinition(name: 'Ounce', symbol: 'oz', factor: 16 / 0.45359237),
+        UnitDefinition(
+          name: 'Atomic Mass Unit',
+          symbol: 'u',
+          factor: 1 / 1.6605390666e-27,
+        ),
       ],
     ),
 
-    // Update Time to include microsecond
     CategoryDefinition(
       name: 'Time',
       domain: dPhysics,
@@ -120,19 +140,17 @@ class UnitData {
       ],
     ),
 
-    // NEW: Acceleration
     CategoryDefinition(
       name: 'Acceleration',
       domain: dPhysics,
       icon: Icons.speed,
       units: [
         UnitDefinition(name: 'Meters/sec²', symbol: 'm/s²', factor: 1.0),
-        UnitDefinition(name: 'G-force', symbol: 'g', factor: 0.101972),
-        UnitDefinition(name: 'Feet/sec²', symbol: 'ft/s²', factor: 3.28084),
+        UnitDefinition(name: 'G-force', symbol: 'g', factor: 1 / 9.80665),
+        UnitDefinition(name: 'Feet/sec²', symbol: 'ft/s²', factor: 1 / 0.3048),
       ],
     ),
 
-    // Update Pressure to include kilopascal
     CategoryDefinition(
       name: 'Pressure',
       domain: dPhysics,
@@ -141,14 +159,17 @@ class UnitData {
         UnitDefinition(name: 'Pascal', symbol: 'Pa', factor: 1.0),
         UnitDefinition(name: 'Kilopascal', symbol: 'kPa', factor: 0.001),
         UnitDefinition(name: 'Bar', symbol: 'bar', factor: 1e-5),
-        UnitDefinition(name: 'Atmosphere', symbol: 'atm', factor: 9.8692e-6),
-        UnitDefinition(name: 'Torr', symbol: 'Torr', factor: 0.00750062),
-        UnitDefinition(name: 'mmHg', symbol: 'mmHg', factor: 0.00750062),
-        UnitDefinition(name: 'PSI', symbol: 'psi', factor: 0.000145038),
+        UnitDefinition(name: 'Atmosphere', symbol: 'atm', factor: 1 / 101325),
+        UnitDefinition(name: 'Torr', symbol: 'Torr', factor: 760 / 101325),
+        UnitDefinition(name: 'mmHg', symbol: 'mmHg', factor: 1 / 133.322387415),
+        UnitDefinition(
+          name: 'PSI',
+          symbol: 'psi',
+          factor: 1 / 6894.757293168361,
+        ),
       ],
     ),
 
-    // NEW: Density
     CategoryDefinition(
       name: 'Density',
       domain: dPhysics,
@@ -156,11 +177,14 @@ class UnitData {
       units: [
         UnitDefinition(name: 'kg/m³', symbol: 'kg/m³', factor: 1.0),
         UnitDefinition(name: 'g/cm³', symbol: 'g/cm³', factor: 0.001),
-        UnitDefinition(name: 'lb/ft³', symbol: 'lb/ft³', factor: 0.062428),
+        UnitDefinition(
+          name: 'lb/ft³',
+          symbol: 'lb/ft³',
+          factor: 0.028316846592 / 0.45359237,
+        ),
       ],
     ),
 
-    // NEW: Frequency
     CategoryDefinition(
       name: 'Frequency',
       domain: dPhysics,
@@ -173,7 +197,6 @@ class UnitData {
       ],
     ),
 
-    // Update Power to include megawatt
     CategoryDefinition(
       name: 'Power',
       domain: dEng,
@@ -182,7 +205,11 @@ class UnitData {
         UnitDefinition(name: 'Watt', symbol: 'W', factor: 1.0),
         UnitDefinition(name: 'Kilowatt', symbol: 'kW', factor: 0.001),
         UnitDefinition(name: 'Megawatt', symbol: 'MW', factor: 1e-6),
-        UnitDefinition(name: 'Horsepower', symbol: 'hp', factor: 0.00134102),
+        UnitDefinition(
+          name: 'Horsepower',
+          symbol: 'hp',
+          factor: 1 / 745.6998715822702,
+        ),
       ],
     ),
     CategoryDefinition(
@@ -192,8 +219,16 @@ class UnitData {
       units: [
         UnitDefinition(name: 'Newton', symbol: 'N', factor: 1.0),
         UnitDefinition(name: 'Dyne', symbol: 'dyn', factor: 1e5),
-        UnitDefinition(name: 'Pound-force', symbol: 'lbf', factor: 0.224809),
-        UnitDefinition(name: 'Kilogram-force', symbol: 'kgf', factor: 0.101972),
+        UnitDefinition(
+          name: 'Pound-force',
+          symbol: 'lbf',
+          factor: 1 / 4.4482216152605,
+        ),
+        UnitDefinition(
+          name: 'Kilogram-force',
+          symbol: 'kgf',
+          factor: 1 / 9.80665,
+        ),
       ],
     ),
     CategoryDefinition(
@@ -203,15 +238,19 @@ class UnitData {
       units: [
         UnitDefinition(name: 'Joule', symbol: 'J', factor: 1.0),
         UnitDefinition(name: 'Kilojoule', symbol: 'kJ', factor: 0.001),
-        UnitDefinition(name: 'Calorie', symbol: 'cal', factor: 0.239006),
+        UnitDefinition(name: 'Calorie', symbol: 'cal', factor: 1 / 4.184),
+        UnitDefinition(name: 'Kilocalorie', symbol: 'kcal', factor: 1 / 4184),
+        UnitDefinition(name: 'Watt-hour', symbol: 'Wh', factor: 1 / 3600),
         UnitDefinition(
-          name: 'Kilocalorie',
-          symbol: 'kcal',
-          factor: 0.000239006,
+          name: 'Kilowatt-hour',
+          symbol: 'kWh',
+          factor: 1 / 3600000,
         ),
-        UnitDefinition(name: 'Watt-hour', symbol: 'Wh', factor: 0.000277778),
-        UnitDefinition(name: 'Kilowatt-hour', symbol: 'kWh', factor: 2.7778e-7),
-        UnitDefinition(name: 'Electronvolt', symbol: 'eV', factor: 6.242e18),
+        UnitDefinition(
+          name: 'Electronvolt',
+          symbol: 'eV',
+          factor: 1 / 1.602176634e-19,
+        ),
       ],
     ),
 
@@ -257,7 +296,6 @@ class UnitData {
         UnitDefinition(name: 'Picofarad', symbol: 'pF', factor: 1e12),
       ],
     ),
-    // NEW: Inductance
     CategoryDefinition(
       name: 'Inductance',
       domain: dElec,
@@ -269,7 +307,6 @@ class UnitData {
       ],
     ),
 
-    // NEW: Electric Charge
     CategoryDefinition(
       name: 'Electric Charge',
       domain: dElec,
@@ -281,15 +318,15 @@ class UnitData {
       ],
     ),
 
-    // NEW: Electrical Power
     CategoryDefinition(
-      name: 'Electrical Power',
+      // Not interchangeable with watts unless the power factor is 1.
+      name: 'Apparent Power',
       domain: dElec,
       icon: Icons.power_settings_new,
       units: [
-        UnitDefinition(name: 'Watt', symbol: 'W', factor: 1.0),
-        UnitDefinition(name: 'Volt-Ampere', symbol: 'VA', factor: 1.0),
-        UnitDefinition(name: 'VAR', symbol: 'VAR', factor: 1.0),
+        UnitDefinition(name: 'Volt-ampere', symbol: 'VA', factor: 1.0),
+        UnitDefinition(name: 'Kilovolt-ampere', symbol: 'kVA', factor: 0.001),
+        UnitDefinition(name: 'Megavolt-ampere', symbol: 'MVA', factor: 1e-6),
       ],
     ),
 
@@ -341,7 +378,7 @@ class UnitData {
         UnitDefinition(
           name: 'Miles / Gallon (US)',
           symbol: 'mpg',
-          factor: 2.35215,
+          factor: 3.785411784 / 1.609344,
         ),
         // L/100km is inverse, requires a custom formula
         UnitDefinition(
@@ -353,19 +390,10 @@ class UnitData {
       ],
     ),
     CategoryDefinition(
-      name: 'Light',
-      domain: dPrac,
-      icon: Icons.light_mode,
-      units: [
-        UnitDefinition(name: 'Lumen', symbol: 'lm', factor: 1.0),
-        UnitDefinition(name: 'Lux', symbol: 'lx', factor: 1.0),
-        UnitDefinition(name: 'Candela', symbol: 'cd', factor: 1.0),
-      ],
-    ),
-    CategoryDefinition(
       name: 'Temperature',
       domain: dPhysics,
       icon: Icons.thermostat,
+      minimum: 0, // Absolute zero, in the base unit (kelvin).
       units: [
         UnitDefinition(
           name: 'Celsius',
@@ -390,8 +418,8 @@ class UnitData {
       units: [
         UnitDefinition(name: 'Meters/sec', symbol: 'm/s', factor: 1.0),
         UnitDefinition(name: 'Km/hour', symbol: 'km/h', factor: 3.6),
-        UnitDefinition(name: 'Miles/hour', symbol: 'mph', factor: 2.23694),
-        UnitDefinition(name: 'Knots', symbol: 'kn', factor: 1.94384),
+        UnitDefinition(name: 'Miles/hour', symbol: 'mph', factor: 1 / 0.44704),
+        UnitDefinition(name: 'Knots', symbol: 'kn', factor: 3600 / 1852),
       ],
     ),
 
@@ -400,36 +428,57 @@ class UnitData {
       name: 'Amount of Substance',
       domain: dChem,
       icon: Icons.science,
-      units: [UnitDefinition(name: 'Mole', symbol: 'mol', factor: 1.0)],
+      units: [
+        UnitDefinition(name: 'Mole', symbol: 'mol', factor: 1.0),
+        UnitDefinition(name: 'Millimole', symbol: 'mmol', factor: 1000.0),
+        UnitDefinition(name: 'Micromole', symbol: 'µmol', factor: 1e6),
+        UnitDefinition(name: 'Kilomole', symbol: 'kmol', factor: 0.001),
+      ],
     ),
 
-    // Update Concentration with all missing units
     CategoryDefinition(
       name: 'Concentration',
       domain: dChem,
       icon: Icons.science,
       units: [
-        UnitDefinition(name: 'Molarity', symbol: 'mol/L', factor: 1.0),
-        UnitDefinition(name: 'Molality', symbol: 'mol/kg', factor: 1.0),
-        UnitDefinition(name: 'Normality', symbol: 'N', factor: 1.0),
-        UnitDefinition(name: 'ppm', symbol: 'ppm', factor: 1e6),
-        UnitDefinition(name: 'ppb', symbol: 'ppb', factor: 1e9),
-        // Note: Mass/Volume percent would need special handling
+        UnitDefinition(name: 'Mole / Liter', symbol: 'mol/L', factor: 1.0),
+        UnitDefinition(
+          name: 'Millimole / Liter',
+          symbol: 'mmol/L',
+          factor: 1000.0,
+        ),
+        UnitDefinition(
+          name: 'Micromole / Liter',
+          symbol: 'µmol/L',
+          factor: 1e6,
+        ),
+        UnitDefinition(
+          name: 'Mole / Cubic Meter',
+          symbol: 'mol/m³',
+          factor: 1000.0,
+        ),
       ],
     ),
 
-    // NEW: Reaction Rate
     CategoryDefinition(
       name: 'Reaction Rate',
       domain: dChem,
       icon: Icons.timeline,
       units: [
-        UnitDefinition(name: 'mol/L·s', symbol: 'mol/L·s', factor: 1.0),
-        UnitDefinition(name: 's⁻¹', symbol: 's⁻¹', factor: 1.0),
+        UnitDefinition(name: 'mol/(L·s)', symbol: 'mol/(L·s)', factor: 1.0),
+        UnitDefinition(
+          name: 'mol/(L·min)',
+          symbol: 'mol/(L·min)',
+          factor: 60.0,
+        ),
+        UnitDefinition(
+          name: 'mmol/(L·s)',
+          symbol: 'mmol/(L·s)',
+          factor: 1000.0,
+        ),
       ],
     ),
 
-    // NEW: Gas Volume (Same as regular volume but under Chemistry)
     CategoryDefinition(
       name: 'Gas Volume',
       domain: dChem,
@@ -442,7 +491,6 @@ class UnitData {
     ),
 
     // ================= BIOLOGY / MEDICAL =================
-    // NEW: Mass (Small Scale)
     CategoryDefinition(
       name: 'Mass (Micro)',
       domain: dBio,
@@ -455,7 +503,6 @@ class UnitData {
       ],
     ),
 
-    // NEW: Length (Microscopic)
     CategoryDefinition(
       name: 'Length (Micro)',
       domain: dBio,
@@ -467,7 +514,6 @@ class UnitData {
       ],
     ),
 
-    // Update Medical Volume
     CategoryDefinition(
       name: 'Volume (Medical)',
       domain: dBio,
@@ -479,7 +525,6 @@ class UnitData {
       ],
     ),
 
-    // NEW: Concentration (Bio)
     CategoryDefinition(
       name: 'Bio Concentration',
       domain: dBio,
@@ -491,14 +536,13 @@ class UnitData {
       ],
     ),
 
-    // NEW: Blood Pressure
     CategoryDefinition(
       name: 'Blood Pressure',
       domain: dBio,
       icon: Icons.monitor_heart,
       units: [
         UnitDefinition(name: 'mmHg', symbol: 'mmHg', factor: 1.0),
-        UnitDefinition(name: 'kPa', symbol: 'kPa', factor: 0.133322),
+        UnitDefinition(name: 'kPa', symbol: 'kPa', factor: 0.133322387415),
       ],
     ),
     CategoryDefinition(
@@ -507,6 +551,7 @@ class UnitData {
       icon: Icons.favorite,
       units: [
         UnitDefinition(name: 'Beats per Minute', symbol: 'bpm', factor: 1.0),
+        UnitDefinition(name: 'Hertz', symbol: 'Hz', factor: 1 / 60),
       ],
     ),
 
@@ -517,10 +562,13 @@ class UnitData {
       icon: Icons.settings,
       units: [
         UnitDefinition(name: 'Newton-meter', symbol: 'N·m', factor: 1.0),
-        UnitDefinition(name: 'Pound-foot', symbol: 'lb·ft', factor: 0.737562),
+        UnitDefinition(
+          name: 'Pound-foot',
+          symbol: 'lb·ft',
+          factor: 1 / 1.3558179483314004,
+        ),
       ],
     ),
-    // NEW: Stress / Young's Modulus
     CategoryDefinition(
       name: 'Stress',
       domain: dEng,
@@ -529,11 +577,14 @@ class UnitData {
         UnitDefinition(name: 'Pascal', symbol: 'Pa', factor: 1.0),
         UnitDefinition(name: 'Megapascal', symbol: 'MPa', factor: 1e-6),
         UnitDefinition(name: 'Gigapascal', symbol: 'GPa', factor: 1e-9),
-        UnitDefinition(name: 'PSI', symbol: 'psi', factor: 0.000145038),
+        UnitDefinition(
+          name: 'PSI',
+          symbol: 'psi',
+          factor: 1 / 6894.757293168361,
+        ),
       ],
     ),
 
-    // NEW: Strain
     CategoryDefinition(
       name: 'Strain',
       domain: dEng,
@@ -544,7 +595,6 @@ class UnitData {
       ],
     ),
 
-    // NEW: Flow Rate
     CategoryDefinition(
       name: 'Flow Rate',
       domain: dEng,
@@ -553,12 +603,15 @@ class UnitData {
         UnitDefinition(name: 'm³/s', symbol: 'm³/s', factor: 1.0),
         UnitDefinition(name: 'L/s', symbol: 'L/s', factor: 1000.0),
         UnitDefinition(name: 'L/min', symbol: 'L/min', factor: 60000.0),
-        UnitDefinition(name: 'CFM', symbol: 'CFM', factor: 2118.88),
-        UnitDefinition(name: 'Gallon/min', symbol: 'GPM', factor: 15850.3),
+        UnitDefinition(name: 'CFM', symbol: 'CFM', factor: 60 / 0.028316846592),
+        UnitDefinition(
+          name: 'Gallon/min',
+          symbol: 'GPM',
+          factor: 60 / 0.003785411784,
+        ),
       ],
     ),
 
-    // NEW: Viscosity
     CategoryDefinition(
       name: 'Viscosity',
       domain: dEng,
@@ -570,7 +623,6 @@ class UnitData {
       ],
     ),
 
-    // NEW: Rotational Speed
     CategoryDefinition(
       name: 'Rotational Speed',
       domain: dEng,
@@ -580,7 +632,7 @@ class UnitData {
         UnitDefinition(
           name: 'rad/s',
           symbol: 'rad/s',
-          factor: 60 / (2 * 3.14159),
+          factor: 2 * math.pi / 60,
         ),
         UnitDefinition(name: 'Degrees/s', symbol: '°/s', factor: 6.0),
       ],
@@ -594,23 +646,21 @@ class UnitData {
       units: [
         UnitDefinition(name: 'Square Kilometer', symbol: 'km²', factor: 1.0),
         UnitDefinition(name: 'Hectare', symbol: 'ha', factor: 100.0),
-        UnitDefinition(name: 'Acre', symbol: 'ac', factor: 247.105),
+        UnitDefinition(name: 'Acre', symbol: 'ac', factor: 1e6 / 4046.8564224),
       ],
     ),
-    // NEW: Elevation / Depth
     CategoryDefinition(
       name: 'Elevation',
       domain: dGeo,
       icon: Icons.terrain,
       units: [
         UnitDefinition(name: 'Meter', symbol: 'm', factor: 1.0),
-        UnitDefinition(name: 'Foot', symbol: 'ft', factor: 3.28084),
+        UnitDefinition(name: 'Foot', symbol: 'ft', factor: 1 / 0.3048),
         UnitDefinition(name: 'Kilometer', symbol: 'km', factor: 0.001),
-        UnitDefinition(name: 'Mile', symbol: 'mi', factor: 0.000621371),
+        UnitDefinition(name: 'Mile', symbol: 'mi', factor: 1 / 1609.344),
       ],
     ),
 
-    // NEW: Geographic Coordinates
     CategoryDefinition(
       name: 'Coordinates',
       domain: dGeo,
@@ -626,22 +676,16 @@ class UnitData {
     // and cannot be converted linearly - would need special handling
 
     // ==================== ADDITIONAL USEFUL CATEGORIES ====================
-
-    // NEW: Sound / Acoustics Domain
-    // Add to domains: static const String dSound = "Sound / Acoustics";
-
-    // NEW: Sound Level
     CategoryDefinition(
       name: 'Sound Level',
       domain: dSound,
       icon: Icons.volume_up,
       units: [
         UnitDefinition(name: 'Decibel', symbol: 'dB', factor: 1.0),
-        // Note: dB is logarithmic and context-dependent
+        UnitDefinition(name: 'Neper', symbol: 'Np', factor: math.ln10 / 20),
       ],
     ),
 
-    // NEW: Sound Frequency (could also go under Physics)
     CategoryDefinition(
       name: 'Audio Frequency',
       domain: dSound,
@@ -652,10 +696,6 @@ class UnitData {
       ],
     ),
 
-    // NEW: Optics / Light Domain
-    // Add to domains: static const String dOpt = "Optics / Light";
-
-    // NEW: Wavelength
     CategoryDefinition(
       name: 'Wavelength',
       domain: dOpt,
@@ -667,61 +707,65 @@ class UnitData {
       ],
     ),
 
-    // NEW: Illuminance (Better than just "Light")
     CategoryDefinition(
       name: 'Illuminance',
       domain: dOpt,
       icon: Icons.light_mode,
       units: [
         UnitDefinition(name: 'Lux', symbol: 'lx', factor: 1.0),
-        UnitDefinition(name: 'Foot-candle', symbol: 'fc', factor: 0.092903),
+        UnitDefinition(name: 'Foot-candle', symbol: 'fc', factor: 0.09290304),
       ],
     ),
 
-    // NEW: Luminous Intensity
     CategoryDefinition(
       name: 'Luminous Intensity',
       domain: dOpt,
       icon: Icons.lightbulb,
-      units: [UnitDefinition(name: 'Candela', symbol: 'cd', factor: 1.0)],
+      units: [
+        UnitDefinition(name: 'Candela', symbol: 'cd', factor: 1.0),
+        UnitDefinition(name: 'Millicandela', symbol: 'mcd', factor: 1000.0),
+      ],
     ),
 
-    // NEW: Luminous Flux
     CategoryDefinition(
       name: 'Luminous Flux',
       domain: dOpt,
       icon: Icons.flare,
-      units: [UnitDefinition(name: 'Lumen', symbol: 'lm', factor: 1.0)],
+      units: [
+        UnitDefinition(name: 'Lumen', symbol: 'lm', factor: 1.0),
+        UnitDefinition(name: 'Kilolumen', symbol: 'klm', factor: 0.001),
+      ],
     ),
 
-    // NEW: Radiation Domain
-    // Add to domains: static const String dRad = "Radiation / Nuclear";
-
-    // NEW: Radioactivity
     CategoryDefinition(
       name: 'Radioactivity',
       domain: dRad,
       icon: Icons.warning,
       units: [
         UnitDefinition(name: 'Becquerel', symbol: 'Bq', factor: 1.0),
-        UnitDefinition(name: 'Curie', symbol: 'Ci', factor: 2.7027e-11),
+        UnitDefinition(name: 'Curie', symbol: 'Ci', factor: 1 / 3.7e10),
       ],
     ),
 
-    // NEW: Absorbed Dose
     CategoryDefinition(
-      name: 'Radiation Dose',
+      name: 'Absorbed Dose',
       domain: dRad,
       icon: Icons.shield,
       units: [
         UnitDefinition(name: 'Gray', symbol: 'Gy', factor: 1.0),
         UnitDefinition(name: 'Rad', symbol: 'rad', factor: 100.0),
+      ],
+    ),
+    CategoryDefinition(
+      name: 'Equivalent Dose',
+      domain: dRad,
+      icon: Icons.health_and_safety,
+      units: [
         UnitDefinition(name: 'Sievert', symbol: 'Sv', factor: 1.0),
         UnitDefinition(name: 'Rem', symbol: 'rem', factor: 100.0),
       ],
     ),
 
-    // NEW: Cooking / Kitchen (Practical)
     CategoryDefinition(
       name: 'Cooking Volume',
       domain: dPrac,
@@ -730,12 +774,11 @@ class UnitData {
         UnitDefinition(name: 'Cup', symbol: 'cup', factor: 1.0),
         UnitDefinition(name: 'Tablespoon', symbol: 'tbsp', factor: 16.0),
         UnitDefinition(name: 'Teaspoon', symbol: 'tsp', factor: 48.0),
-        UnitDefinition(name: 'Milliliter', symbol: 'mL', factor: 236.588),
+        UnitDefinition(name: 'Milliliter', symbol: 'mL', factor: 236.5882365),
         UnitDefinition(name: 'Fluid Ounce', symbol: 'fl oz', factor: 8.0),
       ],
     ),
 
-    // NEW: Cooking Mass
     CategoryDefinition(
       name: 'Cooking Mass',
       domain: dPrac,
@@ -743,30 +786,35 @@ class UnitData {
       units: [
         UnitDefinition(name: 'Gram', symbol: 'g', factor: 1.0),
         UnitDefinition(name: 'Kilogram', symbol: 'kg', factor: 0.001),
-        UnitDefinition(name: 'Ounce', symbol: 'oz', factor: 0.035274),
-        UnitDefinition(name: 'Pound', symbol: 'lb', factor: 0.00220462),
+        UnitDefinition(name: 'Ounce', symbol: 'oz', factor: 1 / 28.349523125),
+        UnitDefinition(name: 'Pound', symbol: 'lb', factor: 1 / 453.59237),
       ],
     ),
 
-    // TODO: Printing / Paper
-    CategoryDefinition(
-      name: 'Paper Size',
-      domain: dPrac,
-      icon: Icons.print,
-      units: [
-        // These would need special handling as they're not linear conversions
-        // Could just show common sizes as reference
-      ],
-    ),
-
-    // TODO: Shoe Size
+    // Adult sizes, based on foot length plus 1.5 cm of toe room. Brands vary.
     CategoryDefinition(
       name: 'Shoe Size',
       domain: dPrac,
       icon: Icons.hiking,
       units: [
-        // US, UK, EU sizes - would need lookup tables
+        UnitDefinition(name: 'Foot length', symbol: 'cm', factor: 1.0),
+        _shoeSize('EU', 'EU', perCm: 1.5, offset: 0),
+        _shoeSize('UK', 'UK', perCm: 3 / 2.54, offset: 25),
+        _shoeSize('US Men', 'US M', perCm: 3 / 2.54, offset: 24),
+        _shoeSize('US Women', 'US W', perCm: 3 / 2.54, offset: 22.5),
       ],
     ),
   ];
+
+  static UnitDefinition _shoeSize(
+    String name,
+    String symbol, {
+    required double perCm,
+    required double offset,
+  }) => UnitDefinition(
+    name: name,
+    symbol: symbol,
+    toBase: (size) => (size + offset) / perCm - 1.5,
+    fromBase: (cm) => (cm + 1.5) * perCm - offset,
+  );
 }

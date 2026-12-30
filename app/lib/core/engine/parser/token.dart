@@ -1,13 +1,9 @@
-// ============================================================================
-// FILE: core/engine/parser/token.dart
-// Token types - these rarely change
-// ============================================================================
-
 enum TokenType {
-  // Literals
+  // Literals and names
   number,
   identifier,
   string,
+  imaginaryUnit,
 
   // Operators
   plus,
@@ -16,9 +12,12 @@ enum TokenType {
   divide,
   power,
   factorial,
-  percent,
 
-  // Comparison (for future conditionals)
+  /// `%`, either postfix (`50%`) or modulo (`7 % 3`); the parser decides.
+  percent,
+  root,
+
+  // Comparison
   equals,
   notEquals,
   lessThan,
@@ -37,18 +36,9 @@ enum TokenType {
   semicolon,
   colon,
 
-  // Keywords (for future features)
+  // Assignment: `let A = 5` and `5 → A`
   let,
-  if_,
-  then,
-  else_,
-  for_,
-  in_,
   store,
-
-  // Special
-  root, // √
-  imaginaryUnit, // i
 
   eof,
 }
@@ -56,11 +46,15 @@ enum TokenType {
 class Token {
   final TokenType type;
   final String lexeme;
+
+  /// Offset of the first character in the input.
   final int position;
-  final dynamic literal; // For number tokens
+
+  /// Parsed value of number and string tokens.
+  final Object? literal;
 
   const Token(this.type, this.lexeme, this.position, {this.literal});
 
   @override
-  String toString() => 'Token($type, "$lexeme",  $position)';
+  String toString() => 'Token($type, "$lexeme", $position)';
 }

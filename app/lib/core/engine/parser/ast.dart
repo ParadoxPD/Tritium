@@ -97,24 +97,6 @@ class RecordLiteral extends Expression {
   const RecordLiteral(this.fields, int position) : super(position);
 }
 
-class ListLiteral extends Expression {
-  final List<Expression> elements;
-  const ListLiteral(this.elements, int position) : super(position);
-}
-
-class IfExpression extends Expression {
-  final Expression condition;
-  final Expression thenBranch;
-  final Expression elseBranch;
-
-  const IfExpression(
-    this.condition,
-    this.thenBranch,
-    this.elseBranch,
-    int position,
-  ) : super(position);
-}
-
 // Statements
 sealed class Statement extends ASTNode {
   const Statement(super.position);
@@ -134,13 +116,4 @@ class LetStatement extends Statement {
   final Expression value;
 
   const LetStatement(this.name, this.value, int position) : super(position);
-}
-
-class FunctionDeclaration extends Statement {
-  final String name;
-  final List<String> parameters;
-  final Expression body;
-
-  const FunctionDeclaration(this.name, this.parameters, this.body, int position)
-    : super(position);
 }

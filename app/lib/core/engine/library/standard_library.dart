@@ -1,37 +1,28 @@
-import 'package:app/core/engine/evaluator/evaluator.dart';
 import 'package:app/core/engine/library/core_math_module.dart';
 import 'package:app/core/engine/library/finance_module.dart';
 import 'package:app/core/engine/library/geometry_module.dart';
 import 'package:app/core/engine/library/library_module.dart';
 import 'package:app/core/engine/library/matrix_module.dart';
 import 'package:app/core/engine/library/modulo_module.dart';
+import 'package:app/core/engine/library/vector_module.dart';
 import 'package:app/core/eval_types.dart';
 
-/// Defines a module of functions (e.g., Geometry, Finance, Core)
-class StandardLibrary {
+/// Every built-in function and constant, collected from the modules.
+abstract final class StandardLibrary {
   static final List<LibraryModule> _modules = [
     CoreMathModule(),
     MatrixMathModule(),
+    VectorModule(),
     ModuloMathModule(),
     GeometryModule(),
     FinanceModule(),
   ];
 
-  /// Aggregates all functions from all modules
-  static Map<String, NativeFunction> get allFunctions {
-    final map = <String, NativeFunction>{};
-    for (var module in _modules) {
-      map.addAll(module.functions);
-    }
-    return map;
-  }
+  static final Map<String, NativeFunction> allFunctions = {
+    for (final module in _modules) ...module.functions,
+  };
 
-  /// Aggregates all constants
-  static Map<String, Value> get allConstants {
-    final map = <String, Value>{};
-    for (var module in _modules) {
-      map.addAll(module.constants);
-    }
-    return map;
-  }
+  static final Map<String, Value> allConstants = {
+    for (final module in _modules) ...module.constants,
+  };
 }

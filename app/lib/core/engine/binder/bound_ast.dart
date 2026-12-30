@@ -79,7 +79,7 @@ class BoundUnaryOperation extends BoundExpression {
   ) : super(resultType, position);
 }
 
-enum BoundUnaryOperator { negate, factorial, absoluteValue, not, percent }
+enum BoundUnaryOperator { identity, negate, factorial, percent }
 
 class BoundFunctionCall extends BoundExpression {
   final String functionName;
@@ -120,27 +120,6 @@ class BoundRecordLiteral extends BoundExpression {
 
   const BoundRecordLiteral(this.fields, int position)
     : super(ValueType.record, position);
-}
-
-class BoundListLiteral extends BoundExpression {
-  final List<BoundExpression> elements;
-
-  const BoundListLiteral(this.elements, int position)
-    : super(ValueType.list, position);
-}
-
-class BoundIfExpression extends BoundExpression {
-  final BoundExpression condition;
-  final BoundExpression thenBranch;
-  final BoundExpression elseBranch;
-
-  const BoundIfExpression(
-    this.condition,
-    this.thenBranch,
-    this.elseBranch,
-    ValueType resultType,
-    int position,
-  ) : super(resultType, position);
 }
 
 sealed class BoundStatement extends BoundNode {

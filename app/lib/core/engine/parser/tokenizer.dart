@@ -1,224 +1,240 @@
-// ============================================================================
-// FILE: core/engine/parser/tokenizer.dart
-// Converts string → List<Token>
-// ============================================================================
-
 import 'package:app/core/engine/parser/token.dart';
-import 'package:app/services/logging_service.dart';
+import 'package:app/core/engine_result.dart';
 
+/// Converts an input string into a list of [Token]s ending with `eof`.
+///
+/// Handles calculator notation that a programming-language lexer would not:
+/// `×`, `÷`, `√`, `→`, trailing and leading decimal points, and names written
+/// side by side. `AB` becomes `A` `B` when both are known variables.
 class Tokenizer {
   final String input;
-  final List<Token> tokens = [];
+
+  /// Report whether a name is defined, so joined names can be told apart.
+  final bool Function(String name) isVariable;
+  final bool Function(String name) isFunction;
+
+  final List<Token> _tokens = [];
   int _start = 0;
   int _current = 0;
 
-  final LoggerService logger = LoggerService();
+  Tokenizer(this.input, {this.isVariable = _never, this.isFunction = _never});
 
-  Tokenizer(this.input);
+  static bool _never(String _) => false;
+
+  static const _symbols = {
+    '(': TokenType.leftParen,
+    ')': TokenType.rightParen,
+    '[': TokenType.leftBracket,
+    ']': TokenType.rightBracket,
+    '{': TokenType.leftBrace,
+    '}': TokenType.rightBrace,
+    ',': TokenType.comma,
+    ';': TokenType.semicolon,
+    ':': TokenType.colon,
+    '+': TokenType.plus,
+    '-': TokenType.minus,
+    '−': TokenType.minus,
+    '*': TokenType.multiply,
+    '×': TokenType.multiply,
+    '·': TokenType.multiply,
+    '/': TokenType.divide,
+    '÷': TokenType.divide,
+    '^': TokenType.power,
+    '%': TokenType.percent,
+    '√': TokenType.root,
+    '→': TokenType.store,
+    'π': TokenType.identifier,
+    '≠': TokenType.notEquals,
+    '≤': TokenType.lessOrEqual,
+    '≥': TokenType.greaterOrEqual,
+  };
+
+  static const _keywords = {
+    'let': TokenType.let,
+    'i': TokenType.imaginaryUnit,
+  };
+
+  /// Memory keys on the calculator; they may be typed before being assigned.
+  static final _memoryName = RegExp(r'^[A-FMXYZ]$');
+  static bool isMemoryName(String name) => _memoryName.hasMatch(name);
+
+  static final _digit = RegExp(r'[0-9]');
+  static final _letter = RegExp(r'[a-zA-Z_]');
 
   List<Token> tokenize() {
-    while (!_isAtEnd()) {
+    while (!_isAtEnd) {
       _start = _current;
       _scanToken();
     }
-
-    tokens.add(Token(TokenType.eof, '', _current));
-    return tokens;
+    _tokens.add(Token(TokenType.eof, '', _current));
+    return _tokens;
   }
 
   void _scanToken() {
     final c = _advance();
+    final symbol = _symbols[c];
+    if (symbol != null) return _addToken(symbol);
 
     switch (c) {
-      // Single characters
-      case '(':
-        _addToken(TokenType.leftParen);
-        break;
-      case ')':
-        _addToken(TokenType.rightParen);
-        break;
-      case '[':
-        _addToken(TokenType.leftBracket);
-        break;
-      case ']':
-        _addToken(TokenType.rightBracket);
-        break;
-      case '{':
-        _addToken(TokenType.leftBrace);
-        break;
-      case '}':
-        _addToken(TokenType.rightBrace);
-        break;
-      case ',':
-        _addToken(TokenType.comma);
-        break;
-      case ';':
-        _addToken(TokenType.semicolon);
-        break;
-      case ':':
-        _addToken(TokenType.colon);
-        break;
-      case '+':
-        _addToken(TokenType.plus);
-        break;
-      case '-':
-        _addToken(TokenType.minus);
-        break;
-      case '*':
-      case '×':
-        _addToken(TokenType.multiply);
-        break;
-      case '/':
-      case '÷':
-        _addToken(TokenType.divide);
-        break;
-      case '^':
-        _addToken(TokenType.power);
-        break;
-      case '%':
-        _addToken(TokenType.percent);
-        break;
-      case '√':
-        _addToken(TokenType.root);
-        break;
-
-      // Multi-character operators
+      case ' ' || '\r' || '\t' || '\n' || '\u00a0':
+        return;
       case '!':
         _addToken(_match('=') ? TokenType.notEquals : TokenType.factorial);
-        break;
       case '=':
+        _match('='); // `=` and `==` mean the same.
         _addToken(TokenType.equals);
-        _match('=');
-        break;
       case '<':
         _addToken(_match('=') ? TokenType.lessOrEqual : TokenType.lessThan);
-        break;
       case '>':
         _addToken(
           _match('=') ? TokenType.greaterOrEqual : TokenType.greaterThan,
         );
-        break;
-      case '→':
-        _addToken(TokenType.store);
-        break;
-
-      // Ignore whitespace
-      case ' ':
-      case '\r':
-      case '\t':
-      case '\n':
-        break;
-
-      case '"':
-      case "'":
+      case '"' || "'":
         _string(c);
-        break;
-
       default:
-        if (_isDigit(c)) {
-          _number();
-        } else if (_isAlpha(c)) {
+        if (_isDigit(c) || (c == '.' && _isDigit(_peek()))) {
+          _number(startedWithPoint: c == '.');
+        } else if (_isLetter(c)) {
           _identifier();
-        } else if (c == '.' && _isDigit(_peek())) {
-          // Handles leading decimals like .5
-          _number();
         } else {
-          logger.error('Unexpected character "$c" at position $_current');
-          throw Exception('Unexpected character "$c" at position $_current');
+          throw EngineError(
+            ErrorType.unexpectedToken,
+            'Unexpected character "$c"',
+            position: _start,
+          );
         }
-        break;
     }
   }
 
-  // --- Helpers ---
+  void _number({required bool startedWithPoint}) {
+    _skipDigits();
+    if (!startedWithPoint && _match('.')) _skipDigits(); // Accepts `5.` too.
 
-  void _addToken(TokenType type, {Object? literal}) {
-    final text = input.substring(_start, _current);
-    tokens.add(Token(type, text, _start, literal: literal));
-  }
-
-  bool _match(String expected) {
-    if (_isAtEnd()) return false;
-    if (input[_current] != expected) return false;
-    _current++;
-    return true;
-  }
-
-  void _number() {
-    // If it started with a dot, we already consumed it in the switch,
-    // but the logic below handles the rest.
-    while (_isDigit(_peek())) {
-      _advance();
-    }
-
-    // Look for a fractional part
-    if (_peek() == '.' && _isDigit(_peekNext())) {
-      _advance(); // Consume the "."
-      while (_isDigit(_peek())) {
-        _advance();
+    // An exponent needs a digit: `2e3` is 2000 but `2e` is 2 times e.
+    if (_peek() == 'e' || _peek() == 'E') {
+      final hasSign = _peek(1) == '+' || _peek(1) == '-';
+      if (_isDigit(_peek(hasSign ? 2 : 1))) {
+        _current += hasSign ? 2 : 1;
+        _skipDigits();
       }
     }
-
-    // Scientific notation: 1.2e-10
-    if ((_peek() == 'e' || _peek() == 'E') &&
-        (_isDigit(_peekNext()) || _peekNext() == '-' || _peekNext() == '+')) {
-      _advance(); // Consume 'e'
-      if (_peek() == '+' || _peek() == '-') _advance();
-      while (_isDigit(_peek())) {
-        _advance();
-      }
-    }
-
     final value = double.parse(input.substring(_start, _current));
+    if (value.isInfinite) {
+      throw EngineError(
+        ErrorType.overflow,
+        'Number is too large',
+        position: _start,
+      );
+    }
     _addToken(TokenType.number, literal: value);
   }
 
   void _identifier() {
-    while (_isAlphaNumeric(_peek())) {
+    while (_isLetter(_peek()) || _isDigit(_peek())) {
       _advance();
     }
-
     final text = input.substring(_start, _current);
-    final type = _keywords[text] ?? TokenType.identifier;
-    _addToken(type);
+    final isAssigned =
+        _tokens.isNotEmpty &&
+        (_tokens.last.type == TokenType.let ||
+            _tokens.last.type == TokenType.store);
+    final isKnown =
+        _keywords.containsKey(text) || isVariable(text) || isFunction(text);
+
+    final parts = isAssigned || isKnown
+        ? null
+        : _split(text, isCall: _nextNonSpace() == '(');
+    var offset = _start;
+    for (final part in parts ?? [text]) {
+      if (_isDigit(part[0])) {
+        final value = double.parse(part);
+        _tokens.add(Token(TokenType.number, part, offset, literal: value));
+      } else {
+        final type = _keywords[part] ?? TokenType.identifier;
+        _tokens.add(Token(type, part, offset));
+      }
+      offset += part.length;
+    }
+  }
+
+  /// Splits joined names such as `AB`, `XAns` or `Asin(` into known names and
+  /// numbers, preferring longer names. Returns null when that is impossible,
+  /// so the original text appears in the "undefined" error.
+  List<String>? _split(String text, {required bool isCall}) {
+    if (text.isEmpty) return const [];
+    for (var length = text.length; length > 0; length--) {
+      final head = text.substring(0, length);
+      final tail = text.substring(length);
+      final isName =
+          head == 'i' || isVariable(head) || isMemoryName(head);
+      final isNumber =
+          text.length < _current - _start &&
+          _isDigit(head[0]) &&
+          int.tryParse(head) != null &&
+          (tail.isEmpty || !_isDigit(tail[0]));
+      final isCalled = tail.isEmpty && isCall && isFunction(head);
+      if (!isName && !isNumber && !isCalled) continue;
+      final rest = _split(tail, isCall: isCall);
+      if (rest != null) return [head, ...rest];
+    }
+    return null;
   }
 
   void _string(String quote) {
-    while (_peek() != quote && !_isAtEnd()) {
+    while (!_isAtEnd && _peek() != quote) {
       _advance();
     }
-
-    if (_isAtEnd()) throw Exception('Unterminated string.');
-
-    _advance(); // The closing quote
-    final value = input.substring(_start + 1, _current - 1);
-    _addToken(TokenType.string, literal: value);
+    if (_isAtEnd) {
+      throw EngineError(
+        ErrorType.unexpectedEndOfInput,
+        'Unterminated string',
+        position: _start,
+      );
+    }
+    _advance();
+    _addToken(
+      TokenType.string,
+      literal: input.substring(_start + 1, _current - 1),
+    );
   }
 
-  // --- Lookahead & Checks ---
+  // --- Helpers --------------------------------------------------------------
+
+  bool get _isAtEnd => _current >= input.length;
 
   String _advance() => input[_current++];
-  String _peek() => _isAtEnd() ? '\x00' : input[_current];
-  String _peekNext() =>
-      (_current + 1 >= input.length) ? '\x00' : input[_current + 1];
-  bool _isAtEnd() => _current >= input.length;
-  bool _isDigit(String c) => RegExp(r'[0-9]').hasMatch(c);
-  bool _isAlpha(String c) {
-    final res = RegExp(r'[a-zA-Z_πe]').hasMatch(c);
-    return res;
+
+  /// Character [ahead] of the cursor, or an empty string past the end.
+  String _peek([int ahead = 0]) {
+    final index = _current + ahead;
+    return index < input.length ? input[index] : '';
   }
 
-  bool _isAlphaNumeric(String c) => _isAlpha(c) || _isDigit(c);
+  String _nextNonSpace() {
+    var ahead = 0;
+    while (_peek(ahead) == ' ') {
+      ahead++;
+    }
+    return _peek(ahead);
+  }
 
-  static const Map<String, TokenType> _keywords = {
-    'let': TokenType.let,
-    'if': TokenType.if_,
-    'then': TokenType.then,
-    'else': TokenType.else_,
-    'for': TokenType.for_,
-    'in': TokenType.in_,
-    'i': TokenType.imaginaryUnit,
-    'π': TokenType.identifier, // You might want a specific type for constants
-    'e': TokenType.identifier,
-  };
+  bool _match(String expected) {
+    if (_peek() != expected) return false;
+    _current++;
+    return true;
+  }
+
+  void _skipDigits() {
+    while (_isDigit(_peek())) {
+      _advance();
+    }
+  }
+
+  void _addToken(TokenType type, {Object? literal}) {
+    final text = input.substring(_start, _current);
+    _tokens.add(Token(type, text, _start, literal: literal));
+  }
+
+  static bool _isDigit(String c) => _digit.hasMatch(c);
+  static bool _isLetter(String c) => _letter.hasMatch(c);
 }

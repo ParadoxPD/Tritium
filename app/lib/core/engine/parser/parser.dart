@@ -1,478 +1,304 @@
 import 'package:app/core/engine/parser/ast.dart';
 import 'package:app/core/engine/parser/token.dart';
 import 'package:app/core/engine_result.dart';
-import 'package:app/services/logging_service.dart';
 
+/// Recursive-descent parser: turns tokens into an AST.
+///
+/// Each method handles one precedence level, from loosest to tightest:
+///
+/// ```text
+/// comparison      = == != < > <= >=
+/// additive        + -
+/// multiplicative  * / and % as modulo
+/// implicit        2π, 3(4), -x, 3√8
+/// power           ^          right-associative
+/// postfix         ! and % as percentage
+/// root            √x
+/// primary         numbers, names, calls, (...), [...], {...}
+/// ```
+///
+/// Two consequences follow standard notation: `-2^2` is `-(2^2)`, and implicit
+/// multiplication binds tighter than division, so `1/2π` is `1/(2π)`.
 class Parser {
   final List<Token> tokens;
+
+  /// Whether `name(` means multiplication, as in `A(3)`, and not a call.
+  final bool Function(String name) isVariable;
+
   int _current = 0;
 
-  final logger = LoggerService();
-  Parser(this.tokens);
+  /// The most recent parenthesised expression; see [_canBeRootIndex].
+  Expression? _lastGroup;
 
-  /// Parse a single statement or expression
-  ASTNode parse() {
-    try {
-      return _statement();
-    } on EngineError {
-      rethrow;
-    } catch (e) {
-      logger.error('Parser failure', e);
-      throw EngineError(
-        ErrorType.invalidSyntax,
-        e.toString(),
-        position: _peek().position,
-      );
+  Parser(this.tokens, {this.isVariable = _never});
+
+  static bool _never(String _) => false;
+
+  /// Tokens that can begin a factor, and so imply multiplication after one.
+  static const _factorStart = {
+    TokenType.number,
+    TokenType.identifier,
+    TokenType.imaginaryUnit,
+    TokenType.leftParen,
+    TokenType.leftBracket,
+    TokenType.root,
+  };
+
+  /// Parses the whole input. Throws [EngineError] if anything is left over.
+  Statement parse() {
+    final statement = _statement();
+    if (!_isAtEnd) {
+      throw _unexpected(_check(TokenType.rightParen) ? 'Unmatched )' : null);
     }
+    return statement;
   }
 
   Statement _statement() {
-    if (_match(TokenType.let)) return _letStatement();
-    Expression expression = _expression();
-
-    if (_match(TokenType.store)) {
-      final varName = _consume(
+    if (_match({TokenType.let})) {
+      final name = _consume(TokenType.identifier, 'Expected variable name');
+      _consume(TokenType.equals, 'Expected = after variable name');
+      return LetStatement(name.lexeme, _expression(), name.position);
+    }
+    final expression = _expression();
+    if (_match({TokenType.store})) {
+      final name = _consume(
         TokenType.identifier,
         'Expected variable name after →',
       );
-      return LetStatement(varName.lexeme, expression, varName.position);
+      return LetStatement(name.lexeme, expression, name.position);
     }
-
-    // If starts with 'let', handle as let statement
-    if (_current == 1 && tokens[0].type == TokenType.let) {
-      _current = 0;
-      _advance(); // consume 'let'
-      return _letStatement();
-    }
-
     return ExpressionStatement(expression, expression.position);
   }
 
-  LetStatement _letStatement() {
-    final name = _consume(TokenType.identifier, 'Expected variable name');
-    _consume(TokenType.equals, 'Expected = after variable name');
-    final value = _expression();
-    return LetStatement(name.lexeme, value, name.position);
+  Expression _expression() => _binary(_additive, const {
+    TokenType.equals,
+    TokenType.notEquals,
+    TokenType.lessThan,
+    TokenType.greaterThan,
+    TokenType.lessOrEqual,
+    TokenType.greaterOrEqual,
+  });
+
+  Expression _additive() =>
+      _binary(_multiplicative, const {TokenType.plus, TokenType.minus});
+
+  Expression _multiplicative() => _binary(_implicit, const {
+    TokenType.multiply,
+    TokenType.divide,
+    TokenType.percent,
+  });
+
+  /// Parses a left-associative chain of [operators] over [operand].
+  Expression _binary(Expression Function() operand, Set<TokenType> operators) {
+    var left = operand();
+    while (_match(operators)) {
+      final operator = _previous.type;
+      left = BinaryExpression(left, operator, operand(), left.position);
+    }
+    return left;
   }
 
-  Expression _expression() => _assignment();
+  Expression _implicit() {
+    final signed = _sign(_implicit);
+    if (signed != null) return signed;
 
-  Expression _assignment() {
-    final expr = _comparison();
-    // Future: handle assignment operators
-    return expr;
-  }
-
-  Expression _comparison() {
-    var expr = _additive();
-
-    while (_match(
-      TokenType.equals,
-      TokenType.notEquals,
-      TokenType.lessThan,
-      TokenType.greaterThan,
-      TokenType.lessOrEqual,
-      TokenType.greaterOrEqual,
-    )) {
-      final operator = _previous().type;
-      final right = _additive();
-      expr = BinaryExpression(expr, operator, right, expr.position);
+    Expression? product;
+    Expression times(Expression factor) {
+      final left = product;
+      if (left == null) return factor;
+      return BinaryExpression(left, TokenType.multiply, factor, left.position);
     }
 
-    return expr;
-  }
-
-  Expression _additive() {
-    var expr = _multiplicative();
-
-    while (_match(TokenType.plus, TokenType.minus)) {
-      final operator = _previous().type;
-      final right = _multiplicative();
-      expr = BinaryExpression(expr, operator, right, expr.position);
-    }
-
-    return expr;
-  }
-
-  Expression _multiplicative() {
-    var expr = _implicitMultiplication();
-
-    while (_match(TokenType.multiply, TokenType.divide, TokenType.percent)) {
-      final operator = _previous().type;
-      final right = _implicitMultiplication();
-      expr = BinaryExpression(expr, operator, right, expr.position);
-    }
-
-    return expr;
-  }
-
-  Expression _implicitMultiplication() {
-    var expr = _power();
-
-    while (_canImplicitMultiply()) {
-      if (_check(TokenType.root)) {
-        // Handle n-th root notation: [index]√[radicand]
-        // Instead of multiplying, we use 'expr' as the index.
-        final rootToken = _advance();
-
-        // We parse the radicand with _power precedence to ensure
-        // 3√8^2 parses 8^2 as the radicand.
-        final radicand = _power();
-
-        expr = RootExpression(radicand, expr, rootToken.position);
+    var factor = _power();
+    while (_startsImplicitFactor()) {
+      if (_check(TokenType.root) && _canBeRootIndex(factor)) {
+        final root = _advance();
+        final radicand = _sign(_power) ?? _power();
+        factor = RootExpression(radicand, factor, root.position);
       } else {
-        // Normal implicit multiplication: 2x, 5(3+1), (a)(b)
-        final right = _power();
-        expr = BinaryExpression(expr, TokenType.multiply, right, expr.position);
+        product = times(factor);
+        factor = _power();
       }
     }
-
-    return expr;
+    return times(factor);
   }
 
-  bool _canImplicitMultiply() {
-    if (_isAtEnd() || _current == 0) return false;
-
-    final current = _peek().type;
-    final previous = tokens[_current - 1].type;
-
-    // Tokens that "end" an expression and allow something to be multiplied behind them
-    final validLeft = {
-      TokenType.number,
-      TokenType.identifier,
-      TokenType.imaginaryUnit,
-      TokenType.rightParen,
-      TokenType.rightBracket,
-      TokenType.factorial,
-    };
-
-    // Tokens that "start" a new term and trigger multiplication when following a 'left' token
-    final validRight = {
-      TokenType.leftParen,
-      TokenType.leftBracket,
-      TokenType.identifier,
-      TokenType.imaginaryUnit, // Added this for number * i
-      TokenType.root,
-    };
-
-    // 1. Check standard cases (e.g., 2x, 2(x), (x)y, 2i)
-    if (validLeft.contains(previous) && validRight.contains(current)) {
-      return true;
-    }
-
-    // 2. Handle specific edge cases: e.g., "5! 2" -> 5! * 2
-    // We treat a number following a factorial as implicit multiplication
-    if (previous == TokenType.factorial && current == TokenType.number) {
-      return true;
-    }
-
-    return false;
+  bool _startsImplicitFactor() {
+    if (!_factorStart.contains(_peek.type)) return false;
+    // `2 3` is far more likely to be a typo than a product.
+    return !(_check(TokenType.number) && _previous.type == TokenType.number);
   }
+
+  /// In `3√8` and `(n)√8` the left side is the root's index. After a name or
+  /// a call it is a factor, so `2π√4` is `2 * π * √4`.
+  bool _canBeRootIndex(Expression factor) =>
+      factor is NumberLiteral || identical(factor, _lastGroup);
 
   Expression _power() {
-    var expr = _postfix();
-
-    if (_match(TokenType.power)) {
-      final right = _power(); // Right associative
-      expr = BinaryExpression(expr, TokenType.power, right, expr.position);
-    }
-
-    return expr;
+    final base = _postfix();
+    if (!_match({TokenType.power})) return base;
+    final exponent = _sign(_power) ?? _power();
+    return BinaryExpression(base, TokenType.power, exponent, base.position);
   }
 
   Expression _postfix() {
-    var expr = _unary();
-
-    while (true) {
-      if (_match(TokenType.factorial)) {
-        expr = UnaryExpression(TokenType.factorial, expr, _previous().position);
-      } else if (_check(TokenType.percent) && _canApplyUnaryPercent()) {
-        _advance();
-        expr = UnaryExpression(TokenType.percent, expr, _previous().position);
-      } else {
-        break;
-      }
-    }
-
-    return expr;
-  }
-
-  Expression _unary() {
-    if (_match(TokenType.minus, TokenType.plus)) {
-      final operator = _previous().type;
-      final operand = _unary();
-      return UnaryExpression(
-        operator,
-        operand,
-        operator == TokenType.minus ? _previous().position : operand.position,
+    var expression = _root();
+    while (_match({TokenType.factorial}) ||
+        (_isPostfixPercent() && _match({TokenType.percent}))) {
+      expression = UnaryExpression(
+        _previous.type,
+        expression,
+        _previous.position,
       );
     }
-
-    return _root();
+    return expression;
   }
+
+  /// `%` is modulo when a factor follows it (`7 % 3`), otherwise a percentage
+  /// (`50%`, `50% + 1`). Modulo by a negative number needs parentheses.
+  bool _isPostfixPercent() =>
+      _check(TokenType.percent) &&
+      !_factorStart.contains(tokens[_current + 1].type);
 
   Expression _root() {
-    if (_match(TokenType.root)) {
-      final rootPos = _previous().position;
-
-      // When parsing a root directly (not via implicit multiplication),
-      // the index is null (defaults to square root).
-      // We call _unary() for the radicand to support √√16 or √-4.
-      final radicand = _unary();
-
-      return RootExpression(radicand, null, rootPos);
-    }
-
-    return _call();
+    if (!_match({TokenType.root})) return _primary();
+    final position = _previous.position;
+    return RootExpression(_sign(_postfix) ?? _postfix(), null, position);
   }
 
-  Expression _call() {
-    var expr = _primary();
-
-    if (expr is IdentifierExpression && _match(TokenType.leftParen)) {
-      final args = _arguments();
-      _consume(TokenType.rightParen, 'Expected ) after arguments');
-      expr = CallExpression(expr.name, args, expr.position);
-    }
-
-    return expr;
-  }
-
-  List<Expression> _arguments() {
-    final args = <Expression>[];
-
-    if (_peek().type == TokenType.rightParen) return args;
-
-    do {
-      args.add(_expression());
-    } while (_match(TokenType.comma));
-
-    return args;
+  /// Parses a leading `+` or `-` applied to [operand], or returns null.
+  Expression? _sign(Expression Function() operand) {
+    if (!_match({TokenType.minus, TokenType.plus})) return null;
+    final sign = _previous;
+    final value = _sign(operand) ?? operand();
+    return UnaryExpression(sign.type, value, sign.position);
   }
 
   Expression _primary() {
-    if (_match(TokenType.number)) {
-      final token = _previous();
-      return NumberLiteral(token.literal as double, token.position);
-    }
+    final token = _peek;
+    switch (token.type) {
+      case TokenType.number:
+        _advance();
+        return NumberLiteral(token.literal! as double, token.position);
 
-    if (_match(TokenType.string)) {
-      final token = _previous();
-      return StringLiteral(token.literal as String, token.position);
-    }
+      case TokenType.string:
+        _advance();
+        return StringLiteral(token.literal! as String, token.position);
 
-    if (_match(TokenType.identifier)) {
-      final token = _previous();
-      return IdentifierExpression(token.lexeme, token.position);
-    }
+      case TokenType.imaginaryUnit:
+        _advance();
+        return IdentifierExpression('i', token.position);
 
-    // FIX: Handle imaginary unit properly
-    if (_match(TokenType.imaginaryUnit)) {
-      final token = _previous();
-      // Return an identifier 'i' instead of NumberLiteral(0)
-      // This will be resolved by the binder to the complex constant
-      return IdentifierExpression('i', token.position);
-    }
+      case TokenType.identifier:
+        _advance();
+        if (_check(TokenType.leftParen) && !isVariable(token.lexeme)) {
+          _advance();
+          final arguments = _list(TokenType.rightParen);
+          _consume(TokenType.rightParen, 'Expected ) after arguments');
+          return CallExpression(token.lexeme, arguments, token.position);
+        }
+        return IdentifierExpression(token.lexeme, token.position);
 
-    if (_match(TokenType.leftParen)) {
-      final expr = _expression();
-      _consume(TokenType.rightParen, 'Expected ) after expression');
-      return expr;
-    }
+      case TokenType.leftParen:
+        _advance();
+        final expression = _expression();
+        _consume(TokenType.rightParen, 'Expected ) after expression');
+        return _lastGroup = expression;
 
-    if (_match(TokenType.leftBracket)) {
-      return _matrixOrVector();
-    }
+      case TokenType.leftBracket:
+        _advance();
+        return _matrixOrVector(token.position);
 
-    if (_match(TokenType.leftBrace)) {
-      return _recordLiteral();
-    }
+      case TokenType.leftBrace:
+        _advance();
+        return _record(token.position);
 
-    throw EngineError(
-      ErrorType.unexpectedToken,
-      'Unexpected token: ${_peek().lexeme}',
-      position: _peek().position,
-    );
+      default:
+        throw _unexpected();
+    }
   }
 
-  Expression _matrixOrVector() {
-    final startPos = _previous().position;
-
-    // Empty bracket case: []
-    if (_peek().type == TokenType.rightBracket) {
-      _advance();
-      return VectorLiteral([], startPos);
+  /// Comma-separated expressions up to, but not including, [end].
+  List<Expression> _list(TokenType end) {
+    if (_check(end)) return [];
+    final items = [_expression()];
+    while (_match({TokenType.comma})) {
+      items.add(_expression());
     }
+    return items;
+  }
 
-    // Check if this is a nested bracket syntax (matrix) or flat syntax (vector/matrix)
-    // If the first element is a '[', it's nested bracket syntax: [[1,2],[3,4]]
+  /// `[1,2,3]` is a vector; `[1,2;3,4]` and `[[1,2],[3,4]]` are matrices.
+  Expression _matrixOrVector(int position) {
+    final rows = <List<Expression>>[];
     if (_check(TokenType.leftBracket)) {
-      return _parseNestedBracketMatrix(startPos);
+      do {
+        _consume(TokenType.leftBracket, 'Expected [ for matrix row');
+        rows.add(_list(TokenType.rightBracket));
+        _consume(TokenType.rightBracket, 'Expected ] to close matrix row');
+      } while (_match({TokenType.comma}));
+      _consume(TokenType.rightBracket, 'Expected ] to close matrix');
+      return MatrixLiteral(rows, position);
     }
-
-    // Otherwise, it's either a vector [1,2,3] or semicolon matrix [1,2; 3,4]
-    return _parseFlatBracketSyntax(startPos);
-  }
-
-  /// Parse nested bracket matrix syntax: [[1,2],[3,4]]
-  Expression _parseNestedBracketMatrix(int startPos) {
-    final rows = <List<Expression>>[];
-
     do {
-      // Expect a '[' for each row
-      _consume(TokenType.leftBracket, 'Expected [ for matrix row');
-
-      final rowElements = <Expression>[];
-
-      // Parse elements in this row
-      if (!_check(TokenType.rightBracket)) {
-        do {
-          rowElements.add(_expression());
-        } while (_match(TokenType.comma));
-      }
-
-      _consume(TokenType.rightBracket, 'Expected ] to close matrix row');
-      rows.add(rowElements);
-    } while (_match(TokenType.comma));
-
-    _consume(TokenType.rightBracket, 'Expected ] to close matrix');
-
-    // If only one row, it's still a matrix (not a vector) since it used nested syntax
-    if (rows.isEmpty) {
-      return MatrixLiteral([], startPos);
-    }
-
-    return MatrixLiteral(rows, startPos);
-  }
-
-  /// Parse flat bracket syntax: [1,2,3] or [1,2; 3,4]
-  Expression _parseFlatBracketSyntax(int startPos) {
-    final rows = <List<Expression>>[];
-    var currentRow = <Expression>[];
-
-    do {
-      currentRow.add(_expression());
-
-      if (_match(TokenType.semicolon)) {
-        // Semicolon indicates a new row
-        rows.add(currentRow);
-        currentRow = <Expression>[];
-      } else if (_match(TokenType.comma)) {
-        // Comma continues the current row
-        continue;
-      }
-    } while (!_check(TokenType.rightBracket));
-
+      rows.add(_list(TokenType.rightBracket));
+    } while (_match({TokenType.semicolon}));
     _consume(TokenType.rightBracket, 'Expected ]');
-
-    // Add the last row if it has elements
-    if (currentRow.isNotEmpty) {
-      rows.add(currentRow);
-    }
-
-    // Determine if it's a matrix or vector
-    if (rows.length == 1) {
-      // Single row = vector
-      return VectorLiteral(rows[0], startPos);
-    } else {
-      // Multiple rows = matrix
-      return MatrixLiteral(rows, startPos);
-    }
+    return rows.length == 1
+        ? VectorLiteral(rows.single, position)
+        : MatrixLiteral(rows, position);
   }
 
-  Expression _recordLiteral() {
+  Expression _record(int position) {
     final fields = <String, Expression>{};
-
-    while (!_check(TokenType.rightBrace)) {
-      final name = _consume(TokenType.identifier, 'Expected field name');
-      _consume(TokenType.colon, 'Expected : after field name');
-      final value = _expression();
-      fields[name.lexeme] = value;
-
-      if (!_match(TokenType.comma)) break;
+    if (!_check(TokenType.rightBrace)) {
+      do {
+        final name = _consume(TokenType.identifier, 'Expected field name');
+        _consume(TokenType.colon, 'Expected : after field name');
+        fields[name.lexeme] = _expression();
+      } while (_match({TokenType.comma}));
     }
-
     _consume(TokenType.rightBrace, 'Expected }');
-    return RecordLiteral(fields, fields.values.first.position);
+    return RecordLiteral(fields, position);
   }
 
-  bool _match(
-    TokenType type, [
-    TokenType? type2,
-    TokenType? type3,
-    TokenType? type4,
-    TokenType? type5,
-    TokenType? type6,
-  ]) {
-    if (_check(type)) {
-      _advance();
-      return true;
-    }
-    if (type2 != null && _check(type2)) {
-      _advance();
-      return true;
-    }
-    if (type3 != null && _check(type3)) {
-      _advance();
-      return true;
-    }
-    if (type4 != null && _check(type4)) {
-      _advance();
-      return true;
-    }
-    if (type5 != null && _check(type5)) {
-      _advance();
-      return true;
-    }
-    if (type6 != null && _check(type6)) {
-      _advance();
-      return true;
-    }
-    return false;
-  }
+  // --- Token helpers --------------------------------------------------------
 
-  bool _check(TokenType type) {
-    if (_isAtEnd()) return false;
-    return _peek().type == type;
+  Token get _peek => tokens[_current];
+  Token get _previous => tokens[_current - 1];
+  bool get _isAtEnd => _peek.type == TokenType.eof;
+
+  bool _check(TokenType type) => _peek.type == type;
+
+  bool _match(Set<TokenType> types) {
+    if (!types.contains(_peek.type)) return false;
+    _advance();
+    return true;
   }
 
   Token _advance() {
-    if (!_isAtEnd()) _current++;
-    return _previous();
+    final token = _peek;
+    if (!_isAtEnd) _current++;
+    return token;
   }
-
-  bool _isAtEnd() => _peek().type == TokenType.eof;
-  Token _peek() => tokens[_current];
-  Token _previous() => tokens[_current - 1];
 
   Token _consume(TokenType type, String message) {
     if (_check(type)) return _advance();
-    throw EngineError(
-      ErrorType.unexpectedToken,
-      message,
-      position: _peek().position,
-    );
+    throw _unexpected(message);
   }
 
-  bool _canApplyUnaryPercent() {
-    if (_current + 1 >= tokens.length) return true;
-
-    // Unary percentage is terminal/postfix: 50%, 50%+1, (x)%.
-    // If the next token can start an expression (number, identifier, (, [ ...),
-    // this '%' should be interpreted as binary modulo instead.
-    final next = tokens[_current + 1].type;
-    const binaryFollowers = {
-      TokenType.number,
-      TokenType.identifier,
-      TokenType.leftParen,
-      TokenType.leftBracket,
-      TokenType.leftBrace,
-      TokenType.imaginaryUnit,
-      TokenType.root,
-      TokenType.plus,
-      TokenType.minus,
-    };
-
-    return !binaryFollowers.contains(next);
+  EngineError _unexpected([String? message]) {
+    if (_isAtEnd) {
+      return EngineError(
+        ErrorType.unexpectedEndOfInput,
+        message ?? 'Expression is incomplete',
+        position: _peek.position,
+      );
+    }
+    return EngineError(
+      ErrorType.unexpectedToken,
+      message ?? 'Unexpected "${_peek.lexeme}"',
+      position: _peek.position,
+    );
   }
 }

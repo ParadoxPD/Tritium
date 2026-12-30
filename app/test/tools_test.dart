@@ -98,6 +98,31 @@ void main() {
       throwsArgumentError,
     );
     expect(() => run('geometry.polygon', {0: '1,2'}), throwsArgumentError);
+    expect(run('geometry.triangle')['Type'], 'scalene, right');
+    expect(
+      run('geometry.triangle', {0: '2', 1: '2', 2: '2'})['Type'],
+      'equilateral, acute',
+    );
+    expect(
+      run('geometry.triangle', {0: '2', 1: '2', 2: '3'})['Type'],
+      'isosceles, obtuse',
+    );
+    expect(run('geometry.circle_general')['Center x'], '1');
+    expect(run('geometry.circle_general')['Center y'], '-2');
+    expect(run('geometry.circle_general')['Radius'], '3');
+    expect(
+      () => run('geometry.circle_general', {0: '0', 1: '0', 2: '1'}),
+      throwsArgumentError,
+    );
+    expect(run('geometry.line_circle')['Intersections'], '2');
+    expect(
+      run('geometry.line_circle', {0: '1', 1: '0', 2: '-2'})['Intersections'],
+      '1',
+    );
+    expect(
+      run('geometry.line_circle', {0: '1', 1: '0', 2: '-3'})['Intersections'],
+      '0',
+    );
   });
 
   test('finance', () {

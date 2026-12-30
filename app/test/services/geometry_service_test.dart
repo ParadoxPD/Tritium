@@ -8,6 +8,73 @@ void main() {
   Matcher near(num value) => closeTo(value, 1e-9 * (1 + value.abs()));
   const pi = math.pi;
 
+  test('triangle kinds', () {
+    expect(s.triangleKind(3, 4, 5), 'scalene, right');
+    expect(s.triangleKind(2, 2, 2), 'equilateral, acute');
+    expect(s.triangleKind(2, 2, 3), 'isosceles, obtuse');
+    expect(s.triangleKind(3, 3, 3 * math.sqrt(2)), 'isosceles, right');
+    expect(s.triangleKind(4, 5, 6), 'scalene, acute');
+    expect(() => s.triangleKind(1, 1, 2), throwsArgumentError);
+    expect(s.triangleKind(3, 4, 6), 'scalene, obtuse');
+    expect(() => s.triangleKind(1, 2, 3), throwsArgumentError);
+  });
+
+  test('pyramids and prisms with other bases', () {
+    expect(s.equilateralPyramidVolume(6, 4), near(12 * math.sqrt(3)));
+    expect(
+      s.equilateralPyramidSurfaceArea(6, 4),
+      near(9 * math.sqrt(3) + 9 * math.sqrt(19)),
+    );
+    expect(s.hexagonalPrismVolume(2, 5), near(30 * math.sqrt(3)));
+    expect(s.hexagonalPrismSurfaceArea(2, 5), near(12 * math.sqrt(3) + 60));
+    expect(s.squareFrustumVolume(6, 3, 4), near(84));
+    expect(s.squareFrustumVolume(5, 5, 2), near(50));
+    expect(
+      s.squareFrustumSurfaceArea(6, 3, 4),
+      near(45 + 18 * math.sqrt(18.25)),
+    );
+    expect(() => s.squareFrustumVolume(-1, 3, 4), throwsArgumentError);
+  });
+
+  test('circle in general form', () {
+    final (h, k, r) = s.circleFromGeneralForm(-2, 4, -4);
+    expect((h, k, r), (1, -2, 3));
+    expect(() => s.circleFromGeneralForm(0, 0, 0), throwsArgumentError);
+    expect(() => s.circleFromGeneralForm(0, 0, 1), throwsArgumentError);
+    expect(
+      () => s.circleFromGeneralForm(double.infinity, 0, 0),
+      throwsArgumentError,
+    );
+  });
+
+  test('line and circle meet in none, one or two points', () {
+    final two = s.lineCircleIntersections(1, -1, 0, 0, 0, 2);
+    expect(two, hasLength(2));
+    expect(two[0].$1, near(math.sqrt(2)));
+    expect(two[0].$2, near(math.sqrt(2)));
+    expect(two[1].$1, near(-math.sqrt(2)));
+
+    final tangent = s.lineCircleIntersections(1, 0, -2, 0, 0, 2);
+    expect(tangent, hasLength(1));
+    expect(tangent.single.$1, near(2));
+    expect(tangent.single.$2, near(0));
+
+    expect(s.lineCircleIntersections(1, 0, -3, 0, 0, 2), isEmpty);
+    // A tangent with rounding error still counts as one point.
+    expect(
+      s.lineCircleIntersections(1, 0, -2 * (1 + 1e-15), 0, 0, 2),
+      hasLength(1),
+    );
+    expect(
+      () => s.lineCircleIntersections(0, 0, 1, 0, 0, 1),
+      throwsArgumentError,
+    );
+    expect(
+      () => s.lineCircleIntersections(1, 0, 0, 0, 0, -1),
+      throwsArgumentError,
+    );
+  });
+
   test('plane shapes', () {
     final cases = <String, (double, double)>{
       'circle area': (s.circleArea(2), 4 * pi),

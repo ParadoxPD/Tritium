@@ -75,7 +75,7 @@
 ### 2D Shapes Calculator
 
 - [x] **Circle**: Area, Circumference, Arc length, Sector area
-- [~] **Triangle**: Area (Heron's formula, base×height), Perimeter, Angles, Special triangles _(open: special triangles)_
+- [x] **Triangle**: Area (Heron's formula, base×height), Perimeter, Angles, Special triangles
 - [x] **Rectangle/Square**: Area, Perimeter, Diagonal
 - [x] **Parallelogram**: Area, Perimeter
 - [x] **Trapezoid**: Area, Perimeter
@@ -92,11 +92,11 @@
 - [x] **Sphere**: Volume, Surface area
 - [x] **Cylinder**: Volume, Surface area (lateral + total)
 - [x] **Cone**: Volume, Surface area, Slant height
-- [~] **Pyramid**: Volume, Surface area (square, triangular) _(open: triangular base)_
-- [~] **Prism**: Volume, Surface area (triangular, hexagonal) _(open: hexagonal base)_
+- [~] **Pyramid**: Volume, Surface area (square, triangular) _(open: triangular base other than equilateral)_
+- [~] **Prism**: Volume, Surface area (triangular, hexagonal) _(open: triangular prism surface area)_
 - [x] **Torus**: Volume, Surface area
 - [x] **Ellipsoid**: Volume approximation
-- [~] **Frustum**: Volume (cone, pyramid) _(open: pyramid)_
+- [x] **Frustum**: Volume (cone, pyramid)
 
 ### Coordinate Geometry
 
@@ -104,8 +104,8 @@
 - [x] **Midpoint**: Between two points
 - [x] **Slope**: Line slope calculator
 - [x] **Line equation**: Point-slope, slope-intercept, standard form
-- [~] **Circle equation**: Center-radius, general form _(open: general form)_
-- [~] **Intersection**: Line-line, line-circle _(open: line-circle)_
+- [x] **Circle equation**: Center-radius, general form
+- [x] **Intersection**: Line-line, line-circle
 - [x] **Area of polygon**: Given vertices
 
 ---

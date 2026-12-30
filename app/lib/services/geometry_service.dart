@@ -53,6 +53,31 @@ class GeometryService {
     return [alpha, beta, 180.0 - alpha - beta];
   }
 
+  /// Names the triangle by its sides and by its largest angle, such as
+  /// "isosceles, obtuse". Sides within 1e-9 of each other count as equal.
+  String triangleKind(double a, double b, double c) {
+    _checkTriangle(a, b, c);
+    final [x, y, z] = [a, b, c]..sort();
+    // A flat triangle, such as 1, 2, 3, is not a triangle at all.
+    if (x + y <= z * (1 + 1e-12)) {
+      throw ArgumentError('These sides cannot form a triangle');
+    }
+    bool same(double x, double y) => (x - y).abs() <= 1e-9 * math.max(x, y);
+    final sides = same(a, b) && same(b, c)
+        ? 'equilateral'
+        : (same(a, b) || same(b, c) || same(a, c))
+        ? 'isosceles'
+        : 'scalene';
+    // The sign of z² - x² - y² is the sign of the largest angle minus 90°.
+    final difference = z * z - x * x - y * y;
+    final angle = difference.abs() <= 1e-9 * z * z
+        ? 'right'
+        : difference > 0
+        ? 'obtuse'
+        : 'acute';
+    return '$sides, $angle';
+  }
+
   bool isRightTriangle(double a, double b, double c) {
     _checkTriangle(a, b, c);
     final [x, y, z] = [a, b, c]..sort();
@@ -237,6 +262,35 @@ class GeometryService {
     return 0.5 * triangleBase * triangleHeight * prismLength;
   }
 
+  /// A pyramid whose base is an equilateral triangle; the apex is above the
+  /// centre of the base.
+  double equilateralPyramidVolume(double baseSide, double height) {
+    _lengths([baseSide, height]);
+    return (1 / 3) * (math.sqrt(3) / 4) * baseSide * baseSide * height;
+  }
+
+  double equilateralPyramidSurfaceArea(double baseSide, double height) {
+    _lengths([baseSide, height]);
+    final base = (math.sqrt(3) / 4) * baseSide * baseSide;
+    // The distance from the centre of the base to its edges is the inradius.
+    final inradius = baseSide / (2 * math.sqrt(3));
+    final slant = math.sqrt(height * height + inradius * inradius);
+    return base + 3 * 0.5 * baseSide * slant;
+  }
+
+  /// A prism whose base is a regular hexagon with side [side].
+  double hexagonalPrismVolume(double side, double length) {
+    _lengths([side, length]);
+    return _hexagonArea(side) * length;
+  }
+
+  double hexagonalPrismSurfaceArea(double side, double length) {
+    _lengths([side, length]);
+    return 2 * _hexagonArea(side) + 6 * side * length;
+  }
+
+  double _hexagonArea(double side) => (3 * math.sqrt(3) / 2) * side * side;
+
   double torusVolume(double majorRadius, double minorRadius) {
     _checkTorus(majorRadius, minorRadius);
     return 2 * math.pi * math.pi * majorRadius * minorRadius * minorRadius;
@@ -258,6 +312,56 @@ class GeometryService {
         math.pi *
         height *
         (radius1 * radius1 + radius1 * radius2 + radius2 * radius2);
+  }
+
+  /// A frustum of a square pyramid: a square base of side [bottom] and a
+  /// square top of side [top], [height] apart.
+  double squareFrustumVolume(double bottom, double top, double height) {
+    _lengths([bottom, top, height]);
+    return (height / 3) * (bottom * bottom + bottom * top + top * top);
+  }
+
+  double squareFrustumSurfaceArea(double bottom, double top, double height) {
+    _lengths([bottom, top, height]);
+    final slant = math.sqrt(height * height + math.pow((bottom - top) / 2, 2));
+    return bottom * bottom + top * top + 2 * (bottom + top) * slant;
+  }
+
+  /// Centre and radius of the circle `x² + y² + dx + ey + f = 0`.
+  (double, double, double) circleFromGeneralForm(double d, double e, double f) {
+    final radiusSquared = (d * d + e * e) / 4 - f;
+    if (!radiusSquared.isFinite) {
+      throw ArgumentError('The coefficients must be finite numbers');
+    }
+    if (radiusSquared <= 0) {
+      throw ArgumentError('No circle has this equation');
+    }
+    return (-d / 2, -e / 2, math.sqrt(radiusSquared));
+  }
+
+  /// Points where the line `ax + by + c = 0` meets the circle with centre
+  /// (h, k) and radius [r]: none, one (a tangent) or two.
+  List<(double, double)> lineCircleIntersections(
+    double a,
+    double b,
+    double c,
+    double h,
+    double k,
+    double r,
+  ) {
+    nonNegative(r, 'Radius');
+    final norm = a * a + b * b;
+    if (norm == 0) throw ArgumentError('a and b must not both be 0');
+    // The foot of the perpendicular from the centre to the line.
+    final offset = a * h + b * k + c;
+    final foot = (h - a * offset / norm, k - b * offset / norm);
+    final halfChordSquared = r * r - offset * offset / norm;
+    // Rounding can leave a tangent slightly inside or outside the circle.
+    if (halfChordSquared.abs() <= 1e-12 * r * r) return [foot];
+    if (halfChordSquared < 0) return const [];
+    final half = math.sqrt(halfChordSquared / norm);
+    final (dx, dy) = (-b * half, a * half);
+    return [(foot.$1 + dx, foot.$2 + dy), (foot.$1 - dx, foot.$2 - dy)];
   }
 
   double distance2D(double x1, double y1, double x2, double y2) =>

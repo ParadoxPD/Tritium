@@ -1,3 +1,4 @@
+import 'package:app/core/number_format.dart';
 import 'package:app/services/geometry_service.dart';
 import 'package:app/tools/tool.dart';
 
@@ -53,6 +54,7 @@ final geometryTools = [
         'Angle B (°)': angles[1],
         'Angle C (°)': angles[2],
         'Right triangle': _service.isRightTriangle(a, b, c),
+        'Type': _service.triangleKind(a, b, c),
       };
     },
   ),
@@ -222,6 +224,35 @@ final geometryTools = [
     },
   ),
   _tool(
+    'frustum_square',
+    'Square Frustum',
+    _numbers({'Bottom side': '6', 'Top side': '3', 'Height': '4'}),
+    (i) => {
+      'Volume': _service.squareFrustumVolume(
+        i.number(0),
+        i.number(1),
+        i.number(2),
+      ),
+      'Surface area': _service.squareFrustumSurfaceArea(
+        i.number(0),
+        i.number(1),
+        i.number(2),
+      ),
+    },
+  ),
+  _tool(
+    'pyramid_triangle',
+    'Triangular Pyramid (equilateral base)',
+    _numbers({'Base side': '6', 'Height': '4'}),
+    (i) => {
+      'Volume': _service.equilateralPyramidVolume(i.number(0), i.number(1)),
+      'Surface area': _service.equilateralPyramidSurfaceArea(
+        i.number(0),
+        i.number(1),
+      ),
+    },
+  ),
+  _tool(
     'pyramid',
     'Square Pyramid',
     _numbers({'Base side': '6', 'Height': '4'}),
@@ -242,6 +273,18 @@ final geometryTools = [
         i.number(0),
         i.number(1),
         i.number(2),
+      ),
+    },
+  ),
+  _tool(
+    'prism_hexagonal',
+    'Hexagonal Prism',
+    _numbers({'Base side': '2', 'Length': '5'}),
+    (i) => {
+      'Volume': _service.hexagonalPrismVolume(i.number(0), i.number(1)),
+      'Surface area': _service.hexagonalPrismSurfaceArea(
+        i.number(0),
+        i.number(1),
       ),
     },
   ),
@@ -349,6 +392,47 @@ final geometryTools = [
       return point == null
           ? {'Intersection': 'None, the lines are parallel'}
           : {'x': point.$1, 'y': point.$2};
+    },
+  ),
+  _tool(
+    'circle_general',
+    'Circle from General Form',
+    _numbers({'D': '-2', 'E': '4', 'F': '-4'}),
+    (i) {
+      final (h, k, r) = _service.circleFromGeneralForm(
+        i.number(0),
+        i.number(1),
+        i.number(2),
+      );
+      return {'Center x': h, 'Center y': k, 'Radius': r};
+    },
+  ),
+  _tool(
+    'line_circle',
+    'Line and Circle',
+    _numbers({
+      'a in ax + by + c = 0': '1',
+      'b': '-1',
+      'c': '0',
+      'Circle center x': '0',
+      'Circle center y': '0',
+      'Radius': '2',
+    }),
+    (i) {
+      final v = [for (var k = 0; k < 6; k++) i.number(k)];
+      final points = _service.lineCircleIntersections(
+        v[0],
+        v[1],
+        v[2],
+        v[3],
+        v[4],
+        v[5],
+      );
+      return {
+        'Intersections': points.length.toDouble(),
+        for (final (n, (x, y)) in points.indexed)
+          'Point ${n + 1}': '(${formatNumber(x)}, ${formatNumber(y)})',
+      };
     },
   ),
   _tool(

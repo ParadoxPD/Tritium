@@ -64,10 +64,8 @@ class SettingsPage extends StatelessWidget {
             initialValue: themeProvider.themeType,
             items: ThemeType.values
                 .map(
-                  (theme) => DropdownMenuItem(
-                    value: theme,
-                    child: Text(theme.name),
-                  ),
+                  (theme) =>
+                      DropdownMenuItem(value: theme, child: Text(theme.name)),
                 )
                 .toList(),
             onChanged: (theme) async {
@@ -81,7 +79,10 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
-  Widget _calculatorPreferencesSection(BuildContext context, AppSettings settings) {
+  Widget _calculatorPreferencesSection(
+    BuildContext context,
+    AppSettings settings,
+  ) {
     final service = context.read<AppSettingsService>();
 
     return ThemedCard(
@@ -96,7 +97,10 @@ class SettingsPage extends StatelessWidget {
           DropdownButtonFormField<AngleMode>(
             initialValue: settings.calculator.defaultAngleMode,
             items: AngleMode.values
-                .map((mode) => DropdownMenuItem(value: mode, child: Text(mode.name)))
+                .map(
+                  (mode) =>
+                      DropdownMenuItem(value: mode, child: Text(mode.name)),
+                )
                 .toList(),
             decoration: const InputDecoration(labelText: 'Default angle mode'),
             onChanged: (mode) async {
@@ -110,7 +114,10 @@ class SettingsPage extends StatelessWidget {
           DropdownButtonFormField<BaseMode>(
             initialValue: settings.calculator.defaultBaseMode,
             items: BaseMode.values
-                .map((mode) => DropdownMenuItem(value: mode, child: Text(mode.name)))
+                .map(
+                  (mode) =>
+                      DropdownMenuItem(value: mode, child: Text(mode.name)),
+                )
                 .toList(),
             decoration: const InputDecoration(labelText: 'Default base mode'),
             onChanged: (mode) async {
@@ -143,7 +150,9 @@ class SettingsPage extends StatelessWidget {
             label: settings.calculator.scientificThresholdPower.toString(),
             onChanged: (value) async {
               await service.updateCalculator((current) {
-                return current.copyWith(scientificThresholdPower: value.round());
+                return current.copyWith(
+                  scientificThresholdPower: value.round(),
+                );
               });
             },
           ),
@@ -539,7 +548,9 @@ class SettingsPage extends StatelessWidget {
                 return current.copyWith(temperaturePreference: v);
               });
             },
-            decoration: const InputDecoration(labelText: 'Temperature preference'),
+            decoration: const InputDecoration(
+              labelText: 'Temperature preference',
+            ),
           ),
           const SizedBox(height: 8),
           TextFormField(
@@ -743,9 +754,9 @@ class SettingsPage extends StatelessWidget {
         content: SizedBox(
           width: 480,
           child: SingleChildScrollView(
-            child: SelectableText(const JsonEncoder.withIndent('  ').convert(
-              jsonDecode(body),
-            )),
+            child: SelectableText(
+              const JsonEncoder.withIndent('  ').convert(jsonDecode(body)),
+            ),
           ),
         ),
         actions: [
@@ -807,6 +818,8 @@ class SettingsPage extends StatelessWidget {
   }
 
   void _showInfo(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 }

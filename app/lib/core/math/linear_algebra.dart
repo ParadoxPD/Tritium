@@ -151,9 +151,9 @@ List<ComplexPair>? eigenvalues(Matrix a) {
     return (v - rounded).abs() <= noise ? rounded : v;
   }
 
-  return [for (final (re, im) in values) (clean(re), clean(im))]..sort(
-    (x, y) => x.$1 != y.$1 ? y.$1.compareTo(x.$1) : y.$2.compareTo(x.$2),
-  );
+  return [
+    for (final (re, im) in values) (clean(re), clean(im)),
+  ]..sort((x, y) => x.$1 != y.$1 ? y.$1.compareTo(x.$1) : y.$2.compareTo(x.$2));
 }
 
 void _reduceToHessenberg(Matrix a) {

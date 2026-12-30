@@ -50,8 +50,7 @@ class CalculatorPreferences {
       thousandSeparator: thousandSeparator ?? this.thousandSeparator,
       scientificThresholdPower:
           scientificThresholdPower ?? this.scientificThresholdPower,
-      autoCloseParentheses:
-          autoCloseParentheses ?? this.autoCloseParentheses,
+      autoCloseParentheses: autoCloseParentheses ?? this.autoCloseParentheses,
     );
   }
 
@@ -259,7 +258,8 @@ class UnitPreferences {
   }) {
     return UnitPreferences(
       defaultUnitSystem: defaultUnitSystem ?? this.defaultUnitSystem,
-      temperaturePreference: temperaturePreference ?? this.temperaturePreference,
+      temperaturePreference:
+          temperaturePreference ?? this.temperaturePreference,
       preferredCurrency: preferredCurrency ?? this.preferredCurrency,
       favoriteConversions: favoriteConversions ?? this.favoriteConversions,
     );
@@ -283,7 +283,8 @@ class UnitPreferences {
         orElse: () => TemperaturePreference.celsius,
       ),
       preferredCurrency: map['preferredCurrency'] as String? ?? 'USD',
-      favoriteConversions: (map['favoriteConversions'] as List?)
+      favoriteConversions:
+          (map['favoriteConversions'] as List?)
               ?.map((e) => e.toString())
               .toList() ??
           const [],
@@ -460,20 +461,17 @@ class AppSettings {
             <String, dynamic>{},
       ),
       pages: PageManagementPreferences.fromMap(
-        (map['pages'] as Map?)?.cast<String, dynamic>() ??
-            <String, dynamic>{},
+        (map['pages'] as Map?)?.cast<String, dynamic>() ?? <String, dynamic>{},
       ),
       display: DisplayPreferences.fromMap(
         (map['display'] as Map?)?.cast<String, dynamic>() ??
             <String, dynamic>{},
       ),
       input: InputPreferences.fromMap(
-        (map['input'] as Map?)?.cast<String, dynamic>() ??
-            <String, dynamic>{},
+        (map['input'] as Map?)?.cast<String, dynamic>() ?? <String, dynamic>{},
       ),
       units: UnitPreferences.fromMap(
-        (map['units'] as Map?)?.cast<String, dynamic>() ??
-            <String, dynamic>{},
+        (map['units'] as Map?)?.cast<String, dynamic>() ?? <String, dynamic>{},
       ),
       developer: DeveloperPreferences.fromMap(
         (map['developer'] as Map?)?.cast<String, dynamic>() ??
@@ -515,7 +513,10 @@ CalculatorPageId? _pageFromString(String raw) {
   }
 }
 
-List<CalculatorPageId> _pageListFromDynamic(dynamic value, List<CalculatorPageId> fallback) {
+List<CalculatorPageId> _pageListFromDynamic(
+  dynamic value,
+  List<CalculatorPageId> fallback,
+) {
   if (value is! List) return fallback;
   final parsed = value
       .map((e) => _pageFromString(e.toString()))

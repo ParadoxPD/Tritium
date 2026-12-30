@@ -627,7 +627,10 @@ void main() {
 
     test('large operands do not overflow', () {
       // Fermat: a^(p-1) = 1 mod p, with a prime p near 2^53.
-      expect(number('modpow(1234567890123,9007199254740880,9007199254740881)'), 1);
+      expect(
+        number('modpow(1234567890123,9007199254740880,9007199254740881)'),
+        1,
+      );
       expect(number('modinv(2,9007199254740881)'), 4503599627370441);
       expect(number('lcm(4000000007,4000000009)'), closeTo(1.6e19, 1e17));
     });

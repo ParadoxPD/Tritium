@@ -68,9 +68,8 @@ String _scientific(double value, int digits) {
 }
 
 /// Drops trailing zeros after the decimal point only: `10.50 -> 10.5`.
-String _trimZeros(String text) => text.contains('.')
-    ? text.replaceFirst(RegExp(r'\.?0+$'), '')
-    : text;
+String _trimZeros(String text) =>
+    text.contains('.') ? text.replaceFirst(RegExp(r'\.?0+$'), '') : text;
 
 String _group(String text) {
   final parts = text.split('.');

@@ -157,13 +157,12 @@ class CoreMathModule extends LibraryModule {
         (args, _) => NumberValue(f(numberArg(args[0]), numberArg(args[1]))),
       );
 
-  static NativeFunction _angleIn(
-    double Function(double, {bool degrees}) f,
-  ) => NativeFunction(1, (args, context) {
-    final result = f(numberArg(args[0]), degrees: _isDegrees(context));
-    if (result.isNaN) domainError('Undefined at this angle');
-    return NumberValue(result);
-  });
+  static NativeFunction _angleIn(double Function(double, {bool degrees}) f) =>
+      NativeFunction(1, (args, context) {
+        final result = f(numberArg(args[0]), degrees: _isDegrees(context));
+        if (result.isNaN) domainError('Undefined at this angle');
+        return NumberValue(result);
+      });
 
   static NativeFunction _angleOut(double Function(double) f) =>
       NativeFunction(1, (args, context) {

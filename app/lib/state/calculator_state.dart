@@ -289,7 +289,8 @@ class CalculatorState extends ChangeNotifier {
   }
 
   Future<void> _loadSettings() async {
-    final settingsAngle = _settingsService?.settings.calculator.defaultAngleMode;
+    final settingsAngle =
+        _settingsService?.settings.calculator.defaultAngleMode;
     if (settingsAngle != null) {
       _context = _context.copyWith(angleMode: settingsAngle);
     }

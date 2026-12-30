@@ -80,8 +80,5 @@ ComplexPair? complexPow(ComplexPair base, ComplexPair exponent) {
 /// `magnitude * e^(i*angle)` without the rounding noise near the axes.
 ComplexPair _polar(double magnitude, double angle) {
   double clean(double v) => v.abs() < 4 * machineEpsilon ? 0 : v;
-  return (
-    magnitude * clean(cosine(angle)),
-    magnitude * clean(sine(angle)),
-  );
+  return (magnitude * clean(cosine(angle)), magnitude * clean(sine(angle)));
 }

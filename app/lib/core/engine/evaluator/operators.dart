@@ -286,10 +286,8 @@ Value _fromPair((double, double)? z) =>
 
 // --- Errors -----------------------------------------------------------------
 
-RuntimeError _divisionByZero() => RuntimeError(
-  message: 'Division by zero',
-  type: ErrorType.divisionByZero,
-);
+RuntimeError _divisionByZero() =>
+    RuntimeError(message: 'Division by zero', type: ErrorType.divisionByZero);
 
 RuntimeError _dimensions(String message) =>
     RuntimeError(message: message, type: ErrorType.dimensionMismatch);

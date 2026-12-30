@@ -49,10 +49,7 @@ class Tokenizer {
     '≥': TokenType.greaterOrEqual,
   };
 
-  static const _keywords = {
-    'let': TokenType.let,
-    'i': TokenType.imaginaryUnit,
-  };
+  static const _keywords = {'let': TokenType.let, 'i': TokenType.imaginaryUnit};
 
   /// Memory keys on the calculator; they may be typed before being assigned.
   static final _memoryName = RegExp(r'^[A-FMXYZ]$');
@@ -165,8 +162,7 @@ class Tokenizer {
     for (var length = text.length; length > 0; length--) {
       final head = text.substring(0, length);
       final tail = text.substring(length);
-      final isName =
-          head == 'i' || isVariable(head) || isMemoryName(head);
+      final isName = head == 'i' || isVariable(head) || isMemoryName(head);
       final isNumber =
           text.length < _current - _start &&
           _isDigit(head[0]) &&

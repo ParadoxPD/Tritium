@@ -23,7 +23,10 @@ void main() {
       return value as NumberValue;
     }
 
-    EngineError evaluateError(String expression, {EvalContext context = const EvalContext()}) {
+    EngineError evaluateError(
+      String expression, {
+      EvalContext context = const EvalContext(),
+    }) {
       final result = engine.evaluate(expression, context);
       expect(result, isA<EngineError>(), reason: 'Expression: $expression');
       return result as EngineError;
@@ -43,10 +46,16 @@ void main() {
 
     test('trigonometric functions obey angle mode', () {
       final degCtx = const EvalContext(angleMode: AngleMode.degrees);
-      expect(evaluateNumber('sin(90)', context: degCtx).value, closeTo(1, 1e-10));
+      expect(
+        evaluateNumber('sin(90)', context: degCtx).value,
+        closeTo(1, 1e-10),
+      );
 
       final radCtx = const EvalContext(angleMode: AngleMode.radians);
-      expect(evaluateNumber('sin(1.57079632679)', context: radCtx).value, closeTo(1, 1e-6));
+      expect(
+        evaluateNumber('sin(1.57079632679)', context: radCtx).value,
+        closeTo(1, 1e-6),
+      );
     });
 
     test('domain errors bubble up as engine errors', () {
@@ -110,14 +119,18 @@ void main() {
     });
 
     test('boolean comparisons evaluate correctly', () {
-      final eq = engine.evaluate('3 == 3', const EvalContext()) as EngineSuccess;
+      final eq =
+          engine.evaluate('3 == 3', const EvalContext()) as EngineSuccess;
       final lt = engine.evaluate('3 < 2', const EvalContext()) as EngineSuccess;
       expect((eq.value as BooleanValue).value, true);
       expect((lt.value as BooleanValue).value, false);
     });
 
     test('unknown identifiers and functions return engine errors', () {
-      expect(evaluateError('undefinedVar + 2').type, ErrorType.undefinedVariable);
+      expect(
+        evaluateError('undefinedVar + 2').type,
+        ErrorType.undefinedVariable,
+      );
       expect(evaluateError('unknownFn(2)').type, ErrorType.undefinedFunction);
     });
   });

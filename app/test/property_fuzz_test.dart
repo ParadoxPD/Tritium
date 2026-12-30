@@ -37,9 +37,17 @@ void main() {
       EvalContext context = const EvalContext(),
     }) {
       final result = engine.evaluate(expr, context);
-      expect(result, isA<EngineSuccess>(), reason: 'Expected success for: $expr');
+      expect(
+        result,
+        isA<EngineSuccess>(),
+        reason: 'Expected success for: $expr',
+      );
       final value = (result as EngineSuccess).value;
-      expect(value, isA<NumberValue>(), reason: 'Expected NumberValue for: $expr');
+      expect(
+        value,
+        isA<NumberValue>(),
+        reason: 'Expected NumberValue for: $expr',
+      );
       return value as NumberValue;
     }
 
@@ -63,7 +71,11 @@ void main() {
         final refValue = evaluator.evaluate(refExpr);
 
         if (appValue.isFinite && refValue.isFinite) {
-          expect(appValue, closeTo(refValue, 1e-6), reason: 'Expr mismatch: $expr');
+          expect(
+            appValue,
+            closeTo(refValue, 1e-6),
+            reason: 'Expr mismatch: $expr',
+          );
         }
       }
     });

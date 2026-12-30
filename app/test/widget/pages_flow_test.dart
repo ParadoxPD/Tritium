@@ -155,6 +155,69 @@ void main() {
       app.sees('Not a whole');
     });
 
+    testWidgets('the keypad offers only the digits of the base', (
+      tester,
+    ) async {
+      final app = await startOn(tester, CalculatorPageId.baseN);
+      Finder key(String label) => find.byKey(ValueKey('base key $label'));
+      Future<void> press(String labels) async {
+        for (final label in labels.split(' ')) {
+          await app.tap(key(label));
+        }
+      }
+
+      Future<void> choose(String base) => app.choose(
+        find.byWidgetPredicate((w) => w is DropdownButtonFormField),
+        base,
+      );
+      String number() =>
+          tester.widget<TextField>(app.field('Number')).controller!.text;
+
+      expect(
+        tester.widget<TextField>(app.field('Number')).keyboardType,
+        TextInputType.none,
+      );
+      const digits = '0123456789ABCDEF';
+      for (final (name, radix) in [
+        ('Binary (2)', 2),
+        ('Octal (8)', 8),
+        ('Hexadecimal (16)', 16),
+        ('Decimal (10)', 10),
+      ]) {
+        await choose(name);
+        for (var i = 0; i < 16; i++) {
+          expect(
+            key(digits[i]),
+            i < radix ? findsOneWidget : findsNothing,
+            reason: '$name ${digits[i]}',
+          );
+        }
+      }
+
+      await press('2 5 5 ±');
+      expect(app.text('base 16'), '-FF');
+      await choose('Hexadecimal (16)');
+      expect(number(), '-FF');
+      await press('± DEL A');
+      expect(app.text('base 10'), '250');
+
+      // Keys act at the cursor, and replace a selection.
+      final controller = tester
+          .widget<TextField>(app.field('Number'))
+          .controller!;
+      controller.selection = const TextSelection.collapsed(offset: 0);
+      await press('1');
+      expect(number(), '1FA');
+      controller.selection = const TextSelection(
+        baseOffset: 0,
+        extentOffset: 2,
+      );
+      await press('DEL');
+      expect(number(), 'A');
+      await press('AC DEL');
+      expect(number(), '');
+    });
+
     testWidgets('starts in the preferred base', (tester) async {
       for (final base in BaseMode.values) {
         final app = await startOn(

@@ -2,6 +2,7 @@ import 'package:app/core/eval_context.dart';
 import 'package:app/services/app_settings_service.dart';
 import 'package:app/theme/theme_provider.dart';
 import 'package:app/widgets/app_page.dart';
+import 'package:app/widgets/base_n_keypad.dart';
 import 'package:app/widgets/common.dart';
 import 'package:app/widgets/themed_card.dart';
 import 'package:flutter/material.dart';
@@ -61,6 +62,20 @@ class _BaseNCalculatorPageState extends State<BaseNCalculatorPage> {
   };
 
   @override
+  void initState() {
+    super.initState();
+    _input.addListener(() => setState(() {}));
+  }
+
+  /// Changes the base and rewrites the number in it, so it keeps its value.
+  void _setBase(NumberBase base) {
+    final value = _from.parse(_input.text);
+    _from = base;
+    if (value != null) _input.text = base.format(value);
+    setState(() {});
+  }
+
+  @override
   void dispose() {
     _input.dispose();
     super.dispose();
@@ -89,10 +104,14 @@ class _BaseNCalculatorPageState extends State<BaseNCalculatorPage> {
                       child: Text('${base.label} (${base.radix})'),
                     ),
                 ],
-                onChanged: (base) => setState(() => _from = base!),
+                onChanged: (base) => _setBase(base!),
               ),
               TextField(
                 controller: _input,
+                // The keypad below types; a hardware keyboard still works.
+                keyboardType: TextInputType.none,
+                autocorrect: false,
+                enableSuggestions: false,
                 style: const TextStyle(fontSize: 18, fontFamily: 'monospace'),
                 decoration: InputDecoration(
                   labelText: 'Number',
@@ -102,11 +121,11 @@ class _BaseNCalculatorPageState extends State<BaseNCalculatorPage> {
                       : IconButton(
                           icon: const Icon(Icons.clear),
                           tooltip: 'Clear',
-                          onPressed: () => setState(_input.clear),
+                          onPressed: _input.clear,
                         ),
                 ),
-                onChanged: (_) => setState(() {}),
               ),
+              BaseNKeypad(radix: _from.radix, controller: _input),
             ]),
           ),
           if (!isEmpty && value == null)

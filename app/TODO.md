@@ -154,7 +154,7 @@
 
 ### Algebraic Operations
 
-- [~] **Percentage Calculator**
+- [x] **Percentage Calculator**
 
   - X is what % of Y
   - What is X% of Y
@@ -162,7 +162,7 @@
   - Percentage increase/decrease
   - Percentage change
 
-- [~] **Fractions**
+- [x] **Fractions**
 
   - Add, subtract, multiply, divide
   - Simplify fractions
@@ -170,7 +170,7 @@
   - Decimal to fraction
   - Fraction comparison
 
-- [~] **Ratios & Proportions**
+- [x] **Ratios & Proportions**
 
   - Simplify ratios
   - Divide quantity by ratio
@@ -178,7 +178,7 @@
   - Direct/Inverse proportion
   - Golden ratio calculator
 
-- [~] **Average & Statistics**
+- [x] **Average & Statistics**
   - Mean, Median, Mode
   - Range, Variance
   - Weighted average
@@ -194,7 +194,7 @@
   - Multiple numbers support
   - Step-by-step solution
 
-- [~] **Prime Number Tools**
+- [x] **Prime Number Tools**
 
   - Prime checker
   - Prime factorization
@@ -202,7 +202,7 @@
   - Nth prime finder
   - Twin primes
 
-- [~] **Number Properties**
+- [x] **Number Properties**
   - Even/Odd checker
   - Perfect square/cube
   - Fibonacci checker
@@ -211,20 +211,20 @@
 
 ### Combinatorics (Extended)
 
-- [~] **Permutations**
+- [x] **Permutations**
 
   - nPr calculator
   - Circular permutations
   - Permutations with repetition
   - Derangements
 
-- [~] **Combinations**
+- [x] **Combinations**
 
   - nCr calculator
   - Multiset combinations
   - Stars and bars
 
-- [~] **Factorial Tools**
+- [x] **Factorial Tools**
   - n! calculator (large numbers)
   - Double factorial (n!!)
   - Stirling's approximation
@@ -237,7 +237,7 @@
 
 ### Number Generators
 
-- [~] **Random Number**
+- [x] **Random Number**
 
   - Integer range (min-max)
   - Decimal precision
@@ -245,7 +245,7 @@
   - No duplicates option
   - Cryptographically secure option
 
-- [~] **Dice Roller**
+- [x] **Dice Roller**
 
   - Standard dice (d4, d6, d8, d10, d12, d20)
   - Multiple dice
@@ -253,14 +253,14 @@
   - Sum/Individual results
   - Dice notation (3d6, 2d20+5)
 
-- [~] **Lottery Numbers**
+- [x] **Lottery Numbers**
 
   - Powerball
   - Mega Millions
   - Custom lottery format
   - Quick picks
 
-- [~] **Coin Flip**
+- [x] **Coin Flip**
   - Heads/Tails
   - Multiple flips
   - Statistics tracker
@@ -276,21 +276,21 @@
   - Strength indicator
   - Pronounceable passwords
 
-- [~] **Random String**
+- [x] **Random String**
 
   - Alphanumeric
   - Hex string
   - Base64
   - Custom alphabet
 
-- [~] **Text Randomizer**
+- [x] **Text Randomizer**
 
   - Shuffle words
   - Shuffle letters
   - Random line picker
   - Lorem ipsum generator
 
-- [~] **UUID/GUID Generator**
+- [x] **UUID/GUID Generator**
   - Version 4 (random)
   - Bulk generation
   - Copy/Share
@@ -299,8 +299,8 @@
 
 - [x] Random hex colors
 - [x] Random RGB/HSL
-- [ ] Color palette generator
-- [ ] Gradient generator
+- [x] Color palette generator
+- [x] Gradient generator
 
 ---
 

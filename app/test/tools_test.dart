@@ -197,9 +197,18 @@ void main() {
     expect(numbers.toSet(), hasLength(5));
     expect(run('random.coins', {0: '1'})['Result'], matches('Heads|Tails'));
     expect(run('random.lottery')['Main']!.split(', '), hasLength(6));
-    expect(run('random.lottery', {2: '0'}), isNot(contains('Bonus')));
+    expect(run('random.lottery', {3: '0'}), isNot(contains('Bonus')));
+    expect(
+      run('random.lottery', {0: 'Powerball'})['Main']!.split(', '),
+      hasLength(5),
+    );
+    expect(
+      run('random.lottery', {0: 'Mega Millions'})['Main']!.split(', '),
+      hasLength(5),
+    );
     expect(run('random.password')['Password'], hasLength(16));
     expect(run('random.uuid')['UUID v4'], hasLength(36));
+    expect(run('random.uuid', {0: '3'})['UUIDs']!.split('\n'), hasLength(3));
     expect(() => run('random.picker', {0: ' , '}), throwsArgumentError);
     expect(run('random.strings', {1: ''}), isNot(contains('Custom')));
   });

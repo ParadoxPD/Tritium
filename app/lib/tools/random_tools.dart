@@ -22,6 +22,7 @@ final randomTools = [
       const ToolField.whole('Maximum', '100'),
       const ToolField.whole('How many', '5', min: 1, max: 1000),
       ToolField.choice('Allow duplicates', ToolField.yesNo),
+      ToolField.choice('Cryptographically secure', ToolField.yesNo),
     ],
     (i) => {
       'Numbers': _service.randomIntegers(
@@ -29,6 +30,7 @@ final randomTools = [
         i.whole(1),
         i.whole(2),
         noDuplicates: !i.flag(3),
+        secure: i.flag(4),
       ),
     },
   ),
@@ -65,19 +67,24 @@ final randomTools = [
   _tool(
     'lottery',
     'Lottery Numbers',
-    const [
-      ToolField.whole('Main numbers', '6', min: 1, max: 100),
-      ToolField.whole('Highest main number', '49', min: 1, max: 1000),
-      ToolField.whole('Bonus numbers', '1', min: 0, max: 100),
-      ToolField.whole('Highest bonus number', '10', min: 1, max: 1000),
+    [
+      ToolField.choice('Preset', ['Custom', 'Powerball', 'Mega Millions']),
+      const ToolField.whole('Main numbers', '6', min: 1, max: 100),
+      const ToolField.whole('Highest main number', '49', min: 1, max: 1000),
+      const ToolField.whole('Bonus numbers', '1', min: 0, max: 100),
+      const ToolField.whole('Highest bonus number', '10', min: 1, max: 1000),
     ],
     (i) {
-      final main = i.whole(0);
+      final (main, mainMax, bonus, bonusMax) = switch (i.choice(0)) {
+        1 => (5, 69, 1, 26),
+        2 => (5, 70, 1, 25),
+        _ => (i.whole(1), i.whole(2), i.whole(3), i.whole(4)),
+      };
       final picks = _service.lotteryQuickPick(
         mainCount: main,
-        mainMax: i.whole(1),
-        bonusCount: i.whole(2),
-        bonusMax: i.whole(3),
+        mainMax: mainMax,
+        bonusCount: bonus,
+        bonusMax: bonusMax,
       );
       return {
         'Main': picks.sublist(0, main),
@@ -133,8 +140,17 @@ final randomTools = [
   _tool(
     'uuid',
     'UUID',
-    const [],
-    (_) => {'UUID v4': _service.generateUuidV4()},
+    const [ToolField.whole('How many', '1', min: 1, max: 50)],
+    (i) {
+      final count = i.whole(0);
+      return count == 1
+          ? {'UUID v4': _service.generateUuidV4()}
+          : {
+              'UUIDs': [
+                for (var k = 0; k < count; k++) _service.generateUuidV4(),
+              ].join('\n'),
+            };
+    },
   ),
   _tool(
     'picker',

@@ -20,6 +20,8 @@ final algebraTools = [
       final (x, y) = (i.number(0), i.number(1));
       return {
         'x% of y': _service.whatIsXPercentOfY(x, y),
+        'y increased by x%': y * (1 + x / 100),
+        'y decreased by x%': y * (1 - x / 100),
         if (y != 0) ...{
           'x as a percentage of y': Percent(_service.xIsWhatPercentOfY(x, y)),
           'x is y% of': _service.xIsYPercentOfWhat(x, y),

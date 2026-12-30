@@ -1,434 +1,251 @@
-import 'package:flutter/foundation.dart';
 import 'package:app/core/engine.dart';
 import 'package:app/core/engine_result.dart';
 import 'package:app/core/eval_context.dart';
-import 'package:app/core/eval_types.dart';
-import 'package:app/services/logging_service.dart';
+import 'package:app/core/math/number_theory.dart' as nt;
+import 'package:flutter/foundation.dart';
 
 enum ModuloOperation {
-  add,
-  subtract,
-  multiply,
-  divide,
-  power,
-  modularInverse,
-  gcd,
-  lcm,
-  extendedGcd,
+  add('+'),
+  subtract('−'),
+  multiply('×'),
+  divide('÷'),
+  power('^');
+
+  final String symbol;
+
+  const ModuloOperation(this.symbol);
 }
 
+/// State of the modular arithmetic calculator.
+///
+/// Works on [BigInt], so results are exact however many digits are typed.
+/// Every operation leaves exactly one of [result] and [error] set.
 class ModuloCalculatorState extends ChangeNotifier {
+  static const _maxDigits = 60;
+
   final EvaluationEngine _engine;
-  final EvalContext _context = const EvalContext();
-  final LoggerService _logger = LoggerService();
 
-  // Calculator display and input
   String _display = '0';
-  String _expression = '';
-  int _modulus = 7;
+  BigInt _modulus = BigInt.from(7);
+  BigInt? _firstOperand;
+  ModuloOperation? _pending;
 
-  // Current operation state
-  double? _firstOperand;
-  ModuloOperation? _pendingOperation;
-  bool _shouldClearDisplay = false;
+  /// Whether the next digit starts a new number.
+  bool _startNew = false;
 
-  // Results
+  /// Whether a number was entered since the last operator was chosen.
+  bool _hasOperand = false;
   String? _result;
   String? _error;
-  String? _message;
 
   ModuloCalculatorState(this._engine);
 
-  // Getters
   String get display => _display;
-  String get expression => _expression;
-  int get modulus => _modulus;
+  BigInt get modulus => _modulus;
   String? get result => _result;
   String? get error => _error;
-  String? get message => _message;
 
-  void setError(String message) {
-    _error = message;
-    notifyListeners();
-  }
+  /// The operation waiting for its second operand, e.g. `5 +`.
+  String get expression =>
+      _pending == null ? '' : '$_firstOperand ${_pending!.symbol}';
 
-  // --- Calculator Input Methods ---
+  BigInt get _value => BigInt.parse(_display);
 
-  void appendDigit(String digit) {
-    if (_shouldClearDisplay) {
-      _display = digit;
-      _shouldClearDisplay = false;
-    } else {
-      _display = _display == '0' ? digit : _display + digit;
-    }
-    _clearResults();
-    notifyListeners();
-  }
+  // --- Input ----------------------------------------------------------------
 
-  void appendDecimal() {
-    if (_shouldClearDisplay) {
-      _display = '0.';
-      _shouldClearDisplay = false;
-    } else if (!_display.contains('.')) {
-      _display += '.';
-    }
-    _clearResults();
-    notifyListeners();
-  }
+  void appendDigit(String digit) => _edit(() {
+    if (_startNew) _display = '0';
+    if (_display.length >= _maxDigits) return;
+    _display = _display == '0' ? digit : _display + digit;
+  });
 
-  void toggleSign() {
-    if (_display != '0') {
-      if (_display.startsWith('-')) {
-        _display = _display.substring(1);
-      } else {
-        _display = '-$_display';
-      }
-    }
-    _clearResults();
+  void toggleSign() => _edit(() {
+    if (_display == '0') return;
+    _display = _display.startsWith('-') ? _display.substring(1) : '-$_display';
+  });
+
+  void backspace() => _edit(() {
+    final rest = _display.substring(0, _display.length - 1);
+    _display = rest.isEmpty || rest == '-' ? '0' : rest;
+  });
+
+  void _edit(VoidCallback change) {
+    change();
+    _startNew = false;
+    _hasOperand = true;
+    _result = _error = null;
     notifyListeners();
   }
 
   void clear() {
     _display = '0';
-    _expression = '';
-    _firstOperand = null;
-    _pendingOperation = null;
-    _shouldClearDisplay = false;
-    _clearResults();
+    _firstOperand = _pending = null;
+    _startNew = _hasOperand = false;
+    _result = _error = null;
     notifyListeners();
   }
 
-  void backspace() {
-    if (_display.length > 1) {
-      _display = _display.substring(0, _display.length - 1);
-    } else {
-      _display = '0';
-    }
-    _clearResults();
-    notifyListeners();
-  }
-
-  void setModulus(int mod) {
-    if (mod > 0) {
-      _modulus = mod;
-      _logger.debug('Modulo calculator modulus updated to $_modulus');
-      _clearResults();
-      notifyListeners();
-    }
-  }
-
-  void setModulusFromInput(String input) {
-    _trySetModulusFromInput(input, strict: true);
-  }
-
+  /// Sets the modulus while it is typed; incomplete input is not an error yet.
   void updateModulusFromInput(String input) {
-    _trySetModulusFromInput(input, strict: false);
-  }
-
-  void _trySetModulusFromInput(String input, {required bool strict}) {
-    final parsed = int.tryParse(input.trim());
-    if (parsed == null || parsed == 0) {
-      if (strict) {
-        _error = 'Modulus must be a non-zero integer';
-        notifyListeners();
-      }
+    final value = BigInt.tryParse(input.trim());
+    if (value == null || value == BigInt.zero || value.abs() == _modulus) {
       return;
     }
-
-    _modulus = parsed.abs();
-    _clearResults();
+    _modulus = value.abs();
+    _result = _error = null;
     notifyListeners();
   }
 
-  // --- Operation Methods ---
-
-  void performOperation(ModuloOperation op) {
-    final currentValue = double.tryParse(_display);
-    if (currentValue == null) return;
-
-    if (_firstOperand == null) {
-      _firstOperand = currentValue;
-      _pendingOperation = op;
-      _expression = '$_display ${_getOperationSymbol(op)} ';
-      _shouldClearDisplay = true;
-    } else if (_pendingOperation != null) {
-      _executeOperation();
-      _firstOperand = double.tryParse(_display);
-      _pendingOperation = op;
-      _expression = '$_display ${_getOperationSymbol(op)} ';
-      _shouldClearDisplay = true;
-    }
-
-    _clearResults();
-    notifyListeners();
-  }
-
-  void equals() {
-    if (_firstOperand != null && _pendingOperation != null) {
-      _executeOperation();
-      _firstOperand = null;
-      _pendingOperation = null;
-      _shouldClearDisplay = true;
+  /// Sets the modulus once typing is finished.
+  void setModulusFromInput(String input) {
+    final value = BigInt.tryParse(input.trim());
+    if (value == null || value == BigInt.zero) {
+      setError('Modulus must be a non-zero integer');
     } else {
-      reduceModulo();
-      _shouldClearDisplay = true;
-    }
-    notifyListeners();
-  }
-
-  // --- Direct Operations (without calculator flow) ---
-
-  void calculateModularInverse() {
-    _clearResults();
-    final a = double.tryParse(_display)?.toInt();
-    if (a == null) {
-      _error = 'Invalid input';
-      notifyListeners();
-      return;
-    }
-
-    final expr = 'modinv($a, $_modulus)';
-    _evaluateExpression(expr, 'Modular Inverse of $a mod $_modulus');
-  }
-
-  void calculateModularInverseFor(int a) {
-    _clearResults();
-    final expr = 'modinv($a, $_modulus)';
-    _evaluateExpression(expr, 'Modular Inverse of $a mod $_modulus');
-    notifyListeners();
-  }
-
-  void calculateModPowerFor(int base, int exponent) {
-    _clearResults();
-    final expr = 'modpow($base, $exponent, $_modulus)';
-    _evaluateExpression(expr, '$base^$exponent mod $_modulus');
-    notifyListeners();
-  }
-
-  void calculateGCDFor(int a, int b) {
-    _clearResults();
-    final expr = 'gcd($a, $b)';
-    _evaluateExpression(expr, 'GCD($a, $b)');
-    notifyListeners();
-  }
-
-  void calculateLCMFor(int a, int b) {
-    _clearResults();
-    final expr = 'lcm($a, $b)';
-    _evaluateExpression(expr, 'LCM($a, $b)');
-    notifyListeners();
-  }
-
-  void calculateExtendedGCDFor(int a, int b) {
-    _clearResults();
-    final expr = 'extgcd($a, $b)';
-    _evaluateExpression(expr, 'Extended GCD($a, $b)');
-    notifyListeners();
-  }
-
-  void checkCongruenceFor(int a, int b) {
-    _clearResults();
-    final expr = '(($a - $b) % $_modulus) == 0';
-    _evaluateExpression(expr, '$a ≡ $b (mod $_modulus)');
-    notifyListeners();
-  }
-
-  void calculateEulerTotientFor(int n) {
-    _clearResults();
-    final expr = 'phi($n)';
-    _evaluateExpression(expr, 'Euler φ($n)');
-    notifyListeners();
-  }
-
-  void calculateMatrixInverseModulo(String matrixLiteral) {
-    _clearResults();
-    final expr = 'modmatinv($matrixLiteral, $_modulus)';
-    _evaluateExpression(expr, 'Matrix inverse mod $_modulus');
-    notifyListeners();
-  }
-
-  void calculateGCD() {
-    _clearResults();
-    if (_firstOperand == null) {
-      _error = 'Enter two numbers';
-      notifyListeners();
-      return;
-    }
-
-    final a = _firstOperand!.toInt();
-    final b = double.tryParse(_display)?.toInt();
-    if (b == null) {
-      _error = 'Invalid input';
-      notifyListeners();
-      return;
-    }
-
-    final expr = 'gcd($a, $b)';
-    _evaluateExpression(expr, 'GCD($a, $b)');
-    _firstOperand = null;
-  }
-
-  void calculateLCM() {
-    _clearResults();
-    if (_firstOperand == null) {
-      _error = 'Enter two numbers';
-      notifyListeners();
-      return;
-    }
-
-    final a = _firstOperand!.toInt();
-    final b = double.tryParse(_display)?.toInt();
-    if (b == null) {
-      _error = 'Invalid input';
-      notifyListeners();
-      return;
-    }
-
-    final expr = 'lcm($a, $b)';
-    _evaluateExpression(expr, 'LCM($a, $b)');
-    _firstOperand = null;
-  }
-
-  void calculateExtendedGCD() {
-    _clearResults();
-    if (_firstOperand == null) {
-      _error = 'Enter two numbers';
-      notifyListeners();
-      return;
-    }
-
-    final a = _firstOperand!.toInt();
-    final b = double.tryParse(_display)?.toInt();
-    if (b == null) {
-      _error = 'Invalid input';
-      notifyListeners();
-      return;
-    }
-
-    final expr = 'extgcd($a, $b)';
-    _evaluateExpression(expr, 'Extended GCD($a, $b)');
-    _firstOperand = null;
-  }
-
-  void reduceModulo() {
-    _clearResults();
-    final a = double.tryParse(_display)?.toInt();
-    if (a == null) {
-      _error = 'Invalid input';
-      notifyListeners();
-      return;
-    }
-
-    final expr = '$a % $_modulus';
-    final result = _engine.evaluate(expr, _context);
-
-    if (result is EngineSuccess) {
-      if (result.value is NumberValue) {
-        final value = (result.value as NumberValue).value;
-        _display = value.toInt().toString();
-        _result = '$a mod $_modulus = ${value.toInt()}';
-        _expression = '';
-      }
-    } else if (result is EngineError) {
-      _error = result.toString();
-    }
-
-    notifyListeners();
-  }
-
-  // --- Private Helper Methods ---
-
-  void _executeOperation() {
-    if (_firstOperand == null || _pendingOperation == null) return;
-
-    final a = _parseInteger(_firstOperand!.toString());
-    final b = _parseInteger(_display);
-    if (a == null || b == null) {
-      _error = 'Modulo operations require integer inputs';
-      notifyListeners();
-      return;
-    }
-
-    String expr;
-    String description;
-
-    switch (_pendingOperation!) {
-      case ModuloOperation.add:
-        expr = '($a + $b) % $_modulus';
-        description = '($a + $b) mod $_modulus';
-        break;
-      case ModuloOperation.subtract:
-        expr = '($a - $b) % $_modulus';
-        description = '($a - $b) mod $_modulus';
-        break;
-      case ModuloOperation.multiply:
-        expr = '($a * $b) % $_modulus';
-        description = '($a × $b) mod $_modulus';
-        break;
-      case ModuloOperation.divide:
-        expr = 'moddiv($a, $b, $_modulus)';
-        description = '($a ÷ $b) mod $_modulus';
-        break;
-      case ModuloOperation.power:
-        expr = 'modpow($a, $b, $_modulus)';
-        description = '$a^$b mod $_modulus';
-        break;
-      default:
-        return;
-    }
-
-    _evaluateExpression(expr, description);
-  }
-
-  void _evaluateExpression(String expr, String description) {
-    _logger.trace('Modulo eval: $expr');
-    final result = _engine.evaluate(expr, _context);
-
-    if (result is EngineSuccess) {
-      if (result.value is NumberValue) {
-        final value = (result.value as NumberValue).value;
-        final intValue = value.toInt();
-        _display = intValue.toString();
-        _result = '$description = $intValue';
-        _expression = '';
-      } else if (result.value is ListValue) {
-        // For extended GCD which returns [gcd, x, y]
-        final list = result.value as ListValue;
-        _message =
-            '$description\n${list.values.map((v) => v.toDisplayString()).join(', ')}';
-        _expression = '';
-      } else {
-        _display = result.value.toDisplayString();
-        _result = description;
-        _expression = '';
-      }
-    } else if (result is EngineError) {
-      _error = result.toString();
-      _expression = '';
-      _logger.warn('Modulo eval failed: ${result.toString()}');
+      updateModulusFromInput(input);
     }
   }
 
-  String _getOperationSymbol(ModuloOperation op) {
-    return switch (op) {
-      ModuloOperation.add => '+',
-      ModuloOperation.subtract => '−',
-      ModuloOperation.multiply => '×',
-      ModuloOperation.divide => '÷',
-      ModuloOperation.power => '^',
-      _ => '',
-    };
-  }
-
-  void _clearResults() {
+  void setError(String message) {
+    _error = message;
     _result = null;
-    _error = null;
-    _message = null;
+    notifyListeners();
   }
 
-  int? _parseInteger(String value) {
-    final number = double.tryParse(value);
-    if (number == null || !number.isFinite || number % 1 != 0) return null;
-    return number.toInt();
+  // --- Keypad operations ----------------------------------------------------
+
+  /// Chooses an operator. A complete pending operation is computed first.
+  void performOperation(ModuloOperation operation) {
+    if (_pending != null && _hasOperand && !_runPending()) return;
+    _firstOperand = _value;
+    _pending = operation;
+    _startNew = true;
+    _hasOperand = false;
+    _result = _error = null;
+    notifyListeners();
+  }
+
+  /// Computes the pending operation; without one, reduces the number.
+  void equals() {
+    if (_pending == null) {
+      final value = _value;
+      _finish('$value mod $_modulus', value % _modulus);
+    } else {
+      _runPending();
+    }
+  }
+
+  /// Returns false when the operation has no result. The operation is dropped
+  /// then, so nothing continues with a stale number.
+  bool _runPending() {
+    final a = _firstOperand!;
+    final b = _value;
+    final operation = _pending!;
+    _firstOperand = _pending = null;
+    final outcome = switch (operation) {
+      ModuloOperation.add => (a + b) % _modulus,
+      ModuloOperation.subtract => (a - b) % _modulus,
+      ModuloOperation.multiply => a * b % _modulus,
+      ModuloOperation.divide => _divide(a, b),
+      ModuloOperation.power => nt.modPow(a, b, _modulus),
+    };
+    if (outcome == null) {
+      final base = operation == ModuloOperation.power ? a : b;
+      _startNew = true;
+      setError(_noInverse(base));
+      return false;
+    }
+    _finish(
+      '(${_term(a)} ${operation.symbol} ${_term(b)}) mod $_modulus',
+      outcome,
+    );
+    return true;
+  }
+
+  BigInt? _divide(BigInt a, BigInt b) {
+    final inverse = nt.modInverse(b, _modulus);
+    return inverse == null ? null : a * inverse % _modulus;
+  }
+
+  static String _term(BigInt n) => n.isNegative ? '($n)' : '$n';
+
+  String _noInverse(BigInt a) =>
+      '$a has no inverse modulo $_modulus, because they share a factor';
+
+  /// Shows [value] as the result and as the start of the next calculation.
+  void _finish(String description, BigInt value) {
+    _display = '$value';
+    _startNew = true;
+    _hasOperand = false;
+    _show('$description = $value');
+  }
+
+  void _show(String text) {
+    _result = text;
+    _error = null;
+    notifyListeners();
+  }
+
+  // --- Direct operations ----------------------------------------------------
+
+  void calculateModularInverseFor(BigInt a) {
+    final inverse = nt.modInverse(a, _modulus);
+    inverse == null
+        ? setError(_noInverse(a))
+        : _finish('${_term(a)}⁻¹ mod $_modulus', inverse);
+  }
+
+  void calculateModPowerFor(BigInt base, BigInt exponent) {
+    final power = nt.modPow(base, exponent, _modulus);
+    power == null
+        ? setError(_noInverse(base))
+        : _finish('${_term(base)}^$exponent mod $_modulus', power);
+  }
+
+  void calculateGCDFor(BigInt a, BigInt b) => _finish('GCD($a, $b)', a.gcd(b));
+
+  void calculateLCMFor(BigInt a, BigInt b) {
+    final isZero = a == BigInt.zero || b == BigInt.zero;
+    _finish('LCM($a, $b)', isZero ? BigInt.zero : (a * b).abs() ~/ a.gcd(b));
+  }
+
+  void calculateExtendedGCDFor(BigInt a, BigInt b) {
+    if (!a.isValidInt || !b.isValidInt) {
+      return setError('These numbers are too large');
+    }
+    final (g, x, y) = nt.extendedGcd(a.toInt(), b.toInt());
+    _show('GCD($a, $b) = $g\n$g = ${_term(a)} × ($x) + ${_term(b)} × ($y)');
+  }
+
+  void checkCongruenceFor(BigInt a, BigInt b) {
+    final isCongruent = (a - b) % _modulus == BigInt.zero;
+    _show(
+      '$a ${isCongruent ? '≡' : '≢'} $b (mod $_modulus)\n'
+      '${isCongruent ? 'Congruent' : 'Not congruent'}',
+    );
+  }
+
+  void calculateEulerTotientFor(BigInt n) {
+    // Factoring by trial division would take too long beyond this.
+    final limit = BigInt.from(1000000000000000);
+    if (n <= BigInt.zero || n > limit) {
+      return setError('n must be between 1 and 10^15');
+    }
+    _finish('φ($n)', BigInt.from(nt.eulerTotient(n.toInt())));
+  }
+
+  /// Inverts a matrix written as `[[1, 2], [3, 5]]`.
+  void calculateMatrixInverseModulo(String matrix) {
+    final result = _engine.evaluate(
+      'modmatinv($matrix, $_modulus)',
+      const EvalContext(),
+      updateAns: false,
+    );
+    switch (result) {
+      case EngineSuccess(:final value):
+        _show('Inverse mod $_modulus:\n${value.toDisplayString()}');
+      case EngineError(:final message):
+        setError(message);
+    }
   }
 }

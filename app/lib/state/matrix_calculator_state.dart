@@ -1,142 +1,129 @@
-import 'package:app/services/logging_service.dart';
-import 'package:flutter/material.dart';
 import 'package:app/core/engine.dart';
 import 'package:app/core/engine_result.dart';
 import 'package:app/core/eval_context.dart';
 import 'package:app/core/eval_types.dart';
+import 'package:app/core/math/linear_algebra.dart' show Matrix;
+import 'package:flutter/foundation.dart';
 
 enum MatrixOperation {
-  add,
-  subtract,
-  multiply,
-  scalarMultiply,
-  determinant,
-  inverse,
-  transpose,
-  eigen,
-  rank,
-  trace,
+  add('A + B', 'A + B', usesB: true),
+  subtract('A - B', 'A - B', usesB: true),
+  multiply('A × B', 'A * B', usesB: true),
+  scalarMultiply('Scalar × A', 'k * A'),
+  determinant('det(A)', 'det(A)'),
+  inverse('A⁻¹', 'inv(A)'),
+  transpose('Aᵀ', 'transpose(A)'),
+  rank('rank(A)', 'rank(A)'),
+  trace('trace(A)', 'trace(A)'),
+  eigen('eigenvalues(A)', 'eigenvalues(A)');
+
+  final String label;
+
+  /// What the engine evaluates, with the inputs bound to A, B and k.
+  final String formula;
+  final bool usesB;
+
+  const MatrixOperation(this.label, this.formula, {this.usesB = false});
 }
 
+/// State of the matrix calculator: two matrices, a scalar and the outcome.
+///
+/// Entries that are not numbers are kept as NaN and reported on [calculate],
+/// rather than being silently read as 0.
 class MatrixCalculatorState extends ChangeNotifier {
+  static const maxSize = 10;
+
   final EvaluationEngine _engine;
-  final EvalContext _context = const EvalContext();
-  final LoggerService _logger = LoggerService();
 
-  // Input Data
-  int rowsA = 3, colsA = 3;
-  int rowsB = 3, colsB = 3;
-  List<List<double>> matrixA = [];
-  List<List<double>> matrixB = [];
-  double scalar = 1.0;
+  Matrix matrixA = _zeros(3, 3);
+  Matrix matrixB = _zeros(3, 3);
+  double scalar = 1;
 
-  // Results
-  List<List<double>>? matrixResult;
-  double? scalarResult;
-  String? message;
+  MatrixOperation? operation;
+
+  /// Outcome of [operation]; at most one of [result] and [error] is set.
+  Value? result;
   String? error;
 
-  MatrixCalculatorState(this._engine) {
-    _initMatrices();
-  }
+  MatrixCalculatorState(this._engine);
 
-  void _initMatrices() {
-    matrixA = List.generate(rowsA, (_) => List.filled(colsA, 0.0));
-    matrixB = List.generate(rowsB, (_) => List.filled(colsB, 0.0));
-  }
+  int get rowsA => matrixA.length;
+  int get colsA => matrixA.first.length;
+  int get rowsB => matrixB.length;
+  int get colsB => matrixB.first.length;
 
-  // --- UI Helpers for data entry ---
+  static Matrix _zeros(int rows, int columns) =>
+      List.generate(rows, (_) => List.filled(columns, 0.0));
 
-  void updateA(int i, int j, double v) => matrixA[i][j] = v;
-  void updateB(int i, int j, double v) => matrixB[i][j] = v;
-  void updateScalar(double v) {
-    scalar = v;
+  // --- Input ----------------------------------------------------------------
+
+  void updateA(int row, int column, double value) =>
+      _update(() => matrixA[row][column] = value);
+
+  void updateB(int row, int column, double value) =>
+      _update(() => matrixB[row][column] = value);
+
+  void updateScalar(double value) => _update(() => scalar = value);
+
+  void resizeMatrixA(int rows, int columns) =>
+      _update(() => matrixA = _resized(matrixA, rows, columns));
+
+  void resizeMatrixB(int rows, int columns) =>
+      _update(() => matrixB = _resized(matrixB, rows, columns));
+
+  /// An old result would no longer match the inputs, so it is removed.
+  void _update(VoidCallback change) {
+    change();
+    result = error = operation = null;
     notifyListeners();
   }
 
-  void clearResult() {
-    matrixResult = null;
-    scalarResult = null;
-    message = null;
-    error = null;
-    notifyListeners();
-  }
+  /// Keeps the entries that exist in both sizes.
+  static Matrix _resized(Matrix old, int rows, int columns) => [
+    for (var i = 0; i < rows; i++)
+      [
+        for (var j = 0; j < columns; j++)
+          i < old.length && j < old.first.length ? old[i][j] : 0.0,
+      ],
+  ];
 
-  // --- The New Engine-Powered Calculation Logic ---
+  // --- Calculation ----------------------------------------------------------
 
   void calculate(MatrixOperation op) {
-    _clearResult();
-
-    // 1. Convert our UI matrices into engine-compatible strings
-    final strA = _formatMatrixForEngine(matrixA);
-    final strB = _formatMatrixForEngine(matrixB);
-
-    // 2. Build the expression string based on the operation
-    final expression = switch (op) {
-      MatrixOperation.add => "$strA + $strB",
-      MatrixOperation.subtract => "$strA - $strB",
-      MatrixOperation.multiply => "$strA * $strB",
-      MatrixOperation.scalarMultiply => "$scalar * $strA",
-      MatrixOperation.inverse => "inv($strA)",
-      MatrixOperation.rank => "rank($strA)",
-      MatrixOperation.trace => "trace($strA)",
-      MatrixOperation.determinant => "det($strA)",
-      MatrixOperation.transpose => "transpose($strA)",
-      MatrixOperation.eigen => "eigenvalues($strA)",
-    };
-
-    _logger.trace(expression);
-
-    // 3. Evaluate using the engine
-    final result = _engine.evaluate(expression, _context);
-
-    // 4. Handle the resulting Value types
-    if (result is EngineSuccess) {
-      _processEngineValue(result.value);
-    } else if (result is EngineError) {
-      error = result.toString();
+    operation = op;
+    result = null;
+    error = _inputError(op);
+    if (error == null) {
+      final outcome = _engine.evaluate(
+        op.formula,
+        EvalContext(
+          variables: {
+            'A': MatrixValue(matrixA),
+            'B': MatrixValue(matrixB),
+            'k': NumberValue(scalar),
+          },
+        ),
+        updateAns: false,
+      );
+      switch (outcome) {
+        case EngineSuccess(:final value):
+          result = value;
+        case EngineError(:final message):
+          error = message;
+      }
     }
-
     notifyListeners();
   }
 
-  void _processEngineValue(Value val) {
-    if (val is MatrixValue) {
-      matrixResult = val.data;
-    } else if (val is NumberValue) {
-      scalarResult = val.value;
-    } else if (val is ListValue) {
-      // Used for eigenvalues which returns a list
-      message =
-          "Eigenvalues: ${val.values.map((e) => e.toDisplayString()).join(', ')}";
+  String? _inputError(MatrixOperation op) {
+    bool isInvalid(Matrix m) => m.any((row) => row.any((x) => x.isNaN));
+    if (isInvalid(matrixA)) return 'Matrix A has an entry that is not a number';
+    if (op.usesB && isInvalid(matrixB)) {
+      return 'Matrix B has an entry that is not a number';
     }
-  }
-
-  String _formatMatrixForEngine(List<List<double>> data) {
-    final rows = data.map((row) => "[${row.join(',')}]").join(',');
-    return "[$rows]";
-  }
-
-  void _clearResult() {
-    matrixResult = null;
-    scalarResult = null;
-    message = null;
-    error = null;
-  }
-
-  // ... (resizeMatrixA and resizeMatrixB remain same as your original)
-
-  void resizeMatrixA(int r, int c) {
-    rowsA = r;
-    colsA = c;
-    matrixA = List.generate(r, (_) => List.filled(c, 0.0));
-    notifyListeners();
-  }
-
-  void resizeMatrixB(int r, int c) {
-    rowsB = r;
-    colsB = c;
-    matrixB = List.generate(r, (_) => List.filled(c, 0.0));
-    notifyListeners();
+    if (op == MatrixOperation.scalarMultiply && scalar.isNaN) {
+      return 'The scalar is not a number';
+    }
+    return null;
   }
 }

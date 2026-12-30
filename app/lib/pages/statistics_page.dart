@@ -1,12 +1,12 @@
-import 'dart:math';
-import 'package:app/theme/theme_provider.dart';
+import 'package:app/core/number_format.dart';
+import 'package:app/core/math/statistics.dart';
+import 'package:app/services/app_settings_service.dart';
+import 'package:app/widgets/common.dart';
+import 'package:app/widgets/themed_card.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-enum StatMode { oneVar, twoVar }
-
-enum RegressionType { linear, quadratic, exponential, power, logarithmic }
-
+/// Statistics of one variable, or of two with regression.
 class StatisticsPage extends StatefulWidget {
   const StatisticsPage({super.key});
 
@@ -14,562 +14,248 @@ class StatisticsPage extends StatefulWidget {
   State<StatisticsPage> createState() => _StatisticsPageState();
 }
 
-class _StatisticsPageState extends State<StatisticsPage>
-    with SingleTickerProviderStateMixin {
-  late TabController _tabController;
+class _StatisticsPageState extends State<StatisticsPage> {
+  final _x = TextEditingController();
+  final _y = TextEditingController();
+  final _frequency = TextEditingController();
+  final _predictX = TextEditingController();
+  final _xFocus = FocusNode();
 
-  // Data storage
-  final List<double> _xData = [];
-  final List<double> _yData = [];
-  final List<int> _freq = [];
-
-  // Controllers
-  final TextEditingController _xController = TextEditingController();
-  final TextEditingController _yController = TextEditingController();
-  final TextEditingController _freqController = TextEditingController();
-
-  StatMode _mode = StatMode.oneVar;
-  RegressionType _regType = RegressionType.linear;
+  final List<Sample> _samples = [];
+  bool _isTwoVariable = false;
   bool _useFrequency = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _tabController = TabController(length: 2, vsync: this);
-    _tabController.addListener(() {
-      if (_tabController.indexIsChanging) {
-        _reset();
-      }
-    });
-  }
+  RegressionType _regression = RegressionType.linear;
+  String? _error;
 
   @override
   void dispose() {
-    _tabController.dispose();
-    _xController.dispose();
-    _yController.dispose();
-    _freqController.dispose();
+    _x.dispose();
+    _y.dispose();
+    _frequency.dispose();
+    _predictX.dispose();
+    _xFocus.dispose();
     super.dispose();
   }
 
-  void _addData() {
-    final x = double.tryParse(_xController.text);
-    if (x == null) return;
-
-    final y = _mode == StatMode.twoVar
-        ? double.tryParse(_yController.text)
-        : null;
-
-    final freq = _useFrequency ? int.tryParse(_freqController.text) ?? 1 : 1;
-
-    if (_mode == StatMode.twoVar && y == null) return;
-
+  void _add() {
+    final x = parseNumber(_x.text);
+    final y = _isTwoVariable ? parseNumber(_y.text) : 0.0;
+    final frequency = _useFrequency && _frequency.text.trim().isNotEmpty
+        ? int.tryParse(_frequency.text.trim())
+        : 1;
     setState(() {
-      _xData.add(x);
-      if (_mode == StatMode.twoVar) _yData.add(y!);
-      _freq.add(freq);
+      _error = switch (null) {
+        _ when x == null => 'Enter a number for x',
+        _ when y == null => 'Enter a number for y',
+        _ when frequency == null || frequency < 1 || frequency > 1000000000 =>
+          'Frequency must be a whole number above 0',
+        _ => null,
+      };
+      if (_error != null) return;
+      _samples.add(Sample(x!, y: y!, frequency: frequency!));
+      _x.clear();
+      _y.clear();
+      _frequency.clear();
     });
-
-    _xController.clear();
-    _yController.clear();
-    _freqController.clear();
+    _xFocus.requestFocus();
   }
 
-  void _clearData() {
-    setState(() {
-      _xData.clear();
-      _yData.clear();
-      _freq.clear();
-    });
-  }
-
-  void _removeAt(int index) {
-    setState(() {
-      _xData.removeAt(index);
-      if (_mode == StatMode.twoVar) _yData.removeAt(index);
-      _freq.removeAt(index);
-    });
-  }
-
-  Map<String, double> _calculate1Var() {
-    if (_xData.isEmpty) return {};
-
-    double n = _useFrequency
-        ? _freq.reduce((a, b) => a + b).toDouble()
-        : _xData.length.toDouble();
-
-    double sumX = 0, sumX2 = 0;
-    for (int i = 0; i < _xData.length; i++) {
-      final f = _useFrequency ? _freq[i] : 1;
-      sumX += _xData[i] * f;
-      sumX2 += _xData[i] * _xData[i] * f;
-    }
-
-    double mean = sumX / n;
-    double variance = (sumX2 / n) - (mean * mean);
-    double sampleVar = n > 1 ? (sumX2 - (sumX * sumX) / n) / (n - 1) : 0;
-
-    final expandedData = <double>[];
-    for (int i = 0; i < _xData.length; i++) {
-      final f = _useFrequency ? _freq[i] : 1;
-      for (int j = 0; j < f; j++) {
-        expandedData.add(_xData[i]);
-      }
-    }
-    expandedData.sort();
-
-    double median;
-    final len = expandedData.length;
-    if (len % 2 == 0) {
-      median = (expandedData[len ~/ 2 - 1] + expandedData[len ~/ 2]) / 2;
-    } else {
-      median = expandedData[len ~/ 2];
-    }
-
-    return {
-      'n': n,
-      'Σx': sumX,
-      'Σx²': sumX2,
-      'x̄': mean,
-      'σx': sqrt(variance),
-      'sx': sqrt(sampleVar),
-      'Med': median,
-      'minX': _xData.reduce(min),
-      'maxX': _xData.reduce(max),
-    };
-  }
-
-  Map<String, double> _calculate2Var() {
-    if (_xData.isEmpty || _yData.isEmpty) return {};
-
-    double n = _useFrequency
-        ? _freq.reduce((a, b) => a + b).toDouble()
-        : _xData.length.toDouble();
-
-    double sumX = 0, sumY = 0, sumX2 = 0, sumY2 = 0, sumXY = 0;
-
-    for (int i = 0; i < _xData.length; i++) {
-      final f = _useFrequency ? _freq[i] : 1;
-      sumX += _xData[i] * f;
-      sumY += _yData[i] * f;
-      sumX2 += _xData[i] * _xData[i] * f;
-      sumY2 += _yData[i] * _yData[i] * f;
-      sumXY += _xData[i] * _yData[i] * f;
-    }
-
-    double meanX = sumX / n;
-    double meanY = sumY / n;
-
-    // Regression coefficients (linear: y = a + bx)
-    double b = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
-    double a = meanY - b * meanX;
-
-    // Correlation coefficient
-    double r =
-        (n * sumXY - sumX * sumY) /
-        sqrt((n * sumX2 - sumX * sumX) * (n * sumY2 - sumY * sumY));
-
-    return {
-      'n': n,
-      'Σx': sumX,
-      'Σy': sumY,
-      'Σx²': sumX2,
-      'Σy²': sumY2,
-      'Σxy': sumXY,
-      'x̄': meanX,
-      'ȳ': meanY,
-      'σx': sqrt((sumX2 / n) - (meanX * meanX)),
-      'σy': sqrt((sumY2 / n) - (meanY * meanY)),
-      'a': a,
-      'b': b,
-      'r': r,
-      'r²': r * r,
-    };
-  }
+  String _format(double? value) => value == null
+      ? 'undefined'
+      : formatNumber(
+          value,
+          context.read<AppSettingsService>().settings.numberFormat,
+        );
 
   @override
-  Widget build(BuildContext context) {
-    final theme = context.watch<ThemeProvider>().currentTheme;
+  Widget build(BuildContext context) => ModePage(
+    title: 'Statistics',
+    actions: [
+      if (_samples.isNotEmpty)
+        IconButton(
+          icon: const Icon(Icons.delete_sweep),
+          tooltip: 'Clear data',
+          onPressed: () => setState(_samples.clear),
+        ),
+    ],
+    child: TwoPane(first: _inputs(), second: _results()),
+  );
 
-    return Scaffold(
-      backgroundColor: theme.background,
-      appBar: AppBar(
-        title: const Text('Statistics'),
-        backgroundColor: theme.surface,
-        foregroundColor: theme.foreground,
-        elevation: 0,
-        bottom: TabBar(
-          controller: _tabController,
-          indicatorColor: theme.primary,
-          labelColor: theme.primary,
-          unselectedLabelColor: theme.muted,
-          tabs: const [
-            Tab(text: 'Data Entry'),
-            Tab(text: 'Results'),
+  List<Widget> _inputs() => [
+    ThemedCard(
+      child: Gaps([
+        SegmentedButton<bool>(
+          segments: const [
+            ButtonSegment(value: false, label: Text('1-VAR')),
+            ButtonSegment(value: true, label: Text('2-VAR')),
+          ],
+          selected: {_isTwoVariable},
+          onSelectionChanged: (s) => setState(() {
+            _isTwoVariable = s.first;
+            _samples.clear(); // Points without a y would be meaningless.
+            _error = null;
+          }),
+        ),
+        SwitchListTile(
+          title: const Text('Frequency'),
+          contentPadding: EdgeInsets.zero,
+          value: _useFrequency,
+          onChanged: (on) => setState(() => _useFrequency = on),
+        ),
+        TextField(
+          controller: _x,
+          focusNode: _xFocus,
+          keyboardType: const TextInputType.numberWithOptions(
+            decimal: true,
+            signed: true,
+          ),
+          decoration: const InputDecoration(labelText: 'x'),
+          onSubmitted: (_) => _add(),
+        ),
+        if (_isTwoVariable)
+          NumberField(controller: _y, label: 'y', onSubmitted: _add),
+        if (_useFrequency)
+          NumberField(
+            controller: _frequency,
+            label: 'Frequency of this value',
+            hint: '1',
+            onSubmitted: _add,
+          ),
+        FilledButton.icon(
+          onPressed: _add,
+          icon: const Icon(Icons.add),
+          label: const Text('Add data'),
+        ),
+      ]),
+    ),
+    if (_error != null) ResultCard.error(_error!),
+    if (_samples.isNotEmpty)
+      SectionCard(
+        title: 'Data (${_samples.length})',
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (i, s) in _samples.indexed)
+              InputChip(
+                label: Text(
+                  [
+                    if (_isTwoVariable)
+                      '(${_format(s.x)}, ${_format(s.y)})'
+                    else
+                      _format(s.x),
+                    if (s.frequency > 1) '× ${s.frequency}',
+                  ].join(' '),
+                ),
+                onDeleted: () => setState(() => _samples.removeAt(i)),
+              ),
           ],
         ),
-        actions: [
-          PopupMenuButton(
-            icon: Icon(Icons.settings, color: theme.muted),
-            color: theme.surface,
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                child: StatefulBuilder(
-                  builder: (context, setState) => SwitchListTile(
-                    title: Text(
-                      'Frequency',
-                      style: TextStyle(color: theme.foreground),
-                    ),
-                    value: _useFrequency,
-                    activeThumbColor: theme.primary,
-                    onChanged: (val) {
-                      setState(() => _useFrequency = val);
-                      this.setState(() => _useFrequency = val);
-                    },
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (_xData.isNotEmpty)
-            IconButton(
-              icon: Icon(Icons.delete_sweep, color: theme.error),
-              onPressed: _clearData,
-            ),
-        ],
       ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [_buildDataEntry(theme), _buildResults(theme)],
-      ),
-    );
-  }
+  ];
 
-  Widget _buildDataEntry(dynamic theme) {
-    return Column(
-      children: [
-        // Mode selector
-        Container(
-          padding: const EdgeInsets.all(16),
-          color: theme.surface,
-          child: Row(
-            children: [
-              Text(
-                'Mode:',
-                style: TextStyle(
-                  color: theme.foreground,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: SegmentedButton<StatMode>(
-                  segments: const [
-                    ButtonSegment(value: StatMode.oneVar, label: Text('1-VAR')),
-                    ButtonSegment(value: StatMode.twoVar, label: Text('2-VAR')),
-                  ],
-                  selected: {_mode},
-                  onSelectionChanged: (Set<StatMode> sel) {
-                    setState(() {
-                      _mode = sel.first;
-                      _clearData();
-                    });
-                  },
-                  style: SegmentedButton.styleFrom(
-                    selectedBackgroundColor: theme.primary,
-                    selectedForegroundColor: theme.background,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        // Input fields
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: theme.surface,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.05),
-                blurRadius: 4,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _xController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                        signed: true,
-                      ),
-                      style: TextStyle(color: theme.foreground),
-                      decoration: InputDecoration(
-                        labelText: _mode == StatMode.oneVar ? 'Value (x)' : 'X',
-                        labelStyle: TextStyle(color: theme.primary),
-                        filled: true,
-                        fillColor: theme.background,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                      onSubmitted: (_) => _addData(),
-                    ),
-                  ),
-                  if (_mode == StatMode.twoVar) ...[
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: TextField(
-                        controller: _yController,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                          signed: true,
-                        ),
-                        style: TextStyle(color: theme.foreground),
-                        decoration: InputDecoration(
-                          labelText: 'Y',
-                          labelStyle: TextStyle(color: theme.primary),
-                          filled: true,
-                          fillColor: theme.background,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                        onSubmitted: (_) => _addData(),
-                      ),
-                    ),
-                  ],
-                  if (_useFrequency) ...[
-                    const SizedBox(width: 12),
-                    SizedBox(
-                      width: 80,
-                      child: TextField(
-                        controller: _freqController,
-                        keyboardType: TextInputType.number,
-                        style: TextStyle(color: theme.foreground),
-                        decoration: InputDecoration(
-                          labelText: 'FREQ',
-                          labelStyle: TextStyle(color: theme.primary),
-                          filled: true,
-                          fillColor: theme.background,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                        onSubmitted: (_) => _addData(),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(width: 12),
-                  ElevatedButton(
-                    onPressed: _addData,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: theme.primary,
-                      padding: const EdgeInsets.all(16),
-                    ),
-                    child: const Icon(Icons.add),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-
-        // Data table
-        Expanded(
-          child: _xData.isEmpty
-              ? Center(
-                  child: Text(
-                    'No data entered',
-                    style: TextStyle(color: theme.muted, fontSize: 16),
-                  ),
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.all(8),
-                  itemCount: _xData.length,
-                  itemBuilder: (context, i) {
-                    return Card(
-                      color: theme.surface,
-                      margin: const EdgeInsets.only(bottom: 8),
-                      child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: theme.primary.withOpacity(0.2),
-                          child: Text(
-                            '${i + 1}',
-                            style: TextStyle(color: theme.primary),
-                          ),
-                        ),
-                        title: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'X: ${_xData[i]}',
-                                style: TextStyle(
-                                  color: theme.foreground,
-                                  fontFamily: 'monospace',
-                                ),
-                              ),
-                            ),
-                            if (_mode == StatMode.twoVar)
-                              Expanded(
-                                child: Text(
-                                  'Y: ${_yData[i]}',
-                                  style: TextStyle(
-                                    color: theme.foreground,
-                                    fontFamily: 'monospace',
-                                  ),
-                                ),
-                              ),
-                            if (_useFrequency)
-                              Text(
-                                'F: ${_freq[i]}',
-                                style: TextStyle(
-                                  color: theme.muted,
-                                  fontSize: 12,
-                                ),
-                              ),
-                          ],
-                        ),
-                        trailing: IconButton(
-                          icon: Icon(Icons.close, color: theme.error),
-                          onPressed: () => _removeAt(i),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildResults(dynamic theme) {
-    final stats = _mode == StatMode.oneVar
-        ? _calculate1Var()
-        : _calculate2Var();
-
-    if (stats.isEmpty) {
-      return Center(
-        child: Text(
-          'Enter data to see results',
-          style: TextStyle(color: theme.muted),
-        ),
-      );
+  List<Widget> _results() {
+    if (_samples.isEmpty) {
+      return const [
+        ThemedCard(child: Center(child: Text('Enter data to see results'))),
+      ];
     }
+    final x = Summary.of(_samples.map((s) => (s.x, s.frequency)))!;
+    if (!_isTwoVariable) return [_summary('1-Variable Statistics', 'x', x)];
+    final y = Summary.of(_samples.map((s) => (s.y, s.frequency)))!;
+    final sumXY = _samples.fold(0.0, (t, s) => t + s.x * s.y * s.frequency);
+    return [
+      _regressionCard(sumXY),
+      _summary('x Statistics', 'x', x),
+      _summary('y Statistics', 'y', y),
+    ];
+  }
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        if (_mode == StatMode.twoVar) ...[
-          _buildSection(theme, 'Regression Type', [
-            SegmentedButton<RegressionType>(
-              segments: const [
-                ButtonSegment(
-                  value: RegressionType.linear,
-                  label: Text('y=a+bx'),
-                ),
-                ButtonSegment(
-                  value: RegressionType.quadratic,
-                  label: Text('y=a+bx+cx²'),
-                ),
-              ],
-              selected: {_regType},
-              onSelectionChanged: (sel) => setState(() => _regType = sel.first),
-              style: SegmentedButton.styleFrom(
-                selectedBackgroundColor: theme.primary,
-                selectedForegroundColor: theme.background,
+  Widget _summary(String title, String v, Summary s) => SectionCard(
+    title: title,
+    child: _rows({
+      'n': _format(s.count.toDouble()),
+      'Σ$v': _format(s.sum),
+      'Σ$v²': _format(s.sumOfSquares),
+      'Mean ($v̄)': _format(s.mean),
+      'Population SD (σ$v)': _format(s.populationDeviation),
+      'Sample SD (s$v)': _format(s.sampleDeviation),
+      'Minimum': _format(s.minimum),
+      'Q₁': _format(s.firstQuartile),
+      'Median': _format(s.median),
+      'Q₃': _format(s.thirdQuartile),
+      'Maximum': _format(s.maximum),
+    }),
+  );
+
+  Widget _regressionCard(double sumXY) {
+    Regression? fit;
+    String? problem;
+    try {
+      fit = Regression.fit(_regression, _samples);
+    } on ArgumentError catch (e) {
+      problem = '${e.message}';
+    }
+    final x = parseNumber(_predictX.text);
+    return SectionCard(
+      title: 'Regression',
+      child: Gaps([
+        DropdownButtonFormField<RegressionType>(
+          initialValue: _regression,
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: 'Type'),
+          items: [
+            for (final type in RegressionType.values)
+              DropdownMenuItem(
+                value: type,
+                child: Text('${type.label}: ${type.formula}'),
+              ),
+          ],
+          onChanged: (type) => setState(() => _regression = type!),
+        ),
+        if (problem != null) Text(problem),
+        if (fit != null) ...[
+          _rows({
+            for (final (i, c) in fit.coefficients.indexed) 'abc'[i]: _format(c),
+            if (_regression != RegressionType.quadratic) 'r': _format(fit.r),
+            'r²': _format(fit.rSquared),
+            'Σxy': _format(sumXY),
+          }),
+          NumberField(
+            controller: _predictX,
+            label: 'Predict y at x =',
+            onChanged: (_) => setState(() {}),
+          ),
+          if (x != null)
+            Text(
+              'y = ${switch (fit.predict(x)) {
+                final y when y.isFinite => _format(y),
+                _ => 'undefined',
+              }}',
+              style: const TextStyle(fontSize: 18),
+            ),
+        ],
+      ]),
+    );
+  }
+
+  Widget _rows(Map<String, String> rows) => Column(
+    spacing: 8,
+    children: [
+      for (final MapEntry(:key, :value) in rows.entries)
+        Row(
+          spacing: 12,
+          children: [
+            Text(key),
+            Expanded(
+              child: SelectableText(
+                value,
+                textAlign: TextAlign.right,
+                style: const TextStyle(fontFamily: 'monospace'),
               ),
             ),
-          ]),
-          const SizedBox(height: 16),
-        ],
-
-        _buildSection(
-          theme,
-          _mode == StatMode.oneVar ? '1-Variable Stats' : 'X Statistics',
-          stats.entries
-              .map((e) => _buildStatRow(theme, e.key, e.value))
-              .toList(),
+          ],
         ),
-      ],
-    );
-  }
-
-  Widget _buildSection(dynamic theme, String title, List<Widget> children) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: theme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: theme.subtle),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: theme.primary,
-            ),
-          ),
-          const SizedBox(height: 12),
-          ...children,
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStatRow(dynamic theme, String label, double value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              color: theme.foreground,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          Text(
-            _formatValue(value),
-            style: TextStyle(
-              color: theme.primary,
-              fontFamily: 'monospace',
-              fontSize: 16,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  String _formatValue(double val) {
-    if (val.abs() >= 1e6 || (val.abs() < 1e-4 && val != 0)) {
-      return val.toStringAsExponential(6);
-    }
-    return val.toStringAsFixed(8).replaceFirst(RegExp(r'\.?0+$'), '');
-  }
-
-  void _reset() {
-    _unfocusInputs();
-    _xController.clear();
-    _yController.clear();
-    _freqController.clear();
-    _useFrequency = false;
-  }
-
-  void _unfocusInputs() {
-    FocusScope.of(context).unfocus();
-  }
+    ],
+  );
 }

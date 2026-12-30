@@ -1,7 +1,7 @@
-import 'package:app/core/engine.dart';
 import 'package:app/core/engine_result.dart';
-import 'package:app/core/eval_context.dart';
 import 'package:app/core/eval_types.dart';
+import 'package:app/services/app_settings_service.dart';
+import 'package:app/widgets/common.dart';
 import 'package:app/widgets/themed_card.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -10,6 +10,7 @@ import '../services/function_service.dart';
 import '../widgets/app_page.dart';
 import '../theme/theme_provider.dart';
 
+/// Creates, edits, tests and deletes the user's own functions.
 class CustomFunctionsPage extends StatefulWidget {
   const CustomFunctionsPage({super.key});
 
@@ -26,19 +27,10 @@ class _CustomFunctionsPageState extends State<CustomFunctionsPage> {
   void _addParameter() {
     final param = _paramController.text.trim();
     if (param.isEmpty) return;
-
-    // Validate parameter name (alphanumeric + underscore)
-    if (!RegExp(r'^[a-zA-Z_][a-zA-Z0-9_]*$').hasMatch(param)) {
-      _showError(
-        'Invalid parameter name. Use letters, numbers, and underscores.',
-      );
-      return;
-    }
-
-    if (_parameters.contains(param)) {
-      _showError('Parameter "$param" already added');
-      return;
-    }
+    final problem = _parameters.contains(param)
+        ? 'Parameter "$param" already added'
+        : context.read<FunctionService>().nameError(param);
+    if (problem != null) return _showError(problem);
 
     setState(() {
       _parameters.add(param);
@@ -57,41 +49,18 @@ class _CustomFunctionsPageState extends State<CustomFunctionsPage> {
     final name = _nameController.text.trim();
     final formula = _formulaController.text.trim();
 
-    // Validation
-    if (name.isEmpty) {
-      _showError('Please enter a function name');
-      return;
-    }
-
-    if (!RegExp(r'^[a-zA-Z_][a-zA-Z0-9_]*$').hasMatch(name)) {
-      _showError(
-        'Invalid function name. Use letters, numbers, and underscores.',
-      );
-      return;
-    }
-
-    if (formula.isEmpty) {
-      _showError('Please enter a formula');
-      return;
-    }
-
-    if (_parameters.isEmpty) {
-      _showError('Please add at least one parameter');
-      return;
-    }
-
     final functionService = context.read<FunctionService>();
-
-    // Check if function name already exists
-    if (functionService.isDefined(name)) {
-      _showError('Function "$name" already exists');
-      return;
+    if (name.isEmpty) return _showError('Please enter a function name');
+    final problem = functionService.isDefined(name)
+        ? 'Function "$name" already exists'
+        : functionService.nameError(name);
+    if (problem != null) return _showError(problem);
+    if (formula.isEmpty) return _showError('Please enter a formula');
+    if (_parameters.isEmpty) {
+      return _showError('Please add at least one parameter');
     }
-
-    // Validate formula by testing with dummy values
-    if (!_validateFormula(formula)) {
-      return; // Error already shown in _validateFormula
-    }
+    final invalid = functionService.getValidationError(formula, _parameters);
+    if (invalid != null) return _showError('Invalid formula: $invalid');
 
     final newFunc = CustomFunction(
       name: name,
@@ -116,26 +85,6 @@ class _CustomFunctionsPageState extends State<CustomFunctionsPage> {
         behavior: SnackBarBehavior.floating,
       ),
     );
-  }
-
-  bool _validateFormula(String formula) {
-    final engine = context.read<EvaluationEngine>();
-
-    // Create test context with dummy parameter values
-    final testVars = <String, Value>{};
-    for (var param in _parameters) {
-      testVars[param] = const NumberValue(1.0);
-    }
-
-    final testContext = EvalContext(variables: testVars);
-    final result = engine.evaluate(formula, testContext);
-
-    if (result is EngineError) {
-      _showError('Invalid formula: ${result.message}');
-      return false;
-    }
-
-    return true;
   }
 
   void _deleteFunction(int index) {
@@ -167,7 +116,6 @@ class _CustomFunctionsPageState extends State<CustomFunctionsPage> {
           TextButton(
             onPressed: () {
               functionService.deleteFunction(index);
-              setState(() {});
               Navigator.pop(ctx);
 
               ScaffoldMessenger.of(context).showSnackBar(
@@ -212,9 +160,8 @@ class _CustomFunctionsPageState extends State<CustomFunctionsPage> {
 
     return AppPage(
       title: 'Custom Functions',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+      child: TwoPane(
+        first: [
           // Create Function Section
           ThemedCard(
             child: Column(
@@ -224,12 +171,14 @@ class _CustomFunctionsPageState extends State<CustomFunctionsPage> {
                   children: [
                     Icon(Icons.add_circle, color: theme.primary),
                     const SizedBox(width: 8),
-                    Text(
-                      'Create New Function',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: theme.primary,
+                    Expanded(
+                      child: Text(
+                        'Create New Function',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: theme.primary,
+                        ),
                       ),
                     ),
                   ],
@@ -337,12 +286,14 @@ class _CustomFunctionsPageState extends State<CustomFunctionsPage> {
                       children: [
                         Icon(Icons.save, color: theme.background),
                         const SizedBox(width: 8),
-                        Text(
-                          'Save Function',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: theme.background,
+                        Flexible(
+                          child: Text(
+                            'Save Function',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: theme.background,
+                            ),
                           ),
                         ),
                       ],
@@ -352,9 +303,8 @@ class _CustomFunctionsPageState extends State<CustomFunctionsPage> {
               ],
             ),
           ),
-
-          const SizedBox(height: 24),
-
+        ],
+        second: [
           // Saved Functions Section
           Text(
             'Saved Functions (${functions.length})',
@@ -364,9 +314,6 @@ class _CustomFunctionsPageState extends State<CustomFunctionsPage> {
               color: theme.foreground,
             ),
           ),
-
-          const SizedBox(height: 12),
-
           if (functions.isEmpty)
             ThemedCard(
               child: Column(
@@ -391,7 +338,7 @@ class _CustomFunctionsPageState extends State<CustomFunctionsPage> {
               final f = entry.value;
 
               return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
+                padding: EdgeInsets.zero,
                 child: ThemedCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -541,7 +488,7 @@ class _FunctionTestDialogState extends State<_FunctionTestDialog> {
         return;
       }
 
-      final num = double.tryParse(text);
+      final num = parseNumber(text);
       if (num == null) {
         setState(() => _error = 'Invalid number: $text');
         return;
@@ -550,22 +497,20 @@ class _FunctionTestDialogState extends State<_FunctionTestDialog> {
       values.add(NumberValue(num));
     }
 
-    // Evaluate function
-    final functionService = context.read<FunctionService>();
-    try {
-      final result = functionService.evaluateFunction(
-        widget.function.name,
-        values,
-      );
-
-      if (result != null) {
-        setState(() => _result = result.toDisplayString());
-      } else {
-        setState(() => _error = 'Evaluation failed');
+    final settings = context.read<AppSettingsService>().settings;
+    final result = context.read<FunctionService>().evaluateFunction(
+      widget.function.name,
+      values,
+      angleMode: settings.calculator.defaultAngleMode,
+    );
+    setState(() {
+      switch (result) {
+        case EngineSuccess(:final value):
+          _result = value.toDisplayString(settings.numberFormat);
+        case EngineError(:final message):
+          _error = message;
       }
-    } catch (e) {
-      setState(() => _error = e.toString());
-    }
+    });
   }
 
   @override
@@ -578,6 +523,7 @@ class _FunctionTestDialogState extends State<_FunctionTestDialog> {
         'Test ${widget.function.name}',
         style: TextStyle(color: theme.foreground),
       ),
+      scrollable: true,
       content: SizedBox(
         width: 300,
         child: Column(
@@ -650,11 +596,13 @@ class _FunctionTestDialogState extends State<_FunctionTestDialog> {
                           size: 16,
                         ),
                         const SizedBox(width: 6),
-                        Text(
-                          'Result:',
-                          style: TextStyle(
-                            color: theme.success,
-                            fontWeight: FontWeight.bold,
+                        Expanded(
+                          child: Text(
+                            'Result:',
+                            style: TextStyle(
+                              color: theme.success,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                       ],

@@ -1,4 +1,6 @@
 import 'package:app/core/unit_data.dart';
+import 'package:app/theme/theme_data.dart';
+import 'package:app/widgets/common.dart';
 import 'package:app/models/unit_models.dart';
 import 'package:app/services/conversion_service.dart';
 import 'package:app/widgets/themed_card.dart';
@@ -7,14 +9,10 @@ import 'package:provider/provider.dart';
 import '../widgets/app_page.dart';
 import '../theme/theme_provider.dart';
 
-class ConversionPage extends StatefulWidget {
+/// Converts between units, in any category of [UnitData].
+class ConversionPage extends StatelessWidget {
   const ConversionPage({super.key});
 
-  @override
-  State<ConversionPage> createState() => _ConversionPageState();
-}
-
-class _ConversionPageState extends State<ConversionPage> {
   @override
   Widget build(BuildContext context) {
     final service = context.watch<ConversionService>();
@@ -22,54 +20,39 @@ class _ConversionPageState extends State<ConversionPage> {
 
     return AppPage(
       title: 'Precision Converter',
-      child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _buildGroupedDropdown(service, theme),
-            const SizedBox(height: 24),
-
-            ThemedCard(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                children: [
-                  _buildInputRow(service, theme, isSource: true),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    child: GestureDetector(
-                      onTap: service.swap,
-                      child: TweenAnimationBuilder<double>(
-                        tween: Tween(begin: 0, end: 1),
-                        duration: const Duration(milliseconds: 300),
-                        builder: (_, v, child) {
-                          return Transform.rotate(
-                            angle: v * 3.1416,
-                            child: child,
-                          );
-                        },
-                        child: Icon(
-                          Icons.swap_vert_circle,
-                          color: theme.primary,
-                          size: 32,
-                        ),
-                      ),
-                    ),
-                  ),
-                  _buildInputRow(service, theme, isSource: false),
-                ],
+      child: Gaps([
+        _buildCategoryButton(context, service, theme),
+        ThemedCard(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            spacing: 12,
+            children: [
+              _buildInputRow(service, theme, isSource: true),
+              IconButton(
+                icon: const Icon(Icons.swap_vert_circle),
+                iconSize: 36,
+                color: theme.primary,
+                tooltip: 'Swap units',
+                onPressed: service.swap,
               ),
-            ),
-          ],
+              _buildInputRow(service, theme, isSource: false),
+            ],
+          ),
         ),
-      ),
+      ]),
     );
   }
 
-  Widget _buildGroupedDropdown(ConversionService service, dynamic theme) {
-    // Logic to group UnitData.categories by domain for the UI
-    return GestureDetector(
+  Widget _buildCategoryButton(
+    BuildContext context,
+    ConversionService service,
+    AppThemeData theme,
+  ) {
+    return InkWell(
+      key: const ValueKey('category'),
       onTap: () => _openCategoryPicker(context, service, theme),
-      child: Container(
+      borderRadius: BorderRadius.circular(12),
+      child: Ink(
         decoration: BoxDecoration(
           color: theme.panel,
           borderRadius: BorderRadius.circular(12),
@@ -96,7 +79,7 @@ class _ConversionPageState extends State<ConversionPage> {
   void _openCategoryPicker(
     BuildContext context,
     ConversionService service,
-    dynamic theme,
+    AppThemeData theme,
   ) {
     showModalBottomSheet(
       context: context,
@@ -110,7 +93,7 @@ class _ConversionPageState extends State<ConversionPage> {
 
         return StatefulBuilder(
           builder: (context, setState) {
-            final filtered = UnitData.categories.where((c) {
+            final filtered = service.categories.where((c) {
               return c.name.toLowerCase().contains(query.toLowerCase()) ||
                   c.domain.toLowerCase().contains(query.toLowerCase());
             }).toList();
@@ -137,9 +120,12 @@ class _ConversionPageState extends State<ConversionPage> {
                   const SizedBox(height: 12),
 
                   // List
-                  SizedBox(
-                    height: 400,
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: MediaQuery.sizeOf(context).height * 0.5,
+                    ),
                     child: ListView.builder(
+                      shrinkWrap: true,
                       itemCount: filtered.length,
                       itemBuilder: (_, i) {
                         final cat = filtered[i];
@@ -172,7 +158,7 @@ class _ConversionPageState extends State<ConversionPage> {
 
   Widget _buildInputRow(
     ConversionService service,
-    dynamic theme, {
+    AppThemeData theme, {
     required bool isSource,
   }) {
     final currentUnit = isSource ? service.fromUnit : service.toUnit;
@@ -198,13 +184,11 @@ class _ConversionPageState extends State<ConversionPage> {
               const SizedBox(height: 4),
               isSource
                   ? TextField(
-                      controller: service.inputController
-                        ..selection = TextSelection.collapsed(
-                          offset: service.input.length,
-                        ),
+                      controller: service.inputController,
                       onChanged: service.convert,
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
+                        signed: true,
                       ),
                       style: TextStyle(
                         fontSize: 28,
@@ -223,9 +207,9 @@ class _ConversionPageState extends State<ConversionPage> {
                       duration: const Duration(milliseconds: 250),
                       transitionBuilder: (child, anim) =>
                           FadeTransition(opacity: anim, child: child),
-                      child: Text(
+                      child: SelectableText(
                         service.output.isEmpty ? "0.00" : service.output,
-                        key: ValueKey(service.output),
+                        key: const ValueKey('converted'),
                         style: TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.bold,
@@ -247,7 +231,7 @@ class _ConversionPageState extends State<ConversionPage> {
           decoration: BoxDecoration(
             color: theme.panel,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: theme.subtle.withOpacity(0.5)),
+            border: Border.all(color: theme.subtle),
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<UnitDefinition>(

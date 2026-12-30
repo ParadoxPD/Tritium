@@ -1,7 +1,9 @@
+import 'package:app/theme/theme_provider.dart';
+import 'package:app/widgets/common.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../theme/theme_provider.dart';
 
+/// Frame of a main page: a title bar above scrolling, width-limited content.
 class AppPage extends StatelessWidget {
   final String title;
   final Widget child;
@@ -18,36 +20,38 @@ class AppPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>().currentTheme;
 
-    return Container(
+    return Material(
       color: theme.background,
       child: Column(
         children: [
           Container(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
             decoration: BoxDecoration(
               color: theme.surface,
               border: Border(bottom: BorderSide(color: theme.subtle, width: 2)),
             ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: theme.foreground,
+            child: ContentWidth(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: theme.foreground,
+                      ),
                     ),
                   ),
-                ),
-                if (actions != null) ...actions!,
-              ],
+                  ...?actions,
+                ],
+              ),
             ),
           ),
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(16),
-              child: child,
+              child: ContentWidth(child: child),
             ),
           ),
         ],

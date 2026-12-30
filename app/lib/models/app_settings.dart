@@ -1,12 +1,22 @@
 import 'dart:convert';
 
 import 'package:app/core/eval_context.dart';
+import 'package:app/core/number_format.dart';
 
 enum UnitSystem { metric, imperial }
 
 enum TemperaturePreference { celsius, fahrenheit, kelvin }
 
-enum AnimationSpeed { slow, normal, fast }
+enum AnimationSpeed {
+  slow(1.75),
+  normal(1),
+  fast(0.4);
+
+  /// Multiplies the length of every animation.
+  final double factor;
+
+  const AnimationSpeed(this.factor);
+}
 
 enum CalculatorPageId {
   scientific,
@@ -15,6 +25,7 @@ enum CalculatorPageId {
   baseN,
   conversion,
   functions,
+  tools,
   settings,
 }
 
@@ -73,9 +84,12 @@ class CalculatorPreferences {
         (e) => e.name == map['defaultBaseMode'],
         orElse: () => BaseMode.decimal,
       ),
-      decimalPrecision: _asInt(map['decimalPrecision'], 8),
+      decimalPrecision: _asInt(map['decimalPrecision'], 8).clamp(2, 16),
       thousandSeparator: map['thousandSeparator'] as bool? ?? false,
-      scientificThresholdPower: _asInt(map['scientificThresholdPower'], 12),
+      scientificThresholdPower: _asInt(
+        map['scientificThresholdPower'],
+        12,
+      ).clamp(6, 18),
       autoCloseParentheses: map['autoCloseParentheses'] as bool? ?? true,
     );
   }
@@ -103,6 +117,7 @@ class PageManagementPreferences {
         CalculatorPageId.baseN,
         CalculatorPageId.conversion,
         CalculatorPageId.functions,
+        CalculatorPageId.tools,
         CalculatorPageId.settings,
       ],
     );
@@ -143,30 +158,22 @@ class PageManagementPreferences {
 class DisplayPreferences {
   final double fontScale;
   final double buttonScale;
-  final bool hapticFeedback;
-  final bool soundEffects;
   final AnimationSpeed animationSpeed;
 
   const DisplayPreferences({
     this.fontScale = 1.0,
     this.buttonScale = 1.0,
-    this.hapticFeedback = false,
-    this.soundEffects = false,
     this.animationSpeed = AnimationSpeed.normal,
   });
 
   DisplayPreferences copyWith({
     double? fontScale,
     double? buttonScale,
-    bool? hapticFeedback,
-    bool? soundEffects,
     AnimationSpeed? animationSpeed,
   }) {
     return DisplayPreferences(
       fontScale: fontScale ?? this.fontScale,
       buttonScale: buttonScale ?? this.buttonScale,
-      hapticFeedback: hapticFeedback ?? this.hapticFeedback,
-      soundEffects: soundEffects ?? this.soundEffects,
       animationSpeed: animationSpeed ?? this.animationSpeed,
     );
   }
@@ -174,17 +181,13 @@ class DisplayPreferences {
   Map<String, dynamic> toMap() => {
     'fontScale': fontScale,
     'buttonScale': buttonScale,
-    'hapticFeedback': hapticFeedback,
-    'soundEffects': soundEffects,
     'animationSpeed': animationSpeed.name,
   };
 
   static DisplayPreferences fromMap(Map<String, dynamic> map) {
     return DisplayPreferences(
-      fontScale: _asDouble(map['fontScale'], 1),
-      buttonScale: _asDouble(map['buttonScale'], 1),
-      hapticFeedback: map['hapticFeedback'] as bool? ?? false,
-      soundEffects: map['soundEffects'] as bool? ?? false,
+      fontScale: _asDouble(map['fontScale'], 1).clamp(0.8, 1.5),
+      buttonScale: _asDouble(map['buttonScale'], 1).clamp(0.8, 1.5),
       animationSpeed: AnimationSpeed.values.firstWhere(
         (e) => e.name == map['animationSpeed'],
         orElse: () => AnimationSpeed.normal,
@@ -348,14 +351,12 @@ class AccessibilityPreferences {
   final bool largeText;
   final bool highContrast;
   final bool colorBlindMode;
-  final bool voiceInput;
 
   const AccessibilityPreferences({
     this.screenReaderSupport = false,
     this.largeText = false,
     this.highContrast = false,
     this.colorBlindMode = false,
-    this.voiceInput = false,
   });
 
   AccessibilityPreferences copyWith({
@@ -363,14 +364,12 @@ class AccessibilityPreferences {
     bool? largeText,
     bool? highContrast,
     bool? colorBlindMode,
-    bool? voiceInput,
   }) {
     return AccessibilityPreferences(
       screenReaderSupport: screenReaderSupport ?? this.screenReaderSupport,
       largeText: largeText ?? this.largeText,
       highContrast: highContrast ?? this.highContrast,
       colorBlindMode: colorBlindMode ?? this.colorBlindMode,
-      voiceInput: voiceInput ?? this.voiceInput,
     );
   }
 
@@ -379,7 +378,6 @@ class AccessibilityPreferences {
     'largeText': largeText,
     'highContrast': highContrast,
     'colorBlindMode': colorBlindMode,
-    'voiceInput': voiceInput,
   };
 
   static AccessibilityPreferences fromMap(Map<String, dynamic> map) {
@@ -388,11 +386,11 @@ class AccessibilityPreferences {
       largeText: map['largeText'] as bool? ?? false,
       highContrast: map['highContrast'] as bool? ?? false,
       colorBlindMode: map['colorBlindMode'] as bool? ?? false,
-      voiceInput: map['voiceInput'] as bool? ?? false,
     );
   }
 }
 
+/// Everything the user can configure. Immutable; changed via `copyWith`.
 class AppSettings {
   final CalculatorPreferences calculator;
   final PageManagementPreferences pages;
@@ -412,6 +410,7 @@ class AppSettings {
         CalculatorPageId.baseN,
         CalculatorPageId.conversion,
         CalculatorPageId.functions,
+        CalculatorPageId.tools,
         CalculatorPageId.settings,
       ],
     ),
@@ -421,6 +420,21 @@ class AppSettings {
     this.developer = const DeveloperPreferences(),
     this.accessibility = const AccessibilityPreferences(),
   });
+
+  /// How numbers are shown everywhere in the app.
+  NumberFormatOptions get numberFormat => NumberFormatOptions(
+    significantDigits: calculator.decimalPrecision.clamp(12, 15),
+    maxDecimals: calculator.decimalPrecision,
+    upperExponent: calculator.scientificThresholdPower,
+    groupThousands: calculator.thousandSeparator,
+  );
+
+  double get textScale =>
+      display.fontScale * (accessibility.largeText ? 1.3 : 1);
+
+  Duration animation(int milliseconds) => Duration(
+    milliseconds: (milliseconds * display.animationSpeed.factor).round(),
+  );
 
   AppSettings copyWith({
     CalculatorPreferences? calculator,

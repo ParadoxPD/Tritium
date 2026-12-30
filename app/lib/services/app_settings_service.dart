@@ -1,14 +1,23 @@
 import 'dart:convert';
 
 import 'package:app/core/engine.dart';
+import 'package:app/core/eval_context.dart';
 import 'package:app/core/eval_types.dart';
 import 'package:app/models/app_settings.dart';
-import 'package:app/repositories/function_repository.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Loads, saves and changes [AppSettings], and stores memory variables.
 class AppSettingsService extends ChangeNotifier {
   static const _settingsKey = 'app_settings_v1';
+  static const _memoryKey = 'memory_variables';
+
+  /// Where versions without a settings page kept the angle mode.
+  static const _legacyAngleKey = 'angle_mode';
+
+  static const memoryNames = [
+    'A', 'B', 'C', 'D', 'E', 'F', 'X', 'Y', 'Z', 'M', 'Ans', //
+  ];
 
   AppSettings _settings = const AppSettings();
 
@@ -17,14 +26,19 @@ class AppSettingsService extends ChangeNotifier {
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_settingsKey);
-    if (raw == null) {
-      _settings = const AppSettings();
-      return;
-    }
-    try {
-      _settings = AppSettings.fromJson(raw);
-    } catch (_) {
-      _settings = const AppSettings();
+    _settings = const AppSettings();
+    if (raw != null) {
+      try {
+        _settings = AppSettings.fromJson(raw);
+      } catch (_) {
+        // Unreadable settings are not worth failing to start over.
+      }
+    } else if (prefs.getString(_legacyAngleKey) == AngleMode.degrees.name) {
+      _settings = _settings.copyWith(
+        calculator: const CalculatorPreferences(
+          defaultAngleMode: AngleMode.degrees,
+        ),
+      );
     }
     notifyListeners();
   }
@@ -133,74 +147,66 @@ class AppSettingsService extends ChangeNotifier {
     );
   }
 
+  /// Pages in navigation order: pinned, then favorites, then the rest.
+  /// Settings can never be hidden.
   List<CalculatorPageId> visiblePages() {
-    final hidden = _settings.pages.hiddenPages;
-    final ordered = <CalculatorPageId>[];
-    for (final page in _settings.pages.pageOrder) {
-      if (page == CalculatorPageId.settings || !hidden.contains(page)) {
-        ordered.add(page);
-      }
-    }
-    if (!ordered.contains(CalculatorPageId.settings)) {
-      ordered.add(CalculatorPageId.settings);
-    }
-    return ordered;
+    final pages = _settings.pages;
+    final visible = pages.pageOrder.where(
+      (page) =>
+          page == CalculatorPageId.settings ||
+          !pages.hiddenPages.contains(page),
+    );
+    int rank(CalculatorPageId page) => pages.pinnedPages.contains(page)
+        ? 0
+        : (pages.favoritePages.contains(page) ? 1 : 2);
+    return [
+      for (var r = 0; r <= 2; r++) ...visible.where((page) => rank(page) == r),
+    ];
   }
 
-  Future<void> clearAllMemory(EvaluationEngine engine) async {
-    const names = ['A', 'B', 'C', 'D', 'E', 'F', 'X', 'Y', 'Z', 'M', 'Ans'];
-    for (final name in names) {
-      engine.setVariable(name, const NumberValue(0));
-    }
+  // --- Memory variables -----------------------------------------------------
+
+  Future<void> clearAllMemory(EvaluationEngine engine) {
+    engine.clearVariables();
+    return saveMemory(engine);
   }
 
-  String exportMemoryVariables(EvaluationEngine engine) {
-    const names = ['A', 'B', 'C', 'D', 'E', 'F', 'X', 'Y', 'Z', 'M', 'Ans'];
-    final data = <String, dynamic>{};
-    for (final name in names) {
-      final value = engine.getVariable(name);
-      if (value is NumberValue) {
-        data[name] = value.value;
-      } else if (value != null) {
-        data[name] = value.toDisplayString();
-      }
-    }
-    return jsonEncode(data);
-  }
+  String exportMemoryVariables(EvaluationEngine engine) => jsonEncode({
+    for (final name in memoryNames)
+      if (engine.getVariable(name) case NumberValue(:final value)) name: value,
+  });
 
+  /// Reads the output of [exportMemoryVariables]. Unknown names are ignored,
+  /// so a bad file cannot shadow functions or constants.
   void importMemoryVariables(EvaluationEngine engine, String raw) {
     final parsed = jsonDecode(raw);
     if (parsed is! Map) {
       throw const FormatException('Invalid memory payload');
     }
-    for (final entry in parsed.entries) {
-      final key = entry.key.toString();
-      final value = entry.value;
-      if (value is num) {
-        engine.setVariable(key, NumberValue(value.toDouble()));
+    for (final MapEntry(:key, :value) in parsed.entries) {
+      if (value is num && value.isFinite && memoryNames.contains(key)) {
+        engine.setVariable(key as String, NumberValue(value.toDouble()));
       }
     }
   }
 
-  Future<void> clearCalculationHistory() async {
+  Future<void> saveMemory(EvaluationEngine engine) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('calculation_history');
+    await prefs.setString(_memoryKey, exportMemoryVariables(engine));
   }
 
-  Future<void> clearCachedData() async {
+  Future<void> restoreMemory(EvaluationEngine engine) async {
     final prefs = await SharedPreferences.getInstance();
-    final keys = prefs.getKeys();
-    for (final key in keys) {
-      if (key.startsWith('cache_') || key.startsWith('currency_cache_')) {
-        await prefs.remove(key);
-      }
+    try {
+      importMemoryVariables(engine, prefs.getString(_memoryKey) ?? '{}');
+    } on FormatException {
+      await prefs.remove(_memoryKey);
     }
   }
 
-  Future<void> clearCustomFunctions(FunctionRepository repository) async {
-    await repository.clear();
-  }
+  // --- All data -------------------------------------------------------------
 
+  /// Deletes everything the app has stored and resets the settings.
   Future<void> clearAllAppData() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:logger/logger.dart';
 
+/// The app-wide log. Silent unless enabled in the developer options.
 class LoggerService {
   LoggerService._();
 
@@ -8,7 +9,15 @@ class LoggerService {
 
   factory LoggerService() => _instance;
 
-  bool enabled = !kReleaseMode;
+  bool _debug = false;
+  bool _errors = !kReleaseMode;
+
+  /// Applies the developer options: [debug] turns on everything, [errors]
+  /// only warnings and errors.
+  void configure({required bool debug, required bool errors}) {
+    _debug = debug;
+    _errors = errors;
+  }
 
   final Logger _logger = Logger(
     printer: PrettyPrinter(
@@ -22,28 +31,17 @@ class LoggerService {
     ),
   );
 
-  void info(String message) {
-    if (!enabled) return;
-    _logger.log(Level.info, message);
-  }
+  void info(String message) => _log(Level.info, message);
 
-  void warn(String message) {
-    if (!enabled) return;
-    _logger.log(Level.warning, message);
-  }
+  void debug(String message) => _log(Level.debug, message);
 
   void error(String message, [Object? error, StackTrace? stackTrace]) {
-    if (!enabled) return;
-    _logger.e(message, error: error, stackTrace: stackTrace);
+    if (_errors || _debug) {
+      _logger.e(message, error: error, stackTrace: stackTrace);
+    }
   }
 
-  void debug(String message) {
-    if (!enabled) return;
-    _logger.log(Level.debug, message);
-  }
-
-  void trace(String message) {
-    if (!enabled) return;
-    _logger.log(Level.trace, message);
+  void _log(Level level, String message) {
+    if (_debug) _logger.log(level, message);
   }
 }

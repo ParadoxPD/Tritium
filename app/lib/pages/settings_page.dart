@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:app/core/engine.dart';
 import 'package:app/core/eval_context.dart';
 import 'package:app/models/app_settings.dart';
+import 'package:app/pages/help_page.dart';
 import 'package:app/services/app_settings_service.dart';
 import 'package:app/pages/page_info.dart';
 import 'package:app/services/function_service.dart';
@@ -26,6 +27,16 @@ class SettingsPage extends StatelessWidget {
 
     return AppPage(
       title: 'Settings',
+      actions: [
+        IconButton(
+          tooltip: 'Help & Guide',
+          icon: const Icon(Icons.help_outline),
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(builder: (_) => const HelpPage()),
+          ),
+        ),
+      ],
       child: TwoPane(
         first: [
           _themeSection(context),

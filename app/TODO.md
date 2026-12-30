@@ -605,14 +605,14 @@
 
 ### Core Settings Page
 
-- [~] **Theme Settings**
+- [x] **Theme Settings**
 
   - Dark/Light mode selector
   - Theme browser with preview
   - Custom theme creator
   - Theme import/export
 
-- [~] **Calculator Preferences**
+- [x] **Calculator Preferences**
 
   - Default angle mode (RAD/DEG)
   - Default base mode (DEC/HEX/BIN/OCT)
@@ -621,7 +621,7 @@
   - Scientific notation threshold
   - Auto-close parentheses
 
-- [~] **Page Management**
+- [x] **Page Management**
 
   - Toggle pages on/off
   - Reorder navigation tabs
@@ -629,7 +629,7 @@
   - Favorites/Pinned pages
   - Custom page groups
 
-- [~] **Memory Management**
+- [x] **Memory Management**
 
   - Clear all memory (A-F, X-Z, M)
   - Clear calculation history
@@ -637,7 +637,7 @@
   - Export memory variables
   - Import memory variables
 
-- [~] **Data & Privacy**
+- [x] **Data & Privacy**
   - Clear all app data
   - Export all settings
   - Import settings
@@ -647,7 +647,7 @@
 
 ### Customization
 
-- [~] **Display Settings**
+- [x] **Display Settings**
 
   - Font size
   - Button size
@@ -655,14 +655,14 @@
   - Sound effects
   - Animation speed
 
-- [~] **Input Settings**
+- [x] **Input Settings**
 
   - Vibration on press
   - Key click sound
   - Swipe gestures
   - Long-press actions
 
-- [~] **Unit Preferences**
+- [x] **Unit Preferences**
   - Default unit system (Metric/Imperial)
   - Temperature preference
   - Currency preference
@@ -670,7 +670,7 @@
 
 ### Advanced
 
-- [~] **Developer Options**
+- [x] **Developer Options**
 
   - Debug mode
   - Show calculation steps
@@ -678,7 +678,7 @@
   - Performance metrics
   - Error logging
 
-- [~] **Accessibility**
+- [x] **Accessibility**
   - Screen reader support
   - Large text mode
   - High contrast
@@ -693,14 +693,14 @@
 
 ### UI/UX Improvements
 
-- [ ] **Onboarding**
+- [x] **Onboarding**
 
   - Welcome screens
   - Feature highlights
   - Tutorial mode
   - Guided tour
 
-- [ ] **Help & Documentation**
+- [x] **Help & Documentation**
 
   - In-app help for each calculator
   - Formula explanations
@@ -708,14 +708,14 @@
   - Tips & tricks
   - Video tutorials
 
-- [ ] **Search Functionality**
+- [x] **Search Functionality**
 
   - Global search
   - Search all calculators
   - Recent searches
   - Suggested searches
 
-- [ ] **History**
+- [x] **History**
   - Calculation history (all pages)
   - History search/filter
   - Export history
@@ -732,7 +732,7 @@
   - Battery optimization
   - Startup time reduction
 
-- [ ] **Offline Mode**
+- [x] **Offline Mode**
   - Full offline functionality
   - Cache currency rates
   - Offline help docs

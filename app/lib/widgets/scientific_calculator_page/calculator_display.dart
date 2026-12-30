@@ -348,10 +348,17 @@ class _StatusRow extends StatelessWidget {
 }
 
 /// Earlier calculations, newest first. Tapping one brings it back.
-class HistoryList extends StatelessWidget {
+class HistoryList extends StatefulWidget {
   final VoidCallback? onSelected;
 
   const HistoryList({super.key, this.onSelected});
+
+  @override
+  State<HistoryList> createState() => _HistoryListState();
+}
+
+class _HistoryListState extends State<HistoryList> {
+  String _query = '';
 
   @override
   Widget build(BuildContext context) {
@@ -360,29 +367,75 @@ class HistoryList extends StatelessWidget {
     if (history.isEmpty) {
       return const Center(child: Text('No calculations yet'));
     }
+    final q = _query.trim().toLowerCase();
+    final filtered = q.isEmpty
+        ? history
+        : [
+            for (final e in history)
+              if (e.expression.toLowerCase().contains(q) ||
+                  e.result.toLowerCase().contains(q))
+                e,
+          ];
     return Material(
       type: MaterialType.transparency,
-      child: ListView.builder(
-        itemCount: history.length + 1,
-        itemBuilder: (context, i) {
-          if (i == history.length) {
-            return TextButton.icon(
-              onPressed: state.clearHistory,
-              icon: const Icon(Icons.delete_outline),
-              label: const Text('Clear history'),
-            );
-          }
-          final entry = history[i];
-          return ListTile(
-            dense: true,
-            title: Text(entry.expression, textAlign: TextAlign.right),
-            subtitle: Text('= ${entry.result}', textAlign: TextAlign.right),
-            onTap: () {
-              state.recall(entry);
-              onSelected?.call();
-            },
-          );
-        },
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+            child: TextField(
+              key: const ValueKey('history search'),
+              decoration: const InputDecoration(
+                hintText: 'Search history',
+                prefixIcon: Icon(Icons.search, size: 18),
+                isDense: true,
+              ),
+              onChanged: (value) => setState(() => _query = value),
+            ),
+          ),
+          Expanded(
+            child: ListView.builder(
+              itemCount: filtered.length + 1,
+              itemBuilder: (context, i) {
+                if (i == filtered.length) {
+                  return Wrap(
+                    alignment: WrapAlignment.center,
+                    children: [
+                      TextButton.icon(
+                        onPressed: () {
+                          final text = [
+                            for (final e in filtered)
+                              '${e.expression} = ${e.result}',
+                          ].join('\n');
+                          Clipboard.setData(ClipboardData(text: text));
+                        },
+                        icon: const Icon(Icons.copy_all, size: 18),
+                        label: const Text('Copy'),
+                      ),
+                      TextButton.icon(
+                        onPressed: state.clearHistory,
+                        icon: const Icon(Icons.delete_outline, size: 18),
+                        label: const Text('Clear history'),
+                      ),
+                    ],
+                  );
+                }
+                final entry = filtered[i];
+                return ListTile(
+                  dense: true,
+                  title: Text(entry.expression, textAlign: TextAlign.right),
+                  subtitle: Text(
+                    '= ${entry.result}',
+                    textAlign: TextAlign.right,
+                  ),
+                  onTap: () {
+                    state.recall(entry);
+                    widget.onSelected?.call();
+                  },
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

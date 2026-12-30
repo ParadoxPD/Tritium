@@ -1,16 +1,14 @@
-// ============================================================================
-// FILE: core/eval_types.dart
-// Core type definitions that won't change
-// ============================================================================
-
 import 'package:app/core/engine/binder/symbol_table.dart';
+import 'package:app/core/number_format.dart';
 
 /// Represents all possible value types in the calculator
 sealed class Value {
   const Value();
 
-  /// Convert to display string
-  String toDisplayString();
+  /// Text for the calculator display, formatted according to [format].
+  String toDisplayString([
+    NumberFormatOptions format = const NumberFormatOptions(),
+  ]);
 
   /// Convert to double if possible (for compatibility)
   double? toDouble();
@@ -22,25 +20,10 @@ class NumberValue extends Value {
   final double value;
   const NumberValue(this.value);
 
-  static const double _maxExactInt = 9e15;
-
   @override
-  String toDisplayString() {
-    if (value.isNaN) return 'NaN';
-    if (value.isInfinite) return value.isNegative ? '-∞' : '∞';
-
-    final abs = value.abs();
-    if (abs >= 1e12 || (abs > 0 && abs < 1e-6)) {
-      return value.toStringAsExponential(6);
-    }
-
-    if (value % 1 == 0 && abs < _maxExactInt) {
-      return value.toInt().toString();
-    }
-
-    // Normal decimal
-    return value.toStringAsPrecision(12).replaceFirst(RegExp(r'\.?0+$'), '');
-  }
+  String toDisplayString([
+    NumberFormatOptions format = const NumberFormatOptions(),
+  ]) => formatNumber(value, format);
 
   @override
   double toDouble() => value;
@@ -55,15 +38,24 @@ class ComplexValue extends Value {
   const ComplexValue(this.real, this.imaginary);
 
   @override
-  String toDisplayString() {
-    if (imaginary.abs() < 1e-10) return real.toStringAsFixed(4);
-    if (real.abs() < 1e-10) return '${imaginary.toStringAsFixed(4)}i';
-    final sign = imaginary >= 0 ? '+' : '-';
-    return '${real.toStringAsFixed(4)}$sign${imaginary.abs().toStringAsFixed(4)}i';
+  String toDisplayString([
+    NumberFormatOptions format = const NumberFormatOptions(),
+  ]) {
+    // Hide a part that is only rounding noise next to the other one.
+    if (_isNegligible(imaginary, real)) return formatNumber(real, format);
+    final size = imaginary.abs() == 1
+        ? 'i'
+        : '${formatNumber(imaginary.abs(), format)}i';
+    final sign = imaginary < 0 ? '-' : '+';
+    if (_isNegligible(real, imaginary)) return imaginary < 0 ? '-$size' : size;
+    return '${formatNumber(real, format)}$sign$size';
   }
 
+  static bool _isNegligible(double part, double other) =>
+      part.abs() <= 1e-14 * other.abs();
+
   @override
-  double? toDouble() => imaginary.abs() < 1e-10 ? real : null;
+  double? toDouble() => _isNegligible(imaginary, real) ? real : null;
 
   @override
   ValueType type() {
@@ -81,8 +73,12 @@ class MatrixValue extends Value {
       cols = data.isEmpty ? 0 : data[0].length;
 
   @override
-  String toDisplayString() {
-    return data.map((row) => '[${row.join(', ')}]').join('\n');
+  String toDisplayString([
+    NumberFormatOptions format = const NumberFormatOptions(),
+  ]) {
+    return data
+        .map((row) => '[${row.map((v) => formatNumber(v, format)).join(', ')}]')
+        .join('\n');
   }
 
   @override
@@ -101,8 +97,10 @@ class VectorValue extends Value {
   int get dimension => components.length;
 
   @override
-  String toDisplayString() {
-    return '(${components.map((c) => c.toStringAsFixed(4)).join(', ')})';
+  String toDisplayString([
+    NumberFormatOptions format = const NumberFormatOptions(),
+  ]) {
+    return '(${components.map((c) => formatNumber(c, format)).join(', ')})';
   }
 
   @override
@@ -120,7 +118,9 @@ class FractionValue extends Value {
   const FractionValue(this.numerator, this.denominator);
 
   @override
-  String toDisplayString() {
+  String toDisplayString([
+    NumberFormatOptions format = const NumberFormatOptions(),
+  ]) {
     if (denominator == 1) return '$numerator';
     return '$numerator/$denominator';
   }
@@ -139,7 +139,9 @@ class BooleanValue extends Value {
   const BooleanValue(this.value);
 
   @override
-  String toDisplayString() => value ? 'true' : 'false';
+  String toDisplayString([
+    NumberFormatOptions format = const NumberFormatOptions(),
+  ]) => value ? 'true' : 'false';
 
   @override
   double? toDouble() => null;
@@ -155,7 +157,9 @@ class StringValue extends Value {
   const StringValue(this.value);
 
   @override
-  String toDisplayString() => value;
+  String toDisplayString([
+    NumberFormatOptions format = const NumberFormatOptions(),
+  ]) => value;
 
   @override
   double? toDouble() => double.tryParse(value);
@@ -172,9 +176,11 @@ class RecordValue extends Value {
   const RecordValue(this.fields);
 
   @override
-  String toDisplayString() {
+  String toDisplayString([
+    NumberFormatOptions format = const NumberFormatOptions(),
+  ]) {
     return fields.entries
-        .map((e) => '${e.key}: ${e.value.toDisplayString()}')
+        .map((e) => '${e.key}: ${e.value.toDisplayString(format)}')
         .join(', ');
   }
 
@@ -192,8 +198,10 @@ class ListValue extends Value {
   const ListValue(this.values);
 
   @override
-  String toDisplayString() {
-    return '[${values.map((v) => v.toDisplayString()).join(', ')}]';
+  String toDisplayString([
+    NumberFormatOptions format = const NumberFormatOptions(),
+  ]) {
+    return '[${values.map((v) => v.toDisplayString(format)).join(', ')}]';
   }
 
   @override
@@ -205,30 +213,24 @@ class ListValue extends Value {
   }
 }
 
+/// A number too large for a double, held as `mantissa * 10^exponent`.
+///
+/// Only factorials above 170! produce one. It can be displayed but not used in
+/// further arithmetic, so [toDouble] is null.
 class NumberValueSci extends Value {
   final double mantissa;
   final int exponent;
 
-  NumberValueSci(this.mantissa, this.exponent);
+  const NumberValueSci(this.mantissa, this.exponent);
 
   @override
-  String toDisplayString() =>
-      exponent > 0 ? "${mantissa}e+$exponent" : "$mantissa";
+  String toDisplayString([
+    NumberFormatOptions format = const NumberFormatOptions(),
+  ]) => '${formatNumber(mantissa, format)}e+$exponent';
 
   @override
   double? toDouble() => null;
 
   @override
-  ValueType type() {
-    return ValueType.number;
-  }
+  ValueType type() => ValueType.number;
 }
-
-// ============================================================================
-// This architecture supports:
-// - All current features (scientific calc, matrices, complex numbers)
-// - Easy addition of new value types (geometry shapes, finance records)
-// - Type checking in binder phase
-// - Clean separation of concerns
-// - Incremental feature additions
-// ============================================================================

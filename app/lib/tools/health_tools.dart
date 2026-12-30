@@ -122,13 +122,24 @@ final healthTools = [
           'Weight change and calorie change must have the same sign',
         );
       }
+      final goalCalories = _service.dailyCalorieGoal(
+        tdee: tdee,
+        dailyDelta: delta,
+      );
+      final macros = _service.macrosByRatio(
+        calories: goalCalories,
+        proteinPercent: 30,
+        carbsPercent: 40,
+        fatPercent: 30,
+      );
+      final healthyRate = delta >= -1000 && delta <= 500;
       return {
         'At rest (kcal)': bmr,
         'To keep your weight (kcal)': tdee,
-        'For your goal (kcal)': _service.dailyCalorieGoal(
-          tdee: tdee,
-          dailyDelta: delta,
-        ),
+        'For your goal (kcal)': goalCalories,
+        'Within typical healthy rate': healthyRate,
+        'Balanced macros (P/C/F g)':
+            '${macros.proteinG.round()} / ${macros.carbsG.round()} / ${macros.fatG.round()}',
         if (delta != 0)
           'Weeks to your goal': _service.weeksToWeightGoal(
             weightChangeKg: change,
@@ -140,18 +151,32 @@ final healthTools = [
   _tool(
     'macros',
     'Macronutrients',
-    const [
-      ToolField.number('Calories', '2000'),
-      ToolField.number('Protein (%)', '30'),
-      ToolField.number('Carbs (%)', '40'),
-      ToolField.number('Fat (%)', '30'),
+    [
+      ToolField.choice('Diet preset', [
+        'Custom',
+        'Balanced (30/40/30)',
+        'Keto (25/5/70)',
+        'Low-carb (35/25/40)',
+        'High-protein (40/35/25)',
+      ]),
+      const ToolField.number('Calories', '2000'),
+      const ToolField.number('Protein (%)', '30'),
+      const ToolField.number('Carbs (%)', '40'),
+      const ToolField.number('Fat (%)', '30'),
     ],
     (i) {
+      final (p, c, f) = switch (i.choice(0)) {
+        1 => (30.0, 40.0, 30.0),
+        2 => (25.0, 5.0, 70.0),
+        3 => (35.0, 25.0, 40.0),
+        4 => (40.0, 35.0, 25.0),
+        _ => (i.number(2), i.number(3), i.number(4)),
+      };
       final r = _service.macrosByRatio(
-        calories: i.number(0),
-        proteinPercent: i.number(1),
-        carbsPercent: i.number(2),
-        fatPercent: i.number(3),
+        calories: i.number(1),
+        proteinPercent: p,
+        carbsPercent: c,
+        fatPercent: f,
       );
       return {
         'Protein (g)': r.proteinG,

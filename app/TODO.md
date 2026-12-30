@@ -320,7 +320,7 @@
   - Favorite currencies
   - Widget integration
 
-- [~] **Sales Tax Calculator**
+- [x] **Sales Tax Calculator**
 
   - Calculate tax from price
   - Remove tax from total
@@ -328,7 +328,7 @@
   - Custom tax rates
   - Save tax presets
 
-- [~] **Discount Calculator**
+- [x] **Discount Calculator**
 
   - Percentage off
   - Multiple discounts
@@ -336,7 +336,7 @@
   - Savings amount
   - Compare discounts
 
-- [~] **Tip Calculator**
+- [x] **Tip Calculator**
 
   - Percentage tips (10%, 15%, 18%, 20%, custom)
   - Split bill
@@ -344,7 +344,7 @@
   - Per person calculation
   - Service quality presets
 
-- [~] **Unit Price Comparison**
+- [x] **Unit Price Comparison**
   - Price per unit
   - Best value finder
   - Different units (oz, lb, g, kg)
@@ -352,7 +352,7 @@
 
 ### Loans & Interest
 
-- [~] **Loan Calculator**
+- [x] **Loan Calculator**
 
   - Monthly payment (PMT)
   - Total interest paid
@@ -361,7 +361,7 @@
   - Loan comparison
   - APR calculator
 
-- [~] **Mortgage Calculator**
+- [x] **Mortgage Calculator**
 
   - Principal & Interest
   - Include taxes & insurance
@@ -370,7 +370,7 @@
   - Refinance calculator
   - Affordability calculator
 
-- [~] **Interest Calculators**
+- [x] **Interest Calculators**
 
   - Simple interest
   - Compound interest
@@ -379,7 +379,7 @@
   - Rule of 72
   - Doubling time
 
-- [~] **Savings Calculator**
+- [x] **Savings Calculator**
   - Future value
   - Required monthly deposit
   - Goal-based savings
@@ -387,21 +387,21 @@
 
 ### Investment Tools
 
-- [~] **ROI Calculator**
+- [x] **ROI Calculator**
 
   - Return on investment
   - Annualized return
   - Investment gain/loss
   - Break-even analysis
 
-- [~] **Stock Calculator**
+- [x] **Stock Calculator**
 
   - Profit/Loss
   - Average cost
   - Position sizing
   - Commission impact
 
-- [~] **Retirement Calculator**
+- [x] **Retirement Calculator**
   - Required savings
   - Retirement age
   - Withdrawal strategy
@@ -409,14 +409,14 @@
 
 ### Business Finance
 
-- [~] **Markup/Margin Calculator**
+- [x] **Markup/Margin Calculator**
 
   - Profit margin
   - Markup percentage
   - Break-even point
   - Gross vs Net
 
-- [~] **Paycheck Calculator**
+- [x] **Paycheck Calculator**
   - Gross to net
   - Hourly to salary
   - Overtime calculator
@@ -430,7 +430,7 @@
 
 ### Body Metrics
 
-- [~] **BMI Calculator**
+- [x] **BMI Calculator**
 
   - Weight & Height input
   - Metric/Imperial units
@@ -439,7 +439,7 @@
   - Ideal weight range
   - Age/Gender adjustments
 
-- [~] **Body Fat Calculator**
+- [x] **Body Fat Calculator**
 
   - Navy method (neck, waist, hip)
   - YMCA method
@@ -447,7 +447,7 @@
   - Body fat categories
   - Lean body mass
 
-- [~] **BMR/TDEE Calculator**
+- [x] **BMR/TDEE Calculator**
 
   - Basal Metabolic Rate
   - Total Daily Energy Expenditure
@@ -455,7 +455,7 @@
   - Macro calculator
   - Calorie goals
 
-- [~] **Body Measurements**
+- [x] **Body Measurements**
   - Waist-to-hip ratio
   - Waist-to-height ratio
   - Body frame size
@@ -463,7 +463,7 @@
 
 ### Calorie & Nutrition
 
-- [~] **Caloric Burn Calculator**
+- [x] **Caloric Burn Calculator**
 
   - Exercise activities (50+ types)
   - Duration & intensity
@@ -471,21 +471,21 @@
   - Weight-based calculation
   - Total daily burn
 
-- [ ] **Calorie Deficit/Surplus**
+- [x] **Calorie Deficit/Surplus**
 
   - Weight loss/gain calculator
   - Time to goal
   - Healthy rate limits
   - Macro split
 
-- [~] **Macronutrient Calculator**
+- [x] **Macronutrient Calculator**
 
   - Protein/Carb/Fat grams
   - Percentage-based
   - Custom ratios
   - Popular diets (Keto, Paleo, etc.)
 
-- [~] **Water Intake Calculator**
+- [x] **Water Intake Calculator**
   - Daily recommendation
   - Activity-based
   - Climate adjustment
@@ -493,27 +493,27 @@
 
 ### Fitness Planning
 
-- [~] **One-Rep Max (1RM)**
+- [x] **One-Rep Max (1RM)**
 
   - Multiple formulas
   - Training percentages
   - Plate calculator
 
-- [~] **Pace Calculator**
+- [x] **Pace Calculator**
 
   - Running pace
   - Split times
   - Finish time predictor
   - Mile/Km conversion
 
-- [~] **Heart Rate Zones**
+- [x] **Heart Rate Zones**
 
   - Max HR calculation
   - Zone 1-5 ranges
   - Target HR for goals
   - Karvonen formula
 
-- [~] **Pregnancy Calculator**
+- [x] **Pregnancy Calculator**
   - Due date
   - Conception date
   - Week-by-week info

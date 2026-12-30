@@ -15,10 +15,11 @@ final financeTools = [
   _tool(
     'tip',
     'Tip & Split',
-    const [
-      ToolField.number('Bill', '80'),
-      ToolField.number('Tip (%)', '15'),
-      ToolField.whole('People', '2', max: 1000000),
+    [
+      const ToolField.number('Bill', '80'),
+      const ToolField.number('Tip (%)', '15'),
+      const ToolField.whole('People', '2', max: 1000000),
+      ToolField.choice('Rounding', ['None', 'Round up', 'Round down']),
     ],
     (i) {
       final r = _service.tipCalculator(
@@ -26,10 +27,15 @@ final financeTools = [
         tipPercent: i.number(1),
         split: i.whole(2),
       );
+      final total = switch (i.choice(3)) {
+        1 => r.totalAmount.ceilToDouble(),
+        2 => r.totalAmount.floorToDouble(),
+        _ => r.totalAmount,
+      };
       return {
-        'Tip': Money(r.tipAmount),
-        'Total': Money(r.totalAmount),
-        'Per person': Money(r.perPerson),
+        'Tip': Money(total - i.number(0)),
+        'Total': Money(total),
+        'Per person': Money(total / i.whole(2)),
       };
     },
   ),

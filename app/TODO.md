@@ -4,6 +4,10 @@
 
 ---
 
+**Status marks:** `[x]` done, `[~]` available but some of the listed details may be missing, `[ ]` not started. The code is explained in [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md).
+
+---
+
 ## 🎯 Project Goals
 
 1. **Universal Coverage** - Handle every calculation need from basic arithmetic to advanced engineering
@@ -51,7 +55,7 @@
 - [x] Matrix calculator (add, subtract, multiply, inverse, determinant)
 - [x] Base-N calculator (bin, oct, dec, hex conversions)
 - [x] Modulo calculator (modular arithmetic)
-- [x] Unit converter (50+ categories, 500+ units)
+- [x] Unit converter (56 categories, 215 units)
 - [x] Custom functions (define, save, test)
 
 ### Theme System - DONE ✓
@@ -64,56 +68,45 @@
 
 ---
 
-## 🚧 PHASE 2: GEOMETRY & SHAPES (IN PROGRESS)
+## 🚧 PHASE 2: GEOMETRY & SHAPES
 
 ### Priority: HIGH | Timeline: 2-3 weeks
 
 ### 2D Shapes Calculator
 
-- [ ] **Circle**: Area, Circumference, Arc length, Sector area
-- [ ] **Triangle**: Area (Heron's formula, base×height), Perimeter, Angles, Special triangles
-- [ ] **Rectangle/Square**: Area, Perimeter, Diagonal
-- [ ] **Parallelogram**: Area, Perimeter
-- [ ] **Trapezoid**: Area, Perimeter
-- [ ] **Rhombus**: Area, Perimeter
-- [ ] **Regular Polygon**: Area, Perimeter (3-12 sides)
-- [ ] **Ellipse**: Area, Perimeter (approximation)
-- [ ] **Annulus**: Area (ring)
-- [ ] **Sector/Segment**: Area calculations
+- [x] **Circle**: Area, Circumference, Arc length, Sector area
+- [~] **Triangle**: Area (Heron's formula, base×height), Perimeter, Angles, Special triangles _(open: special triangles)_
+- [x] **Rectangle/Square**: Area, Perimeter, Diagonal
+- [x] **Parallelogram**: Area, Perimeter
+- [x] **Trapezoid**: Area, Perimeter
+- [x] **Rhombus**: Area, Perimeter
+- [x] **Regular Polygon**: Area, Perimeter (3-12 sides)
+- [x] **Ellipse**: Area, Perimeter (approximation)
+- [x] **Annulus**: Area (ring)
+- [x] **Sector/Segment**: Area calculations
 
 ### 3D Shapes Calculator
 
-- [ ] **Cube**: Volume, Surface area, Diagonal
-- [ ] **Cuboid/Box**: Volume, Surface area, Diagonal
-- [ ] **Sphere**: Volume, Surface area
-- [ ] **Cylinder**: Volume, Surface area (lateral + total)
-- [ ] **Cone**: Volume, Surface area, Slant height
-- [ ] **Pyramid**: Volume, Surface area (square, triangular)
-- [ ] **Prism**: Volume, Surface area (triangular, hexagonal)
-- [ ] **Torus**: Volume, Surface area
-- [ ] **Ellipsoid**: Volume approximation
-- [ ] **Frustum**: Volume (cone, pyramid)
+- [x] **Cube**: Volume, Surface area, Diagonal
+- [x] **Cuboid/Box**: Volume, Surface area, Diagonal
+- [x] **Sphere**: Volume, Surface area
+- [x] **Cylinder**: Volume, Surface area (lateral + total)
+- [x] **Cone**: Volume, Surface area, Slant height
+- [~] **Pyramid**: Volume, Surface area (square, triangular) _(open: triangular base)_
+- [~] **Prism**: Volume, Surface area (triangular, hexagonal) _(open: hexagonal base)_
+- [x] **Torus**: Volume, Surface area
+- [x] **Ellipsoid**: Volume approximation
+- [~] **Frustum**: Volume (cone, pyramid) _(open: pyramid)_
 
 ### Coordinate Geometry
 
-- [ ] **Distance**: Between two points (2D/3D)
-- [ ] **Midpoint**: Between two points
-- [ ] **Slope**: Line slope calculator
-- [ ] **Line equation**: Point-slope, slope-intercept, standard form
-- [ ] **Circle equation**: Center-radius, general form
-- [ ] **Intersection**: Line-line, line-circle
-- [ ] **Area of polygon**: Given vertices
-
-### Implementation Notes
-
-```
-File: lib/pages/geometry_page.dart
-- Tabbed interface: 2D, 3D, Coordinate
-- Visual diagrams for each shape
-- Input validation with real-time preview
-- Unit selection (cm, m, in, ft)
-- Copy results to clipboard
-```
+- [x] **Distance**: Between two points (2D/3D)
+- [x] **Midpoint**: Between two points
+- [x] **Slope**: Line slope calculator
+- [x] **Line equation**: Point-slope, slope-intercept, standard form
+- [~] **Circle equation**: Center-radius, general form _(open: general form)_
+- [~] **Intersection**: Line-line, line-circle _(open: line-circle)_
+- [x] **Area of polygon**: Given vertices
 
 ---
 
@@ -123,7 +116,7 @@ File: lib/pages/geometry_page.dart
 
 ### Home Screen Widgets
 
-- [ ] **Mini Calculator Widget**
+- [x] **Mini Calculator Widget**
 
   - Basic operations (+, -, ×, ÷)
   - Memory function
@@ -148,18 +141,9 @@ File: lib/pages/geometry_page.dart
 
 - [ ] Bottom sheet with common calculators
 - [ ] Swipe-up gesture from any page
-- [ ] Recently used calculators
-- [ ] Favorites/Pinned calculators
-- [ ] Search functionality
-
-### Implementation Notes
-
-```
-Dependencies needed:
-- home_widget: For Android/iOS widgets
-- workmanager: For background updates
-- http: For currency API calls
-```
+- [x] Recently used calculators
+- [x] Favorites/Pinned calculators
+- [x] Search functionality
 
 ---
 
@@ -169,7 +153,7 @@ Dependencies needed:
 
 ### Algebraic Operations
 
-- [ ] **Percentage Calculator**
+- [~] **Percentage Calculator**
 
   - X is what % of Y
   - What is X% of Y
@@ -177,7 +161,7 @@ Dependencies needed:
   - Percentage increase/decrease
   - Percentage change
 
-- [ ] **Fractions**
+- [~] **Fractions**
 
   - Add, subtract, multiply, divide
   - Simplify fractions
@@ -185,7 +169,7 @@ Dependencies needed:
   - Decimal to fraction
   - Fraction comparison
 
-- [ ] **Ratios & Proportions**
+- [~] **Ratios & Proportions**
 
   - Simplify ratios
   - Divide quantity by ratio
@@ -193,7 +177,7 @@ Dependencies needed:
   - Direct/Inverse proportion
   - Golden ratio calculator
 
-- [ ] **Average & Statistics**
+- [~] **Average & Statistics**
   - Mean, Median, Mode
   - Range, Variance
   - Weighted average
@@ -202,14 +186,14 @@ Dependencies needed:
 
 ### Number Theory Tools
 
-- [ ] **GCD/LCM Calculator**
+- [x] **GCD/LCM Calculator**
 
   - Greatest Common Divisor
   - Least Common Multiple
   - Multiple numbers support
   - Step-by-step solution
 
-- [ ] **Prime Number Tools**
+- [~] **Prime Number Tools**
 
   - Prime checker
   - Prime factorization
@@ -217,7 +201,7 @@ Dependencies needed:
   - Nth prime finder
   - Twin primes
 
-- [ ] **Number Properties**
+- [~] **Number Properties**
   - Even/Odd checker
   - Perfect square/cube
   - Fibonacci checker
@@ -226,33 +210,23 @@ Dependencies needed:
 
 ### Combinatorics (Extended)
 
-- [ ] **Permutations**
+- [~] **Permutations**
 
   - nPr calculator
   - Circular permutations
   - Permutations with repetition
   - Derangements
 
-- [ ] **Combinations**
+- [~] **Combinations**
 
   - nCr calculator
   - Multiset combinations
   - Stars and bars
 
-- [ ] **Factorial Tools**
+- [~] **Factorial Tools**
   - n! calculator (large numbers)
   - Double factorial (n!!)
   - Stirling's approximation
-
-### Implementation Notes
-
-```
-File structure:
-lib/pages/
-  ├── algebra_page.dart
-  ├── number_theory_page.dart
-  └── combinatorics_page.dart
-```
 
 ---
 
@@ -262,7 +236,7 @@ lib/pages/
 
 ### Number Generators
 
-- [ ] **Random Number**
+- [~] **Random Number**
 
   - Integer range (min-max)
   - Decimal precision
@@ -270,7 +244,7 @@ lib/pages/
   - No duplicates option
   - Cryptographically secure option
 
-- [ ] **Dice Roller**
+- [~] **Dice Roller**
 
   - Standard dice (d4, d6, d8, d10, d12, d20)
   - Multiple dice
@@ -278,21 +252,21 @@ lib/pages/
   - Sum/Individual results
   - Dice notation (3d6, 2d20+5)
 
-- [ ] **Lottery Numbers**
+- [~] **Lottery Numbers**
 
   - Powerball
   - Mega Millions
   - Custom lottery format
   - Quick picks
 
-- [ ] **Coin Flip**
+- [~] **Coin Flip**
   - Heads/Tails
   - Multiple flips
   - Statistics tracker
 
 ### Text/Password Generators
 
-- [ ] **Password Generator**
+- [~] **Password Generator**
 
   - Length selector (4-128)
   - Character sets (A-Z, a-z, 0-9, symbols)
@@ -301,41 +275,31 @@ lib/pages/
   - Strength indicator
   - Pronounceable passwords
 
-- [ ] **Random String**
+- [~] **Random String**
 
   - Alphanumeric
   - Hex string
   - Base64
   - Custom alphabet
 
-- [ ] **Text Randomizer**
+- [~] **Text Randomizer**
 
   - Shuffle words
   - Shuffle letters
   - Random line picker
   - Lorem ipsum generator
 
-- [ ] **UUID/GUID Generator**
+- [~] **UUID/GUID Generator**
   - Version 4 (random)
   - Bulk generation
   - Copy/Share
 
 ### Color Generator
 
-- [ ] Random hex colors
-- [ ] Random RGB/HSL
+- [x] Random hex colors
+- [x] Random RGB/HSL
 - [ ] Color palette generator
 - [ ] Gradient generator
-
-### Implementation Notes
-
-```
-File: lib/pages/random_generator_page.dart
-- Secure random: dart:math Random.secure()
-- Save favorites
-- History of generated items
-- Export options
-```
 
 ---
 
@@ -345,7 +309,7 @@ File: lib/pages/random_generator_page.dart
 
 ### Currency & Shopping
 
-- [ ] **Currency Converter**
+- [~] **Currency Converter** _(offline: the user enters the rate)_
 
   - 150+ currencies
   - Live exchange rates
@@ -355,7 +319,7 @@ File: lib/pages/random_generator_page.dart
   - Favorite currencies
   - Widget integration
 
-- [ ] **Sales Tax Calculator**
+- [~] **Sales Tax Calculator**
 
   - Calculate tax from price
   - Remove tax from total
@@ -363,7 +327,7 @@ File: lib/pages/random_generator_page.dart
   - Custom tax rates
   - Save tax presets
 
-- [ ] **Discount Calculator**
+- [~] **Discount Calculator**
 
   - Percentage off
   - Multiple discounts
@@ -371,7 +335,7 @@ File: lib/pages/random_generator_page.dart
   - Savings amount
   - Compare discounts
 
-- [ ] **Tip Calculator**
+- [~] **Tip Calculator**
 
   - Percentage tips (10%, 15%, 18%, 20%, custom)
   - Split bill
@@ -379,7 +343,7 @@ File: lib/pages/random_generator_page.dart
   - Per person calculation
   - Service quality presets
 
-- [ ] **Unit Price Comparison**
+- [~] **Unit Price Comparison**
   - Price per unit
   - Best value finder
   - Different units (oz, lb, g, kg)
@@ -387,7 +351,7 @@ File: lib/pages/random_generator_page.dart
 
 ### Loans & Interest
 
-- [ ] **Loan Calculator**
+- [~] **Loan Calculator**
 
   - Monthly payment (PMT)
   - Total interest paid
@@ -396,7 +360,7 @@ File: lib/pages/random_generator_page.dart
   - Loan comparison
   - APR calculator
 
-- [ ] **Mortgage Calculator**
+- [~] **Mortgage Calculator**
 
   - Principal & Interest
   - Include taxes & insurance
@@ -405,7 +369,7 @@ File: lib/pages/random_generator_page.dart
   - Refinance calculator
   - Affordability calculator
 
-- [ ] **Interest Calculators**
+- [~] **Interest Calculators**
 
   - Simple interest
   - Compound interest
@@ -414,7 +378,7 @@ File: lib/pages/random_generator_page.dart
   - Rule of 72
   - Doubling time
 
-- [ ] **Savings Calculator**
+- [~] **Savings Calculator**
   - Future value
   - Required monthly deposit
   - Goal-based savings
@@ -422,21 +386,21 @@ File: lib/pages/random_generator_page.dart
 
 ### Investment Tools
 
-- [ ] **ROI Calculator**
+- [~] **ROI Calculator**
 
   - Return on investment
   - Annualized return
   - Investment gain/loss
   - Break-even analysis
 
-- [ ] **Stock Calculator**
+- [~] **Stock Calculator**
 
   - Profit/Loss
   - Average cost
   - Position sizing
   - Commission impact
 
-- [ ] **Retirement Calculator**
+- [~] **Retirement Calculator**
   - Required savings
   - Retirement age
   - Withdrawal strategy
@@ -444,32 +408,18 @@ File: lib/pages/random_generator_page.dart
 
 ### Business Finance
 
-- [ ] **Markup/Margin Calculator**
+- [~] **Markup/Margin Calculator**
 
   - Profit margin
   - Markup percentage
   - Break-even point
   - Gross vs Net
 
-- [ ] **Paycheck Calculator**
+- [~] **Paycheck Calculator**
   - Gross to net
   - Hourly to salary
   - Overtime calculator
   - Tax withholding
-
-### Implementation Notes
-
-```
-Dependencies:
-- http: For currency API
-- intl: For number formatting
-- charts_flutter: For graphs
-
-API Options:
-- exchangerate-api.com (free tier)
-- fixer.io
-- currencyapi.com
-```
 
 ---
 
@@ -479,7 +429,7 @@ API Options:
 
 ### Body Metrics
 
-- [ ] **BMI Calculator**
+- [~] **BMI Calculator**
 
   - Weight & Height input
   - Metric/Imperial units
@@ -488,7 +438,7 @@ API Options:
   - Ideal weight range
   - Age/Gender adjustments
 
-- [ ] **Body Fat Calculator**
+- [~] **Body Fat Calculator**
 
   - Navy method (neck, waist, hip)
   - YMCA method
@@ -496,7 +446,7 @@ API Options:
   - Body fat categories
   - Lean body mass
 
-- [ ] **BMR/TDEE Calculator**
+- [~] **BMR/TDEE Calculator**
 
   - Basal Metabolic Rate
   - Total Daily Energy Expenditure
@@ -504,7 +454,7 @@ API Options:
   - Macro calculator
   - Calorie goals
 
-- [ ] **Body Measurements**
+- [~] **Body Measurements**
   - Waist-to-hip ratio
   - Waist-to-height ratio
   - Body frame size
@@ -512,7 +462,7 @@ API Options:
 
 ### Calorie & Nutrition
 
-- [ ] **Caloric Burn Calculator**
+- [~] **Caloric Burn Calculator**
 
   - Exercise activities (50+ types)
   - Duration & intensity
@@ -527,14 +477,14 @@ API Options:
   - Healthy rate limits
   - Macro split
 
-- [ ] **Macronutrient Calculator**
+- [~] **Macronutrient Calculator**
 
   - Protein/Carb/Fat grams
   - Percentage-based
   - Custom ratios
   - Popular diets (Keto, Paleo, etc.)
 
-- [ ] **Water Intake Calculator**
+- [~] **Water Intake Calculator**
   - Daily recommendation
   - Activity-based
   - Climate adjustment
@@ -542,41 +492,31 @@ API Options:
 
 ### Fitness Planning
 
-- [ ] **One-Rep Max (1RM)**
+- [~] **One-Rep Max (1RM)**
 
   - Multiple formulas
   - Training percentages
   - Plate calculator
 
-- [ ] **Pace Calculator**
+- [~] **Pace Calculator**
 
   - Running pace
   - Split times
   - Finish time predictor
   - Mile/Km conversion
 
-- [ ] **Heart Rate Zones**
+- [~] **Heart Rate Zones**
 
   - Max HR calculation
   - Zone 1-5 ranges
   - Target HR for goals
   - Karvonen formula
 
-- [ ] **Pregnancy Calculator**
+- [~] **Pregnancy Calculator**
   - Due date
   - Conception date
   - Week-by-week info
   - Trimester calculator
-
-### Implementation Notes
-
-```
-File: lib/pages/health_fitness_page.dart
-- Save user profile (weight, height, age)
-- History tracking
-- Progress graphs
-- Export to health apps
-```
 
 ---
 
@@ -586,7 +526,7 @@ File: lib/pages/health_fitness_page.dart
 
 ### Date Calculations
 
-- [ ] **Date Difference**
+- [~] **Date Difference**
 
   - Days between dates
   - Years, months, weeks breakdown
@@ -594,21 +534,21 @@ File: lib/pages/health_fitness_page.dart
   - Age calculator
   - Relationship anniversary
 
-- [ ] **Date Addition/Subtraction**
+- [~] **Date Addition/Subtraction**
 
   - Add/subtract days/months/years
   - Business days calculation
   - Exclude weekends/holidays
   - Due date calculator
 
-- [ ] **Day of Week**
+- [~] **Day of Week**
 
   - Find day for any date
   - Historical dates
   - Future dates
   - Week number
 
-- [ ] **World Clock**
+- [~] **World Clock**
   - Multiple timezones
   - Time conversion
   - Meeting planner
@@ -623,7 +563,7 @@ File: lib/pages/health_fitness_page.dart
   - Decimal hours
   - Timesheet calculator
 
-- [ ] **Time Addition/Subtraction**
+- [~] **Time Addition/Subtraction**
 
   - Add/subtract time
   - Shift calculator
@@ -637,32 +577,24 @@ File: lib/pages/health_fitness_page.dart
 
 ### Specialized
 
-- [ ] **Work Hours Calculator**
+- [~] **Work Hours Calculator**
 
   - Weekly hours
   - Overtime calculation
   - Punch card calculator
   - Shift differential
 
-- [ ] **Deadline Calculator**
+- [~] **Deadline Calculator**
 
   - Project timeline
   - Working days to deadline
   - Milestone planner
 
-- [ ] **Holiday Calculator**
+- [~] **Holiday Calculator**
   - Next holiday
   - Holiday list
   - Custom holidays
   - Religious calendars
-
-### Implementation Notes
-
-```
-Dependencies:
-- timezone: For world clock
-- intl: For date formatting
-```
 
 ---
 
@@ -672,14 +604,14 @@ Dependencies:
 
 ### Core Settings Page
 
-- [ ] **Theme Settings** (Already partial)
+- [~] **Theme Settings**
 
   - Dark/Light mode selector
   - Theme browser with preview
   - Custom theme creator
   - Theme import/export
 
-- [ ] **Calculator Preferences**
+- [~] **Calculator Preferences**
 
   - Default angle mode (RAD/DEG)
   - Default base mode (DEC/HEX/BIN/OCT)
@@ -688,7 +620,7 @@ Dependencies:
   - Scientific notation threshold
   - Auto-close parentheses
 
-- [ ] **Page Management**
+- [~] **Page Management**
 
   - Toggle pages on/off
   - Reorder navigation tabs
@@ -696,7 +628,7 @@ Dependencies:
   - Favorites/Pinned pages
   - Custom page groups
 
-- [ ] **Memory Management**
+- [~] **Memory Management**
 
   - Clear all memory (A-F, X-Z, M)
   - Clear calculation history
@@ -704,7 +636,7 @@ Dependencies:
   - Export memory variables
   - Import memory variables
 
-- [ ] **Data & Privacy**
+- [~] **Data & Privacy**
   - Clear all app data
   - Export all settings
   - Import settings
@@ -714,7 +646,7 @@ Dependencies:
 
 ### Customization
 
-- [ ] **Display Settings**
+- [~] **Display Settings**
 
   - Font size
   - Button size
@@ -722,14 +654,14 @@ Dependencies:
   - Sound effects
   - Animation speed
 
-- [ ] **Input Settings**
+- [~] **Input Settings**
 
   - Vibration on press
   - Key click sound
   - Swipe gestures
   - Long-press actions
 
-- [ ] **Unit Preferences**
+- [~] **Unit Preferences**
   - Default unit system (Metric/Imperial)
   - Temperature preference
   - Currency preference
@@ -737,7 +669,7 @@ Dependencies:
 
 ### Advanced
 
-- [ ] **Developer Options**
+- [~] **Developer Options**
 
   - Debug mode
   - Show calculation steps
@@ -745,22 +677,12 @@ Dependencies:
   - Performance metrics
   - Error logging
 
-- [ ] **Accessibility**
+- [~] **Accessibility**
   - Screen reader support
   - Large text mode
   - High contrast
   - Color blind modes
   - Voice input
-
-### Implementation Notes
-
-```
-File: lib/pages/settings_page.dart
-Dependencies:
-- shared_preferences: Settings storage
-- flutter_tts: Voice feedback
-- vibration: Haptic feedback
-```
 
 ---
 
@@ -817,7 +739,7 @@ Dependencies:
 
 ### Quality Assurance
 
-- [ ] **Testing**
+- [~] **Testing**
 
   - Unit tests (all calculators)
   - Widget tests (UI)
@@ -869,14 +791,14 @@ Dependencies:
 
 ### Scientific Extensions
 
-- [ ] **Calculus Tools**
+- [~] **Calculus Tools**
 
   - Numerical integration (Simpson's, Trapezoidal)
   - Numerical differentiation
   - Limit calculator
   - Series calculator (convergence tests)
 
-- [ ] **Linear Algebra**
+- [~] **Linear Algebra**
 
   - Matrix rank
   - Eigenvalues/Eigenvectors
@@ -1053,56 +975,13 @@ Dependencies:
 
 ---
 
-## 🎯 PRIORITY MATRIX
+## 🎯 WHAT IS NEXT
 
-### **CRITICAL (Do First)**
-
-1. Root symbol parsing fix
-2. Settings page
-3. Currency converter widget
-4. Basic geometry calculator
-
-### **HIGH (Do Soon)**
-
-1. Finance calculators (high user demand)
-2. Algebra tools
-3. Health calculators
-4. Home screen widgets
-
-### **MEDIUM (Plan Ahead)**
-
-1. Random generators
-2. Date/Time calculators
-3. Advanced geometry
-4. Number theory tools
-
-### **LOW (Nice to Have)**
-
-1. Graph plotter
-2. Programming tools
-3. Specialized engineering
-4. Music/Photography tools
-
----
-
-## 📊 PROGRESS TRACKING
-
-**Overall Completion**: ~40%
-
-| Phase                    | Status         | Progress |
-| ------------------------ | -------------- | -------- |
-| Phase 1: Core Foundation | ✅ Complete    | 100%     |
-| Phase 2: Geometry        | 🔄 Not Started | 0%       |
-| Phase 3: Widgets         | 🔄 Not Started | 0%       |
-| Phase 4: Algebra         | 🔄 Not Started | 0%       |
-| Phase 5: Random Gen      | 🔄 Not Started | 0%       |
-| Phase 6: Finance         | 🔄 Not Started | 0%       |
-| Phase 7: Health          | 🔄 Not Started | 0%       |
-| Phase 8: Date/Time       | 🔄 Not Started | 0%       |
-| Phase 9: Settings        | 🔄 Partial     | 30%      |
-| Phase 10: Polish         | 🔄 Ongoing     | 20%      |
-| Phase 11: Advanced       | 🔄 Not Started | 0%       |
-| Phase 12: Release        | 🔄 Not Started | 0%       |
+1. Release signing for the stores
+2. Live currency rates, with a cache for offline use
+3. In-app help for each tool
+4. Graph plotter
+5. The open parts of the items marked `[~]`
 
 ---
 
@@ -1111,24 +990,24 @@ Dependencies:
 ### Critical
 
 - [x] Root symbol (√) parsing not working correctly
-- [ ] Complex number display formatting
+- [x] Complex number display formatting
 
 ### High Priority
 
-- [ ] Matrix overflow on large determinants
-- [ ] ShaderMask performance on Android
-- [ ] Memory leak in table generator
+- [x] Matrix overflow on large determinants
+- [x] ShaderMask performance on Android _(ShaderMask is no longer used)_
+- [x] Memory leak in table generator _(page rewritten)_
 
 ### Medium Priority
 
-- [ ] Scientific notation inconsistency
-- [ ] Angle mode not saving in some cases
-- [ ] Vector cross product edge cases
-- [ ] Base-N display formatting
+- [x] Scientific notation inconsistency
+- [x] Angle mode not saving in some cases
+- [x] Vector cross product edge cases
+- [x] Base-N display formatting
 
 ### Low Priority
 
-- [ ] Button text overflow on small screens
+- [x] Button text overflow on small screens
 - [ ] Minor UI alignment issues
 
 ---

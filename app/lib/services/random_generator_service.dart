@@ -202,6 +202,32 @@ class RandomGeneratorService {
   }
 
   /// Generates a password with at least one character of every enabled kind.
+  /// Generates a pronounceable password of [length] characters alternating
+  /// consonants and vowels, with optional [uppercase] and [digits].
+  String generatePronounceablePassword({
+    int length = 12,
+    bool uppercase = true,
+    bool digits = false,
+    bool secure = true,
+  }) {
+    inRange(length, 4, 256, 'Length');
+    const consonants = 'bcdfghjklmnpqrstvwxyz';
+    const vowels = 'aeiou';
+    final random = _random(secure);
+    final letterCount = digits && length > 4 ? length - 2 : length;
+    final buffer = StringBuffer();
+    for (var i = 0; i < letterCount; i++) {
+      final pool = i.isEven ? consonants : vowels;
+      var ch = pool[random.nextInt(pool.length)];
+      if (uppercase && i == 0) ch = ch.toUpperCase();
+      buffer.write(ch);
+    }
+    for (var i = letterCount; i < length; i++) {
+      buffer.write(random.nextInt(10));
+    }
+    return buffer.toString();
+  }
+
   String generatePassword(PasswordOptions options, {bool secure = true}) {
     const ambiguous = '0O1lI';
     final kinds = [

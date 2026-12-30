@@ -26,6 +26,7 @@ typedef HistoryEntry = ({String expression, String result});
 class CalculatorState extends ChangeNotifier {
   static const _keyUiMode = 'ui_mode';
   static const _keyHistory = 'calculation_history';
+  static const _keyFavoriteHistory = 'favorite_history';
   static const _maxHistory = 50;
 
   /// Text that DEL removes in one go: `sin⁻¹(`, `Ans`, ` → A`.
@@ -359,21 +360,27 @@ class CalculatorState extends ChangeNotifier {
     final key = _historyKey(entry);
     if (!_favoriteHistory.remove(key)) _favoriteHistory.add(key);
     notifyListeners();
+    unawaited(_saveFavoriteHistory());
   }
 
-  Future<void> removeHistoryEntry(HistoryEntry entry) {
+  Future<void> removeHistoryEntry(HistoryEntry entry) async {
     _history = _history.where((e) => e != entry).toList();
     _favoriteHistory.remove(_historyKey(entry));
     notifyListeners();
-    return _saveHistory();
+    await Future.wait([_saveHistory(), _saveFavoriteHistory()]);
   }
 
-  Future<void> clearHistory() {
+  Future<void> clearHistory() async {
     _history = [];
     _favoriteHistory.clear();
     notifyListeners();
-    return _saveHistory();
+    await Future.wait([_saveHistory(), _saveFavoriteHistory()]);
   }
+
+  Future<void> _saveFavoriteHistory() => _save(
+    (prefs) =>
+        prefs.setStringList(_keyFavoriteHistory, _favoriteHistory.toList()),
+  );
 
   Future<void> _saveHistory() => _save(
     (prefs) => prefs.setString(
@@ -406,6 +413,9 @@ class CalculatorState extends ChangeNotifier {
     } catch (_) {
       _history = []; // Unreadable history is not worth an error.
     }
+    _favoriteHistory
+      ..clear()
+      ..addAll(prefs.getStringList(_keyFavoriteHistory) ?? const []);
     notifyListeners();
   }
 

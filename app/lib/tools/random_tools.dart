@@ -130,21 +130,38 @@ final randomTools = [
       for (final kind in ['Uppercase', 'Lowercase', 'Digits', 'Symbols'])
         ToolField.choice(kind, ['Yes', 'No']),
       ToolField.choice('Avoid look-alikes (0, O, 1, l, I)', ToolField.yesNo),
+      const ToolField.whole('Count', '1', min: 1, max: 20),
+      ToolField.choice('Pronounceable', ToolField.yesNo),
     ],
     (i) {
-      final password = _service.generatePassword(
-        PasswordOptions(
-          length: i.whole(0),
-          uppercase: !i.flag(1),
-          lowercase: !i.flag(2),
-          digits: !i.flag(3),
-          symbols: !i.flag(4),
-          excludeAmbiguous: i.flag(5),
-        ),
+      final count = i.whole(6);
+      final pronounceable = i.flag(7);
+      final options = PasswordOptions(
+        length: i.whole(0),
+        uppercase: !i.flag(1),
+        lowercase: !i.flag(2),
+        digits: !i.flag(3),
+        symbols: !i.flag(4),
+        excludeAmbiguous: i.flag(5),
       );
+      String makeOne() => pronounceable
+          ? _service.generatePronounceablePassword(
+              length: options.length,
+              uppercase: options.uppercase,
+              digits: options.digits,
+            )
+          : _service.generatePassword(options);
+      if (count == 1) {
+        final password = makeOne();
+        return {
+          'Password': password,
+          'Strength': _service.passwordStrength(password).name,
+        };
+      }
+      final list = [for (var k = 0; k < count; k++) makeOne()];
       return {
-        'Password': password,
-        'Strength': _service.passwordStrength(password).name,
+        'Passwords': list.join('\n'),
+        'Strength (first)': _service.passwordStrength(list.first).name,
       };
     },
   ),

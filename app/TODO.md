@@ -267,7 +267,7 @@
 
 ### Text/Password Generators
 
-- [~] **Password Generator** _(open: several at once, pronounceable)_
+- [x] **Password Generator**
 
   - Length selector (4-128)
   - Character sets (A-Z, a-z, 0-9, symbols)
@@ -430,7 +430,7 @@
 
 ### Body Metrics
 
-- [~] **BMI Calculator** _(open: age and gender)_
+- [x] **BMI Calculator**
 
   - Weight & Height input
   - Metric/Imperial units
@@ -570,7 +570,7 @@
   - Shift calculator
   - Break time deduction
 
-- [~] **Stopwatch & Timer** _(open: several timers, alarm in the background)_
+- [~] **Stopwatch & Timer** _(multiple timers; open: alarm in the background)_
   - Lap times
   - Split times
   - Countdown timer
@@ -693,7 +693,7 @@
 
 ### UI/UX Improvements
 
-- [~] **Onboarding** _(the tour opens from Help; open: showing it on first launch)_
+- [x] **Onboarding**
 
   - Welcome screens
   - Feature highlights
@@ -715,7 +715,7 @@
   - Recent searches
   - Suggested searches
 
-- [~] **History** _(search and copy for the calculator; open: other pages, deleting single entries, favorites)_
+- [~] **History** _(search, copy, single-entry delete and persistent favorites for the calculator; open: other pages)_
   - Calculation history (all pages)
   - History search/filter
   - Export history
@@ -799,7 +799,7 @@
   - Limit calculator
   - Series calculator (convergence tests)
 
-- [~] **Linear Algebra** _(open: pivoting, LU fails when a pivot is zero)_
+- [x] **Linear Algebra**
 
   - Matrix rank
   - Eigenvalues/Eigenvectors
@@ -807,7 +807,7 @@
   - LU decomposition
   - QR decomposition
 
-- [~] **Graph Plotter** _(two functions, tracer, zoom, roots, intersections; open: more functions, image export)_
+- [~] **Graph Plotter** _(up to 6 functions, tracer, zoom, roots, intersections; open: image export)_
   - 2D function plotting
   - Multiple functions
   - Zoom/Pan
@@ -823,7 +823,7 @@
   - Bit manipulation
   - Binary visualization
 
-- [~] **Boolean Algebra** _(open: simplification, Karnaugh maps)_
+- [x] **Boolean Algebra**
 
   - Truth tables
   - Logic gate simulator

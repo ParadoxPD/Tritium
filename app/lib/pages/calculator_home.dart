@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:app/models/app_settings.dart';
+import 'package:app/pages/help_page.dart';
 import 'package:app/pages/page_info.dart';
 import 'package:app/services/app_settings_service.dart';
 import 'package:app/services/floating_window.dart';
@@ -7,6 +10,7 @@ import 'package:app/widgets/common.dart';
 import 'package:app/widgets/quick_access_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// The app shell: the selected page and the navigation around it.
 ///
@@ -32,10 +36,20 @@ class _CalculatorHomeState extends State<CalculatorHome> {
     onPause: FloatingWindow.refresh,
   );
 
+  static const _keyOnboarding = 'has_seen_onboarding_v1';
+
   @override
   void initState() {
     super.initState();
     _lifecycle; // Late fields start on first use.
+    unawaited(_maybeShowOnboarding());
+  }
+
+  Future<void> _maybeShowOnboarding() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted || (prefs.getBool(_keyOnboarding) ?? false)) return;
+    await prefs.setBool(_keyOnboarding, true);
+    if (mounted) await showOnboardingDialog(context);
   }
 
   @override

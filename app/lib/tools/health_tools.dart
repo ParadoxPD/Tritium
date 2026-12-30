@@ -27,10 +27,14 @@ final healthTools = [
       ToolField.choice('Units', ['Metric (kg, cm)', 'Imperial (lb, in)']),
       const ToolField.number('Weight', '70'),
       const ToolField.number('Height', '175'),
+      ToolField.choice('Sex', ['Male', 'Female']),
+      const ToolField.whole('Age', '30', min: 2, max: 120),
     ],
     (i) {
       final (weight, height) = (i.number(1), i.number(2));
       final isImperial = i.flag(0);
+      final isMale = !i.flag(3);
+      final age = i.whole(4);
       final bmi = isImperial
           ? _service.bmiImperial(weightLb: weight, heightIn: height)
           : _service.bmiMetric(weightKg: weight, heightCm: height);
@@ -44,13 +48,18 @@ final healthTools = [
           ? ((bmi - 15) / 25 * 10).clamp(0.0, 10.0).round()
           : 10;
       final scale = '[${'─' * pos}●${'─' * (10 - pos)}]';
+      final bodyFat = (1.20 * bmi + 0.23 * age - 10.8 * (isMale ? 1 : 0) - 5.4)
+          .clamp(0.0, 100.0);
       return {
         'BMI': bmi,
-        'Category': _service.bmiCategory(bmi),
+        'Category': age < 18
+            ? '${_service.bmiCategory(bmi)} (adult scale; use pediatric chart)'
+            : _service.bmiCategory(bmi),
         'Scale (15–40)': scale,
         'Healthy weight':
             '${(low * perKg).toStringAsFixed(1)} – '
             '${(high * perKg).toStringAsFixed(1)} $unit',
+        'Est. body fat (Deurenberg)': '${bodyFat.toStringAsFixed(1)}%',
       };
     },
   ),

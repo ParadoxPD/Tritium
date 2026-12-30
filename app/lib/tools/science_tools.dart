@@ -5,6 +5,7 @@ import 'package:app/core/engine.dart';
 import 'package:app/core/engine_result.dart';
 import 'package:app/core/eval_context.dart';
 import 'package:app/core/eval_types.dart';
+import 'package:app/core/math/linear_algebra.dart' as la;
 import 'package:app/services/science_service.dart';
 import 'package:app/tools/tool.dart';
 
@@ -246,24 +247,32 @@ final scienceTools = [
     (i) {
       final expr = i.text(0).trim();
       if (expr.isEmpty) throw ArgumentError('Enter a boolean expression');
-      final minterms = <String>[];
+      final minterms = <int>[];
       final out = <String, Object?>{};
-      for (final a in [false, true]) {
-        for (final b in [false, true]) {
-          for (final c in [false, true]) {
-            final v = _evalBool(expr, {'A': a, 'B': b, 'C': c});
-            out['A=${a ? 1 : 0} B=${b ? 1 : 0} C=${c ? 1 : 0}'] = v ? 1 : 0;
-            if (v) {
-              minterms.add(
-                '${a ? 'A' : '!A'}&${b ? 'B' : '!B'}&${c ? 'C' : '!C'}',
-              );
-            }
-          }
-        }
+      for (var m = 0; m < 8; m++) {
+        final a = (m & 4) != 0;
+        final b = (m & 2) != 0;
+        final c = (m & 1) != 0;
+        final v = _evalBool(expr, {'A': a, 'B': b, 'C': c});
+        out['A=${a ? 1 : 0} B=${b ? 1 : 0} C=${c ? 1 : 0}'] = v ? 1 : 0;
+        if (v) minterms.add(m);
       }
+      int cell(int m) => minterms.contains(m) ? 1 : 0;
+      out['Karnaugh Map (A\\BC)'] =
+          '      00  01  11  10\n'
+          'A=0:   ${cell(0)}   ${cell(1)}   ${cell(3)}   ${cell(2)}\n'
+          'A=1:   ${cell(4)}   ${cell(5)}   ${cell(7)}   ${cell(6)}';
+      out['Simplified SOP'] = _simplifyBool3(minterms);
       out['Canonical SOP'] = minterms.isEmpty
           ? '0 (Contradiction)'
-          : (minterms.length == 8 ? '1 (Tautology)' : minterms.join(' | '));
+          : (minterms.length == 8
+                ? '1 (Tautology)'
+                : [
+                    for (final m in minterms)
+                      '${(m & 4) != 0 ? 'A' : '!A'}&'
+                          '${(m & 2) != 0 ? 'B' : '!B'}&'
+                          '${(m & 1) != 0 ? 'C' : '!C'}',
+                  ].join(' | '));
       return out;
     },
   ),
@@ -476,28 +485,9 @@ final scienceTools = [
       final a = [
         for (final r in rows) [for (final v in r) v!],
       ];
-      // Doolittle LU decomposition without pivoting.
-      final l = List.generate(n, (r) => List.filled(n, 0.0));
-      final u = List.generate(n, (r) => List.filled(n, 0.0));
-      for (var k = 0; k < n; k++) {
-        l[k][k] = 1;
-        for (var j = k; j < n; j++) {
-          var sum = 0.0;
-          for (var s = 0; s < k; s++) {
-            sum += l[k][s] * u[s][j];
-          }
-          u[k][j] = a[k][j] - sum;
-        }
-        if (u[k][k].abs() < 1e-12) {
-          throw ArgumentError('Matrix needs pivoting (zero pivot in LU)');
-        }
-        for (var r = k + 1; r < n; r++) {
-          var sum = 0.0;
-          for (var s = 0; s < k; s++) {
-            sum += l[r][s] * u[s][k];
-          }
-          l[r][k] = (a[r][k] - sum) / u[k][k];
-        }
+      final lu = la.luDecomposition(a);
+      if (lu == null) {
+        throw ArgumentError('Matrix is singular (cannot compute LU)');
       }
       // Classical Gram-Schmidt QR decomposition.
       final q = List.generate(n, (r) => List.filled(n, 0.0));
@@ -524,10 +514,72 @@ final scienceTools = [
       String fmt(List<List<double>> m) => m
           .map((r) => '[${r.map((x) => x.toStringAsFixed(3)).join(', ')}]')
           .join('\n');
-      return {'L': fmt(l), 'U': fmt(u), 'Q': fmt(q), 'R': fmt(rm)};
+      return {
+        'P (PA = LU)': fmt(lu.p),
+        'L': fmt(lu.l),
+        'U': fmt(lu.u),
+        'Q': fmt(q),
+        'R': fmt(rm),
+      };
     },
   ),
 ];
+
+/// Simplifies a 3-variable (A, B, C) boolean function given its true [minterms]
+/// (`0..7`) into a minimal sum-of-products expression.
+String _simplifyBool3(List<int> minterms) {
+  if (minterms.isEmpty) return '0';
+  if (minterms.length == 8) return '1';
+  var current = <(int, int)>{for (final m in minterms) (m, 0)};
+  final primes = <(int, int)>{};
+  while (current.isNotEmpty) {
+    final next = <(int, int)>{};
+    final used = <(int, int)>{};
+    final list = current.toList();
+    for (var i = 0; i < list.length; i++) {
+      for (var j = i + 1; j < list.length; j++) {
+        final (b1, m1) = list[i];
+        final (b2, m2) = list[j];
+        if (m1 != m2) continue;
+        final diff = b1 ^ b2;
+        if (diff != 0 && (diff & (diff - 1)) == 0) {
+          used
+            ..add(list[i])
+            ..add(list[j]);
+          next.add((b1 & ~diff, m1 | diff));
+        }
+      }
+    }
+    for (final term in list) {
+      if (!used.contains(term)) primes.add(term);
+    }
+    current = next;
+  }
+  bool covers((int, int) term, int m) => (m & ~term.$2) == term.$1;
+  final uncovered = minterms.toSet();
+  final chosen = <(int, int)>[];
+  while (uncovered.isNotEmpty) {
+    final best = primes.reduce((a, b) {
+      final ca = uncovered.where((m) => covers(a, m)).length;
+      final cb = uncovered.where((m) => covers(b, m)).length;
+      return ca >= cb ? a : b;
+    });
+    chosen.add(best);
+    uncovered.removeWhere((m) => covers(best, m));
+  }
+  String format((int, int) term) {
+    const names = ['A', 'B', 'C'];
+    final parts = <String>[];
+    for (var bit = 0; bit < 3; bit++) {
+      final flag = 1 << (2 - bit);
+      if ((term.$2 & flag) != 0) continue;
+      parts.add((term.$1 & flag) != 0 ? names[bit] : '!${names[bit]}');
+    }
+    return parts.join('&');
+  }
+
+  return chosen.map(format).join(' | ');
+}
 
 const _resistorColors = [
   '0 – Black',

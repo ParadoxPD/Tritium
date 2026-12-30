@@ -18,31 +18,51 @@ class StopwatchTimerPage extends StatefulWidget {
   State<StopwatchTimerPage> createState() => _StopwatchTimerPageState();
 }
 
+class _TimerEntry {
+  final Countdown countdown;
+  final TextEditingController minutes;
+  final TextEditingController seconds;
+  bool wasRunning = false;
+
+  _TimerEntry({int initialMinutes = 5})
+    : countdown = Countdown(Duration(minutes: initialMinutes)),
+      minutes = TextEditingController(text: '$initialMinutes'),
+      seconds = TextEditingController(text: '0');
+
+  void dispose() {
+    minutes.dispose();
+    seconds.dispose();
+  }
+}
+
 class _StopwatchTimerPageState extends State<StopwatchTimerPage> {
   static const _refreshInterval = Duration(milliseconds: 100);
+  static const _maxTimers = 6;
 
   final _stopwatch = LapStopwatch();
-  final _countdown = Countdown(const Duration(minutes: 5));
-  final _minutes = TextEditingController(text: '5');
-  final _seconds = TextEditingController(text: '0');
+  final List<_TimerEntry> _timers = [_TimerEntry()];
 
   /// Redraws the page while something runs; null otherwise.
   Timer? _ticker;
-  bool _wasCountingDown = false;
 
   @override
   void dispose() {
     _ticker?.cancel();
-    _minutes.dispose();
-    _seconds.dispose();
+    for (final timer in _timers) {
+      timer.dispose();
+    }
     super.dispose();
   }
 
   /// Applies [change] and starts or stops the redrawing to match.
   void _update(VoidCallback change) {
     setState(change);
-    _wasCountingDown = _countdown.isRunning;
-    if (_stopwatch.isRunning || _countdown.isRunning) {
+    var anyRunning = _stopwatch.isRunning;
+    for (final timer in _timers) {
+      timer.wasRunning = timer.countdown.isRunning;
+      if (timer.wasRunning) anyRunning = true;
+    }
+    if (anyRunning) {
       _ticker ??= Timer.periodic(_refreshInterval, (_) => _onTick());
     } else {
       _ticker?.cancel();
@@ -51,27 +71,52 @@ class _StopwatchTimerPageState extends State<StopwatchTimerPage> {
   }
 
   void _onTick() {
-    if (_wasCountingDown && _countdown.isFinished) {
+    if (_timers.any((t) => t.wasRunning && t.countdown.isFinished)) {
       SystemSound.play(SystemSoundType.alert);
       HapticFeedback.vibrate();
     }
     _update(() {});
   }
 
-  void _resetCountdown() {
+  void _resetCountdown(_TimerEntry timer) {
     int read(TextEditingController field, int max) =>
         (int.tryParse(field.text.trim()) ?? 0).clamp(0, max);
     _update(
-      () => _countdown.reset(
-        Duration(minutes: read(_minutes, 999), seconds: read(_seconds, 59)),
+      () => timer.countdown.reset(
+        Duration(
+          minutes: read(timer.minutes, 999),
+          seconds: read(timer.seconds, 59),
+        ),
       ),
     );
+  }
+
+  void _addTimer() {
+    if (_timers.length >= _maxTimers) return;
+    _update(() => _timers.add(_TimerEntry(initialMinutes: 1)));
+  }
+
+  void _removeTimer(int index) {
+    final removed = _timers.removeAt(index);
+    removed.dispose();
+    _update(() {});
   }
 
   @override
   Widget build(BuildContext context) => ModePage(
     title: 'Stopwatch & Timer',
-    child: TwoPane(first: [_stopwatchCard()], second: [_countdownCard()]),
+    child: TwoPane(
+      first: [_stopwatchCard()],
+      second: [
+        for (var i = 0; i < _timers.length; i++) _countdownCard(i),
+        if (_timers.length < _maxTimers)
+          OutlinedButton.icon(
+            onPressed: _addTimer,
+            icon: const Icon(Icons.add),
+            label: const Text('Add timer'),
+          ),
+      ],
+    ),
   );
 
   Widget _stopwatchCard() {
@@ -107,17 +152,24 @@ class _StopwatchTimerPageState extends State<StopwatchTimerPage> {
     );
   }
 
-  Widget _countdownCard() {
+  Widget _countdownCard(int index) {
     final theme = context.watch<ThemeProvider>().currentTheme;
+    final timer = _timers[index];
+    final countdown = timer.countdown;
+    final displayKey = index == 0
+        ? const ValueKey('timer display')
+        : ValueKey('timer display ${index + 1}');
     return SectionCard(
-      title: 'Countdown Timer',
+      title: _timers.length == 1
+          ? 'Countdown Timer'
+          : 'Countdown Timer ${index + 1}',
       child: Gaps([
         _time(
-          _countdown.remaining,
-          const ValueKey('timer display'),
-          color: _countdown.isFinished ? theme.error : theme.primary,
+          countdown.remaining,
+          displayKey,
+          color: countdown.isFinished ? theme.error : theme.primary,
         ),
-        if (_countdown.isFinished)
+        if (countdown.isFinished)
           Semantics(
             liveRegion: true,
             child: const Text('Time is up', textAlign: TextAlign.center),
@@ -126,27 +178,32 @@ class _StopwatchTimerPageState extends State<StopwatchTimerPage> {
           spacing: 12,
           children: [
             for (final (label, field) in [
-              ('Minutes', _minutes),
-              ('Seconds', _seconds),
+              ('Minutes', timer.minutes),
+              ('Seconds', timer.seconds),
             ])
               Expanded(
                 child: NumberField(
                   controller: field,
                   label: label,
-                  onChanged: (_) => _resetCountdown(),
+                  onChanged: (_) => _resetCountdown(timer),
                 ),
               ),
           ],
         ),
         _buttons([
           FilledButton(
-            onPressed: () => _update(_countdown.toggle),
-            child: Text(_countdown.isRunning ? 'Pause timer' : 'Start timer'),
+            onPressed: () => _update(countdown.toggle),
+            child: Text(countdown.isRunning ? 'Pause timer' : 'Start timer'),
           ),
           OutlinedButton(
-            onPressed: _resetCountdown,
+            onPressed: () => _resetCountdown(timer),
             child: const Text('Reset timer'),
           ),
+          if (index > 0)
+            OutlinedButton(
+              onPressed: () => _removeTimer(index),
+              child: const Text('Remove'),
+            ),
         ]),
       ]),
     );

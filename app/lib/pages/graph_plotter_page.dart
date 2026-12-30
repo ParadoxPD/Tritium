@@ -27,9 +27,12 @@ class GraphPlotterPage extends StatefulWidget {
 class _GraphPlotterPageState extends State<GraphPlotterPage> {
   static const _maxShown = 8;
   static const _samples = 300;
+  static const _names = ['f(x)', 'g(x)', 'h(x)', 'p(x)', 'q(x)', 'r(x)'];
 
-  final _f = TextEditingController(text: 'sin(x)');
-  final _g = TextEditingController();
+  final List<TextEditingController> _controllers = [
+    TextEditingController(text: 'sin(x)'),
+    TextEditingController(),
+  ];
   GraphView _view = const GraphView();
 
   // Computed only when an input changes, because sampling is the slow part.
@@ -45,23 +48,43 @@ class _GraphPlotterPageState extends State<GraphPlotterPage> {
 
   @override
   void dispose() {
-    _f.dispose();
-    _g.dispose();
+    for (final controller in _controllers) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
-  void _compute() {
+  List<Color> _palette(BuildContext context) {
     final theme = context.read<ThemeProvider>().currentTheme;
-    final (f, g) = (_function(_f.text), _function(_g.text));
-    GraphCurve curve(String name, PartialFunction f, Color color) => (
-      name: name,
-      f: f,
-      points: sampleCurve(f, _view.left, _view.right, steps: _samples),
-      color: color,
-    );
-    final fCurve = f == null ? null : curve('f(x)', f, theme.primary);
-    final gCurve = g == null ? null : curve('g(x)', g, theme.accent);
-    _curves = [?fCurve, ?gCurve];
+    return [
+      theme.primary,
+      theme.accent,
+      theme.success,
+      theme.warning,
+      theme.error,
+      theme.secondary,
+    ];
+  }
+
+  void _compute() {
+    final colors = _palette(context);
+    final curves = <GraphCurve>[];
+    GraphCurve? fCurve;
+    GraphCurve? gCurve;
+    for (var i = 0; i < _controllers.length; i++) {
+      final f = _function(_controllers[i].text);
+      if (f == null) continue;
+      final curve = (
+        name: _names[i],
+        f: f,
+        points: sampleCurve(f, _view.left, _view.right, steps: _samples),
+        color: colors[i % colors.length],
+      );
+      curves.add(curve);
+      if (i == 0) fCurve = curve;
+      if (i == 1) gCurve = curve;
+    }
+    _curves = curves;
     _roots = [
       if (fCurve != null)
         for (final x in findRoots(fCurve.f, fCurve.points)) (x: x, y: 0),
@@ -71,6 +94,17 @@ class _GraphPlotterPageState extends State<GraphPlotterPage> {
         for (final x in _crossings(fCurve, gCurve))
           if (fCurve.f(x) case final y?) (x: x, y: y),
     ];
+  }
+
+  void _addFunction() {
+    if (_controllers.length >= _names.length) return;
+    setState(() => _controllers.add(TextEditingController()));
+  }
+
+  void _removeFunction(int index) {
+    final removed = _controllers.removeAt(index);
+    removed.dispose();
+    _show(_view);
   }
 
   /// Where the two curves meet: the roots of their difference.
@@ -161,8 +195,19 @@ class _GraphPlotterPageState extends State<GraphPlotterPage> {
           SectionCard(
             title: 'Functions',
             child: Gaps([
-              _formulaField('f(x)', _f, theme.primary),
-              _formulaField('g(x)', _g, theme.accent),
+              for (var i = 0; i < _controllers.length; i++)
+                _formulaField(
+                  _names[i],
+                  _controllers[i],
+                  _palette(context)[i % _names.length],
+                  onRemove: i >= 2 ? () => _removeFunction(i) : null,
+                ),
+              if (_controllers.length < _names.length)
+                OutlinedButton.icon(
+                  onPressed: _addFunction,
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add function'),
+                ),
             ]),
           ),
           if (_roots.isNotEmpty)
@@ -182,14 +227,22 @@ class _GraphPlotterPageState extends State<GraphPlotterPage> {
   Widget _formulaField(
     String label,
     TextEditingController controller,
-    Color color,
-  ) => TextField(
+    Color color, {
+    VoidCallback? onRemove,
+  }) => TextField(
     controller: controller,
     decoration: InputDecoration(
       labelText: label,
       hintText: 'x^2 - 4',
       errorText: _errorIn(controller.text),
       prefixIcon: Icon(Icons.show_chart, color: color),
+      suffixIcon: onRemove == null
+          ? null
+          : IconButton(
+              icon: const Icon(Icons.close),
+              tooltip: 'Remove $label',
+              onPressed: onRemove,
+            ),
     ),
     onChanged: (_) => _show(_view),
   );

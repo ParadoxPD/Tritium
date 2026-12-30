@@ -27,6 +27,7 @@ class AppDriver {
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues({
       'app_settings_v1': settings.toJson(),
+      'has_seen_onboarding_v1': true,
       ...saved,
     });
     final app = await createApp();

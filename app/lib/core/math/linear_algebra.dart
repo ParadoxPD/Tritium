@@ -68,6 +68,38 @@ double determinant(Matrix a) {
 /// Inverse of square [a], or null when it is singular.
 Matrix? inverse(Matrix a) => solve(a, identity(a.length));
 
+/// LU decomposition with partial pivoting: `P * a = L * U`.
+///
+/// Returns null when [a] is singular.
+({Matrix p, Matrix l, Matrix u})? luDecomposition(Matrix a) {
+  final n = a.length;
+  final u = _copy(a);
+  final l = identity(n);
+  final p = identity(n);
+  for (var k = 0; k < n; k++) {
+    final pivot = _pivotRow(u, k, k);
+    if (u[pivot][k].abs() <= n * machineEpsilon) return null;
+    if (pivot != k) {
+      _swapRows(u, pivot, k);
+      _swapRows(p, pivot, k);
+      for (var j = 0; j < k; j++) {
+        final swap = l[pivot][j];
+        l[pivot][j] = l[k][j];
+        l[k][j] = swap;
+      }
+    }
+    for (var i = k + 1; i < n; i++) {
+      final factor = u[i][k] / u[k][k];
+      l[i][k] = factor;
+      u[i][k] = 0;
+      for (var j = k + 1; j < n; j++) {
+        u[i][j] = addSnapped(u[i][j], -factor * u[k][j]);
+      }
+    }
+  }
+  return (p: p, l: l, u: u);
+}
+
 /// Solves `a * x = b` for square [a], or returns null when [a] is singular.
 ///
 /// [b] may have several columns, one per right-hand side. Rows are first

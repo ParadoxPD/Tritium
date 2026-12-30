@@ -116,6 +116,7 @@
 
 ### Home Screen Widgets
 
+- [x] **Floating Calculator** over other apps (Android)
 - [x] **Mini Calculator Widget**
 
   - Basic operations (+, -, ×, ÷)
@@ -977,7 +978,7 @@
 
 ## 🎯 WHAT IS NEXT
 
-1. Release signing for the stores
+1. Release key for the stores (`make keystore`)
 2. Live currency rates, with a cache for offline use
 3. In-app help for each tool
 4. Graph plotter

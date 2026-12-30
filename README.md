@@ -35,6 +35,7 @@ A free, open-source calculator built with Flutter: a scientific calculator in th
 - Layouts for phones, tablets, landscape and split screen
 - Precision, number format, angle unit, unit system, and the order of the pages
 - Light and dark calculator widgets for the Android home screen
+- A floating calculator that stays on top of other apps (Android)
 
 Currency conversion uses an exchange rate that you enter; the app never goes online.
 
@@ -49,7 +50,17 @@ flutter pub get
 flutter run
 ```
 
-To build a release, run `flutter build` with `apk`, `appbundle`, `ios`, `web`, `windows`, `macos` or `linux`. Android release builds are signed with the debug key until you configure your own in `app/android/app/build.gradle.kts`, which a store release needs.
+On macOS and Linux, the `Makefile` in the main folder has a command for every task. Run `make` for the full list; these are the common ones:
+
+| Command | What it does |
+| --- | --- |
+| `make run` | Debug on a device (`DEVICE=id` to choose one) |
+| `make run-phone`, `make run-emulator` | Debug on the phone or emulator set at the top of the `Makefile` |
+| `make check` | Formatting, analysis and tests |
+| `make apk` | Release APK in `release/` |
+| `make install` | The same, and install it over USB |
+
+For other platforms, run `flutter build` in `app` with `ios`, `web`, `windows`, `macos` or `linux`.
 
 ## Using the calculator
 
@@ -66,7 +77,12 @@ Press `Sci` to switch to the scientific keypad.
 | Clear everything | `AC`, or hold `DEL` |
 | Open statistics, tables, equations or vectors | `MODE` |
 
-How expressions are read:
+### Floating calculator
+
+Tap the picture-in-picture button above the result. The first time, Android asks you to allow Tritium to display over other apps. Drag the title bar to move the window. Its buttons copy the result, collapse the window, open the app and close the window. Calculations in the window are not added to the history.
+
+### How expressions are read
+
 
 | Input | Result | Why |
 | --- | --- | --- |
@@ -81,17 +97,25 @@ How expressions are read:
 
 ## Development
 
-Run these in `app/`; all three should pass before a commit:
-
-```bash
-dart format lib test
-flutter analyze
-flutter test
-```
-
-Use `flutter test --coverage` for a coverage report in `coverage/lcov.info`. The tests of the Android widget run with `./gradlew :app:testDebugUnitTest` in `app/android`, after a first Android build.
+Run `make check` before a commit. `make coverage` also measures the test coverage, and `make test-android` tests the Android widget. GitHub runs the same checks for every push to `main` and every pull request.
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the structure and how to add a tool, function, page or theme.
+
+### Releases
+
+Versions follow the git tags, such as `v0.3.0` or `v0.3.0-beta.1`. There are three ways to make a release:
+
+- On GitHub, open **Actions > Release > Run workflow** and choose which part of the version goes up and the channel.
+- Run `make release BUMP=minor CHANNEL=beta`, which starts the same workflow. `make next-version BUMP=minor CHANNEL=beta` shows the version first.
+- Push a tag, to release exactly that version.
+
+The workflow runs all checks, builds and signs the APK, and publishes it with its checksum and a list of changes. Alpha, beta and rc versions are marked as pre-releases.
+
+It needs a signing key, which you set up once:
+
+1. Run `make keystore` and create `key.properties` as it explains.
+2. Run `make signing-secrets` to store the key in the repository's secrets.
+3. Back up the keystore and its password. Without them you cannot publish updates that install over earlier versions.
 
 ### Contributing
 

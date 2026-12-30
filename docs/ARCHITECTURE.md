@@ -117,6 +117,28 @@ Build main pages from `AppPage`, and screens opened on top of them from `ModePag
 
 The light and dark widgets run without Flutter, so they cannot use the Dart engine. `WidgetCalculator.kt` is a small evaluator with the same precedence rules for the keys the widget has. It differs in two ways: it has no complex numbers, and a number before `√` multiplies the root. If you change precedence in the parser, change it here too.
 
+## Floating calculator
+
+Android's own picture-in-picture shows a window but does not pass touches to it, so the floating calculator is an overlay window.
+
+```mermaid
+flowchart LR
+  app["App: CalculatorDisplay"] -- "open, refresh" --> activity["MainActivity.kt"]
+  activity --> service["FloatingCalculatorService.kt"]
+  service -- "runs floatingMain" --> window["Second Flutter engine: FloatingApp"]
+  window -- "copy, setCollapsed, openApp, close" --> service
+```
+
+- **Two engines.** The window has its own Dart memory and shares only the saved data with the app. It reads the theme, settings and memory variables when it opens and writes nothing, so neither can overwrite the other.
+- **Changes in the app.** When the user leaves the app, `refresh` makes an open window read the theme and settings again.
+- **Division of work.** Kotlin owns the window: position, dragging, size, clipboard and vibration. Dart draws the content and follows the height it is given.
+- **Shared values.** The channel name, `floatingMain` and the height of the title bar exist on both sides. `floating_test.dart` checks that they match.
+- **Google Play.** The `specialUse` foreground service must be explained in the Play Console when the app is submitted.
+
+## Builds and releases
+
+The `Makefile` is the one place for commands; the sessionizer and the GitHub workflows call it. `scripts/next_version.sh` works out the next version from the tags, and the version code is the number of commits. `.github/workflows/release.yml` describes the release steps.
+
 ## Adding things
 
 **A tool:** add a `Tool` to the list of its category in `lib/tools/`. It then appears in the list and in search, and gets a form. `tools_test.dart` runs every tool with its example values and with extreme input. Never change the `id` of an existing tool, because favorites are saved by it.
@@ -144,6 +166,7 @@ Tool(
 | `test/state/` | State classes; every keypad key |
 | `test/tools_test.dart` | Every tool |
 | `test/widget/*_flow_test.dart` | What a user does on each page, in the real app |
+| `test/widget/floating_test.dart` | The floating calculator and its calls to Android |
 | `test/widget/responsive_test.dart` | Every page at phone, tablet and split-screen sizes, with normal and large text. An overflow fails the test. |
 | `android/app/src/test/` | The home-screen widget's calculator |
 

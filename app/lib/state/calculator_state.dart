@@ -2,6 +2,7 @@ import 'package:app/core/engine.dart';
 import 'package:app/core/engine_result.dart';
 import 'package:app/core/eval_context.dart';
 import 'package:app/services/logging_service.dart';
+import 'package:app/services/app_settings_service.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -9,6 +10,7 @@ enum CalculatorUIMode { scientific, basic }
 
 class CalculatorState extends ChangeNotifier {
   final EvaluationEngine _engine;
+  final AppSettingsService? _settingsService;
   final TextEditingController controller = TextEditingController();
   final ScrollController textScrollController = ScrollController();
 
@@ -26,7 +28,8 @@ class CalculatorState extends ChangeNotifier {
   bool isHyp = false;
   bool isStoreMode = false;
 
-  CalculatorState(this._engine) {
+  CalculatorState(this._engine, {AppSettingsService? settingsService})
+    : _settingsService = settingsService {
     _loadSettings();
   }
   String get display => _display;
@@ -35,6 +38,9 @@ class CalculatorState extends ChangeNotifier {
 
   void setAngleMode(AngleMode mode) {
     _context = _context.copyWith(angleMode: mode);
+    _settingsService?.updateCalculator(
+      (current) => current.copyWith(defaultAngleMode: mode),
+    );
     saveSettings();
     notifyListeners();
   }
@@ -283,6 +289,11 @@ class CalculatorState extends ChangeNotifier {
   }
 
   Future<void> _loadSettings() async {
+    final settingsAngle = _settingsService?.settings.calculator.defaultAngleMode;
+    if (settingsAngle != null) {
+      _context = _context.copyWith(angleMode: settingsAngle);
+    }
+
     final prefs = await SharedPreferences.getInstance();
 
     // Load UI Mode
@@ -293,9 +304,9 @@ class CalculatorState extends ChangeNotifier {
       );
     }
 
-    // Load Angle Mode
+    // Load Angle Mode (fallback for older installs)
     final savedAngle = prefs.getString(_keyAngleMode);
-    if (savedAngle != null) {
+    if (savedAngle != null && settingsAngle == null) {
       final mode = AngleMode.values.firstWhere((e) => e.name == savedAngle);
       _context = _context.copyWith(angleMode: mode);
     }

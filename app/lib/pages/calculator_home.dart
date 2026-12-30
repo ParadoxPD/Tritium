@@ -1,15 +1,19 @@
 import 'package:app/core/engine.dart';
+import 'package:app/models/app_settings.dart';
+import 'package:app/services/app_settings_service.dart';
 import 'package:app/services/calculator_service.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'scientific_calculator_page.dart';
-import 'modulo_calculator_page.dart';
-import 'matrix_calculator_page.dart';
+
+import '../state/calculator_state.dart';
+import '../theme/theme_provider.dart';
 import 'base_n_calculator_page.dart';
 import 'conversion_page.dart';
 import 'custom_functions_page.dart';
-import '../state/calculator_state.dart';
-import '../theme/theme_provider.dart';
+import 'matrix_calculator_page.dart';
+import 'modulo_calculator_page.dart';
+import 'scientific_calculator_page.dart';
+import 'settings_page.dart';
 
 class CalculatorHome extends StatefulWidget {
   const CalculatorHome({super.key});
@@ -20,12 +24,9 @@ class CalculatorHome extends StatefulWidget {
 
 class _CalculatorHomeState extends State<CalculatorHome> {
   int _selectedIndex = 0;
-
-  // Don't use 'late final' - just use nullable with lazy initialization
   CalculatorService? _calculatorService;
 
   CalculatorService _getCalculatorService(BuildContext context) {
-    // Lazy initialization - only create once
     if (_calculatorService == null) {
       final engine = context.read<EvaluationEngine>();
       _calculatorService = CalculatorService(engine);
@@ -36,20 +37,30 @@ class _CalculatorHomeState extends State<CalculatorHome> {
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>().currentTheme;
+    final settingsService = context.watch<AppSettingsService>();
+    final visiblePages = settingsService.visiblePages();
     final calculatorService = _getCalculatorService(context);
+
+    if (_selectedIndex >= visiblePages.length) {
+      _selectedIndex = 0;
+    }
 
     return MultiProvider(
       providers: [
-        // FunctionService and EvaluationEngine are already provided from main.dart
         Provider<CalculatorService>.value(value: calculatorService),
-        // ConversionService is already provided from main.dart
         ChangeNotifierProvider(
-          create: (_) => CalculatorState(context.read<EvaluationEngine>()),
+          create: (_) => CalculatorState(
+            context.read<EvaluationEngine>(),
+            settingsService: context.read<AppSettingsService>(),
+          ),
         ),
       ],
       child: Scaffold(
         body: SafeArea(
-          child: IndexedStack(index: _selectedIndex, children: _pages),
+          child: IndexedStack(
+            index: _selectedIndex,
+            children: visiblePages.map(_pageForId).toList(),
+          ),
         ),
         backgroundColor: theme.background,
         bottomNavigationBar: Container(
@@ -79,48 +90,55 @@ class _CalculatorHomeState extends State<CalculatorHome> {
               type: BottomNavigationBarType.fixed,
               elevation: 0,
               items: [
-                _buildNavItem(
-                  icon: Icons.calculate,
-                  label: 'Calculator',
-                  isSelected: _selectedIndex == 0,
-                  theme: theme,
-                ),
-                _buildNavItem(
-                  icon: Icons.percent,
-                  label: 'Modulo',
-                  isSelected: _selectedIndex == 1,
-                  theme: theme,
-                ),
-                _buildNavItem(
-                  icon: Icons.grid_on,
-                  label: 'Matrix',
-                  isSelected: _selectedIndex == 2,
-                  theme: theme,
-                ),
-                _buildNavItem(
-                  icon: Icons.tag,
-                  label: 'Base N',
-                  isSelected: _selectedIndex == 3,
-                  theme: theme,
-                ),
-                _buildNavItem(
-                  icon: Icons.swap_horiz,
-                  label: 'Convert',
-                  isSelected: _selectedIndex == 4,
-                  theme: theme,
-                ),
-                _buildNavItem(
-                  icon: Icons.functions,
-                  label: 'Functions',
-                  isSelected: _selectedIndex == 5,
-                  theme: theme,
-                ),
+                for (int i = 0; i < visiblePages.length; i++)
+                  _buildNavItem(
+                    icon: _iconForPage(visiblePages[i]),
+                    label: _labelForPage(visiblePages[i]),
+                    isSelected: _selectedIndex == i,
+                    theme: theme,
+                  ),
               ],
             ),
           ),
         ),
       ),
     );
+  }
+
+  Widget _pageForId(CalculatorPageId page) {
+    return switch (page) {
+      CalculatorPageId.scientific => const ScientificCalculatorPage(),
+      CalculatorPageId.modulo => const ModuloCalculatorPage(),
+      CalculatorPageId.matrix => const MatrixCalculatorPage(),
+      CalculatorPageId.baseN => const BaseNCalculatorPage(),
+      CalculatorPageId.conversion => const ConversionPage(),
+      CalculatorPageId.functions => const CustomFunctionsPage(),
+      CalculatorPageId.settings => const SettingsPage(),
+    };
+  }
+
+  IconData _iconForPage(CalculatorPageId page) {
+    return switch (page) {
+      CalculatorPageId.scientific => Icons.calculate,
+      CalculatorPageId.modulo => Icons.percent,
+      CalculatorPageId.matrix => Icons.grid_on,
+      CalculatorPageId.baseN => Icons.tag,
+      CalculatorPageId.conversion => Icons.swap_horiz,
+      CalculatorPageId.functions => Icons.functions,
+      CalculatorPageId.settings => Icons.settings,
+    };
+  }
+
+  String _labelForPage(CalculatorPageId page) {
+    return switch (page) {
+      CalculatorPageId.scientific => 'Calculator',
+      CalculatorPageId.modulo => 'Modulo',
+      CalculatorPageId.matrix => 'Matrix',
+      CalculatorPageId.baseN => 'Base N',
+      CalculatorPageId.conversion => 'Convert',
+      CalculatorPageId.functions => 'Functions',
+      CalculatorPageId.settings => 'Settings',
+    };
   }
 
   BottomNavigationBarItem _buildNavItem({
@@ -147,13 +165,4 @@ class _CalculatorHomeState extends State<CalculatorHome> {
       label: label,
     );
   }
-
-  List<Widget> get _pages => [
-    const ScientificCalculatorPage(),
-    const ModuloCalculatorPage(),
-    const MatrixCalculatorPage(),
-    const BaseNCalculatorPage(),
-    const ConversionPage(),
-    const CustomFunctionsPage(),
-  ];
 }

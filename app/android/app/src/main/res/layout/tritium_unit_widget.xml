@@ -23,11 +23,22 @@
             android:background="@drawable/widget_button_bg_dark" />
 
         <Button
+            android:id="@+id/unit_sign"
+            android:layout_width="40dp"
+            android:layout_height="34dp"
+            android:layout_marginStart="4dp"
+            android:contentDescription="Change sign"
+            android:text="±"
+            android:textSize="14sp"
+            android:textColor="#FFFFFFFF"
+            android:background="@drawable/widget_button_bg_dark" />
+
+        <Button
             android:id="@+id/unit_swap"
             android:layout_width="40dp"
             android:layout_height="34dp"
             android:layout_marginStart="4dp"
-            android:text="⇄"
+            android:contentDescription="Swap units" android:text="⇄"
             android:textSize="14sp"
             android:textColor="#FFFFFFFF"
             android:background="@drawable/widget_button_bg_dark" />
@@ -37,7 +48,7 @@
             android:layout_width="40dp"
             android:layout_height="34dp"
             android:layout_marginStart="4dp"
-            android:text="★"
+            android:contentDescription="Favorite conversion" android:text="★"
             android:textSize="14sp"
             android:textColor="#FFE5C07B"
             android:background="@drawable/widget_button_bg_dark" />
@@ -109,7 +120,7 @@
         <Button android:id="@+id/unit_7" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="7" android:textColor="#FFFFFFFF" android:background="@drawable/widget_button_bg_dark" />
         <Button android:id="@+id/unit_8" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="8" android:textColor="#FFFFFFFF" android:background="@drawable/widget_button_bg_dark" />
         <Button android:id="@+id/unit_9" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="9" android:textColor="#FFFFFFFF" android:background="@drawable/widget_button_bg_dark" />
-        <Button android:id="@+id/unit_del" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="⌫" android:textColor="#FFE06C75" android:background="@drawable/widget_button_bg_dark" />
+        <Button android:id="@+id/unit_del" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:contentDescription="Delete" android:text="⌫" android:textColor="#FFE06C75" android:background="@drawable/widget_button_bg_dark" />
     </LinearLayout>
 
     <LinearLayout

@@ -43,7 +43,6 @@ class UnitConverterWidget : AppWidgetProvider() {
         var units = categories[catIndex].units
         var fromIdx = prefs.getInt(KEY_FROM, 0).coerceIn(0, units.lastIndex)
         var toIdx = prefs.getInt(KEY_TO, 1).coerceIn(0, units.lastIndex)
-        var input = prefs.getString(KEY_INPUT, "1") ?: "1"
 
         val edit = prefs.edit()
         when (command) {
@@ -80,18 +79,15 @@ class UnitConverterWidget : AppWidgetProvider() {
                         .putInt(KEY_FAV_TO, toIdx)
                 }
             }
-            "AC" -> input = "0"
-            "DEL" -> input = input.dropLast(1).ifEmpty { "0" }
-            "." -> if (!input.contains(".")) input += "."
-            else -> {
-                val next = if (input == "0") command else input + command
-                if (next.length <= 12) input = next
-            }
+            // The first key replaces the example value.
+            else -> edit.putString(
+                KEY_INPUT,
+                UnitConverterCore.edit(prefs.getString(KEY_INPUT, null) ?: "0", command)
+            )
         }
         edit.putInt(KEY_CAT, catIndex)
             .putInt(KEY_FROM, fromIdx)
             .putInt(KEY_TO, toIdx)
-            .putString(KEY_INPUT, input)
             .apply()
     }
 
@@ -155,7 +151,7 @@ class UnitConverterWidget : AppWidgetProvider() {
             R.id.unit_3 to "3", R.id.unit_4 to "4", R.id.unit_5 to "5",
             R.id.unit_6 to "6", R.id.unit_7 to "7", R.id.unit_8 to "8",
             R.id.unit_9 to "9", R.id.unit_dot to ".", R.id.unit_del to "DEL",
-            R.id.unit_ac to "AC",
+            R.id.unit_ac to "AC", R.id.unit_sign to "±",
         )
     }
 }

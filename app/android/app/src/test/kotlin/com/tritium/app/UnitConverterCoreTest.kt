@@ -29,6 +29,29 @@ class UnitConverterCoreTest {
     }
 
     @Test
+    fun editsTheInput() {
+        fun type(vararg keys: String) = keys.fold("0", UnitConverterCore::edit)
+        assertEquals("40", type("4", "0"))
+        assertEquals("-40", type("4", "0", "±"))
+        assertEquals("-5", type("±", "5"))
+        assertEquals("5", type("5", "±", "±"))
+        assertEquals("0.5", type(".", "5", "."))
+        assertEquals("0", type("7", "±", "DEL"))
+        assertEquals("0", type("7", "8", "AC"))
+        assertEquals(12, type(*Array(20) { "9" }).length)
+    }
+
+    @Test
+    fun formatsExtremeValues() {
+        assertEquals("0", UnitConverterCore.format(-0.0))
+        assertEquals("1e-6", UnitConverterCore.format(0.000001))
+        assertEquals("1.5e+15", UnitConverterCore.format(1.5e15))
+        assertEquals("Error", UnitConverterCore.format(Double.POSITIVE_INFINITY))
+        assertEquals("0", UnitConverterCore.convertText(Category.LENGTH, "x", "m", "km"))
+        assertEquals("Error", UnitConverterCore.convertText(Category.LENGTH, "1", "m", "x"))
+    }
+
+    @Test
     fun rejectsUnknownUnitsAndNonFinite() {
         assertThrows(IllegalArgumentException::class.java) {
             UnitConverterCore.convert(Category.LENGTH, 1.0, "parsec", "m")

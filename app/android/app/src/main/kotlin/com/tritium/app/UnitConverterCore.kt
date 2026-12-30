@@ -10,6 +10,8 @@ import kotlin.math.abs
  * Covers Length, Weight and Temperature, with formatting that matches the app.
  */
 object UnitConverterCore {
+    private const val MAX_INPUT = 12
+
     enum class Category(val label: String, val units: List<String>) {
         LENGTH("Length", listOf("m", "km", "cm", "mm", "ft", "in", "yd", "mi")),
         WEIGHT("Weight", listOf("kg", "g", "mg", "lb", "oz")),
@@ -71,6 +73,20 @@ object UnitConverterCore {
             format(convert(category, value, from, to))
         } catch (_: IllegalArgumentException) {
             "Error"
+        }
+    }
+
+    /** [input] after a press of [key]: a digit, `.`, `±`, `DEL` or `AC`. */
+    fun edit(input: String, key: String): String = when (key) {
+        "AC" -> "0"
+        "DEL" -> input.dropLast(1).let { if (it.isEmpty() || it == "-") "0" else it }
+        "±" -> if (input.startsWith("-")) input.drop(1) else "-$input"
+        "." -> if ("." in input) input else "$input."
+        else -> when {
+            input == "0" -> key
+            input == "-0" -> "-$key"
+            input.length < MAX_INPUT -> input + key
+            else -> input
         }
     }
 

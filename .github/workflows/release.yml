@@ -1,0 +1,125 @@
+# Publishes a signed APK as a GitHub release, with a matching v* tag.
+#
+# Start it from the Actions tab or with `make release`; the version is then
+# worked out from the existing tags. Pushing a tag such as v1.2.0 or
+# v1.2.0-beta.1 releases exactly that version.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Which part of the version goes up ("same" continues or finishes a pre-release)
+        type: choice
+        options: [patch, minor, major, same]
+        default: patch
+      channel:
+        description: Everything but stable is marked as a pre-release
+        type: choice
+        options: [stable, beta, alpha, rc]
+        default: stable
+      notes:
+        description: Text above the generated list of changes
+        type: string
+        required: false
+      draft:
+        description: Save as a draft; the tag is created when you publish it
+        type: boolean
+        default: false
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+*']
+
+# Two releases at once could pick the same version.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write # Creates the tag and the release.
+    steps:
+      - name: Only release from main
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Choose the main branch to make a release."
+          exit 1
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # The version needs all tags and commits.
+
+      - name: Work out the version
+        id: version
+        env:
+          BUMP: ${{ inputs.bump }}
+          CHANNEL: ${{ inputs.channel }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            version=${GITHUB_REF_NAME#v}
+            pattern='^[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)(\.[0-9]+)?)?$'
+            if ! [[ $version =~ $pattern ]]; then
+              echo "::error::$GITHUB_REF_NAME is not a version like v1.2.0 or v1.2.0-beta.1."
+              exit 1
+            fi
+          else
+            version=$(scripts/next_version.sh "$BUMP" "$CHANNEL")
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Releasing **v$version**" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Set up the signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          # Without a fixed key every build would be signed differently, and
+          # Android would refuse to install it as an update.
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::The signing secrets are missing. Run 'make keystore' and 'make signing-secrets' once."
+            exit 1
+          fi
+          base64 --decode <<< "$KEYSTORE_BASE64" > app/android/app/tritium-release.keystore
+          {
+            echo "storeFile=tritium-release.keystore"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=tritium"
+            echo "keyPassword=$KEYSTORE_PASSWORD"
+          } > app/android/key.properties
+
+      - uses: ./.github/actions/setup
+
+      - name: Build the APK
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          make apk VERSION="$VERSION"
+          cd release
+          sha256sum "tritium-v$VERSION.apk" > "tritium-v$VERSION.apk.sha256"
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -f app/android/key.properties app/android/app/tritium-release.keystore
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          NOTES: ${{ inputs.notes }}
+          DRAFT: ${{ inputs.draft }}
+        run: |
+          options=(--title "Tritium $VERSION" --target "$GITHUB_SHA" --generate-notes)
+          if [ -n "$NOTES" ]; then options+=(--notes "$NOTES"); fi
+          if [[ $VERSION == *-* ]]; then options+=(--prerelease); fi
+          if [ "$DRAFT" = true ]; then options+=(--draft); fi
+          gh release create "v$VERSION" "${options[@]}" \
+            "release/tritium-v$VERSION.apk" "release/tritium-v$VERSION.apk.sha256"

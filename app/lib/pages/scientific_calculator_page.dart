@@ -7,11 +7,14 @@ import 'package:app/pages/statistics_page.dart';
 import 'package:app/pages/table_page.dart';
 import 'package:app/pages/vector_page.dart';
 import 'package:app/services/app_settings_service.dart';
+import 'package:app/pages/settings_page.dart';
 import 'package:app/state/calculator_keys.dart';
 import 'package:app/state/calculator_state.dart';
+import 'package:app/theme/theme_provider.dart';
 import 'package:app/widgets/scientific_calculator_page/calculator_display.dart';
 import 'package:app/widgets/scientific_calculator_page/calculator_keypad.dart';
 import 'package:app/widgets/scientific_calculator_page/calculus_dialog.dart';
+import 'package:app/widgets/theme_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -121,8 +124,10 @@ class _ScientificCalculatorPageState extends State<ScientificCalculatorPage> {
     const modifiers = {'SHIFT', 'ALPHA', 'HYP'};
     final label = modifiers.contains(key.label) ? key.label : _state.take(key);
     switch (label) {
-      case 'MODE' || 'SETUP':
+      case 'MODE':
         _showModeMenu();
+      case 'SETUP':
+        _showSetupMenu();
       case 'RCL':
         _showRecallMenu();
       case 'CONST':
@@ -242,6 +247,84 @@ class _ScientificCalculatorPageState extends State<ScientificCalculatorPage> {
         ),
     ],
   );
+
+  void _showSetupMenu() {
+    final service = context.read<AppSettingsService>();
+    final calc = service.settings.calculator;
+    final isRad = calc.defaultAngleMode == AngleMode.radians;
+    final isSci = _state.uiMode == CalculatorUIMode.scientific;
+    _showSheet(
+      'Calculator Setup',
+      (sheet) => [
+        ListTile(
+          leading: const Icon(Icons.rotate_right),
+          title: const Text('Angle Unit'),
+          subtitle: Text(isRad ? 'Radians (RAD)' : 'Degrees (DEG)'),
+          trailing: Text(isRad ? 'Switch to DEG' : 'Switch to RAD'),
+          onTap: () {
+            Navigator.pop(sheet);
+            service.update(
+              service.settings.copyWith(
+                calculator: calc.copyWith(
+                  defaultAngleMode: isRad
+                      ? AngleMode.degrees
+                      : AngleMode.radians,
+                ),
+              ),
+            );
+          },
+        ),
+        ListTile(
+          leading: const Icon(Icons.dialpad),
+          title: const Text('Keypad Mode'),
+          subtitle: Text(isSci ? 'Scientific' : 'Basic'),
+          trailing: Text(isSci ? 'Switch to Basic' : 'Switch to Scientific'),
+          onTap: () {
+            Navigator.pop(sheet);
+            _state.toggleUiMode();
+          },
+        ),
+        ListTile(
+          leading: const Icon(Icons.format_list_numbered),
+          title: const Text('Thousands Separator'),
+          subtitle: Text(calc.thousandSeparator ? 'On' : 'Off'),
+          onTap: () {
+            Navigator.pop(sheet);
+            service.update(
+              service.settings.copyWith(
+                calculator: calc.copyWith(
+                  thousandSeparator: !calc.thousandSeparator,
+                ),
+              ),
+            );
+          },
+        ),
+        ListTile(
+          leading: const Icon(Icons.palette_outlined),
+          title: const Text('Theme'),
+          subtitle: Text(themeName(context.read<ThemeProvider>().themeType)),
+          onTap: () {
+            Navigator.pop(sheet);
+            showThemeSettings(context);
+          },
+        ),
+        ListTile(
+          leading: const Icon(Icons.settings),
+          title: const Text('All Settings'),
+          subtitle: const Text('Precision, display, pages and memory'),
+          onTap: () {
+            Navigator.pop(sheet);
+            _open(
+              Scaffold(
+                appBar: AppBar(title: const Text('Settings')),
+                body: const SafeArea(child: SettingsPage()),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
 
   void _showModeMenu() {
     final pages = [

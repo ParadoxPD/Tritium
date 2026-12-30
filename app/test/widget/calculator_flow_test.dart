@@ -1,4 +1,6 @@
+import 'package:app/core/eval_types.dart';
 import 'package:app/models/app_settings.dart';
+import 'package:app/services/app_settings_service.dart';
 import 'package:app/widgets/scientific_calculator_page/calculator_display.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -318,5 +320,25 @@ void main() {
         .getRect(find.descendant(of: seven, matching: find.text(text)))
         .height;
     expect(height('CONST'), lessThan(height('7') * 0.7));
+  });
+
+  testWidgets('MODE and SHIFT SETUP open different menus', (tester) async {
+    final app = await AppDriver.start(tester, size: phone);
+    if (find.byKey(const ValueKey('key Sci')).evaluate().isNotEmpty) {
+      await app.keys('Sci');
+    }
+    await app.keys('MODE');
+    app.sees('Mode Settings');
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    await app.keys('SHIFT MODE');
+    app.sees('Calculator Setup');
+    app.sees('Angle Unit');
+    await app.tapText('Angle Unit');
+    expect(
+      read<AppSettingsService>(tester).settings.calculator.defaultAngleMode,
+      AngleMode.degrees,
+    );
   });
 }

@@ -40,11 +40,48 @@ class _GraphPlotterPageState extends State<GraphPlotterPage> {
   List<PlotPoint> _roots = const [];
   List<PlotPoint> _intersections = const [];
 
+  static final _trigPattern = RegExp(
+    r'\b(sin|cos|tan|csc|sec|cot)\b',
+    caseSensitive: false,
+  );
+
   @override
   void initState() {
     super.initState();
+    _view = _defaultView();
     _compute();
+    _fitView();
   }
+
+  /// Picks an x-range that shows the shape of the current curves: `-360..360`
+  /// for trig functions in degrees, `-10..10` otherwise.
+  GraphView _defaultView() {
+    final angleMode = context
+        .read<AppSettingsService>()
+        .settings
+        .calculator
+        .defaultAngleMode;
+    final hasTrig = _controllers.any((c) => _trigPattern.hasMatch(c.text));
+    return angleMode == AngleMode.degrees && hasTrig
+        ? const GraphView(halfWidth: 360)
+        : const GraphView();
+  }
+
+  void _fitView() {
+    final ys = [
+      for (final curve in _curves)
+        for (final point in curve.points) ?point?.y,
+    ];
+    if (ys.isEmpty) return;
+    final (:low, :high) = visibleRange(ys);
+    _view = _view.fittedTo(low, high);
+  }
+
+  void _onFormulaChanged() => setState(() {
+    _view = _defaultView();
+    _compute();
+    _fitView();
+  });
 
   @override
   void dispose() {
@@ -244,7 +281,7 @@ class _GraphPlotterPageState extends State<GraphPlotterPage> {
               onPressed: onRemove,
             ),
     ),
-    onChanged: (_) => _show(_view),
+    onChanged: (_) => _onFormulaChanged(),
   );
 
   Widget _controls() {
@@ -259,7 +296,7 @@ class _GraphPlotterPageState extends State<GraphPlotterPage> {
           () => _show(_view.movedBy(-_view.halfWidth / 2, 0)),
         ),
         button(Icons.zoom_in, 'Zoom in', () => _show(_view.zoomedBy(2))),
-        button(Icons.restart_alt, 'Reset view', () => _show(const GraphView())),
+        button(Icons.restart_alt, 'Reset view', _onFormulaChanged),
         button(Icons.fit_screen, 'Fit height', _fit),
         button(Icons.zoom_out, 'Zoom out', () => _show(_view.zoomedBy(0.5))),
         button(

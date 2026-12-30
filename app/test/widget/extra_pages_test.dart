@@ -240,9 +240,13 @@ void main() {
       ]);
       await app.open(CalculatorPageId.tools);
       await app.tapTooltip('Graph Plotter');
-      // In degrees, sin(x) has only one root between -10 and 10.
+      // In degrees, sin(x) starts on -360..360 so the full wave is visible.
+      expect(app.text('graph range'), 'x from -360 to 360');
       expect(
-        find.descendant(of: find.byType(ResultCard), matching: find.text('0')),
+        find.descendant(
+          of: find.byType(ResultCard),
+          matching: find.textContaining('-180, 0, 180'),
+        ),
         findsOneWidget,
       );
       await app.enter('f(x)', 'sq(x)');

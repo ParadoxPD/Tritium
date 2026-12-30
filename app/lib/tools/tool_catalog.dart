@@ -1,3 +1,4 @@
+import 'package:app/tools/advanced_tools.dart';
 import 'package:app/tools/algebra_tools.dart';
 import 'package:app/tools/date_tools.dart';
 import 'package:app/tools/finance_tools.dart';
@@ -14,4 +15,5 @@ final List<Tool> allTools = [
   ...healthTools,
   ...dateTools,
   ...randomTools,
+  ...advancedTools,
 ];

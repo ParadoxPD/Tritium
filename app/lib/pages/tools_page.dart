@@ -1,3 +1,4 @@
+import 'package:app/pages/graph_plotter_page.dart';
 import 'package:app/pages/stopwatch_timer_page.dart';
 import 'package:app/pages/tool_page.dart';
 import 'package:app/services/quick_access_service.dart';
@@ -60,6 +61,14 @@ class _ToolsPageState extends State<ToolsPage> {
     return AppPage(
       title: 'Tools',
       actions: [
+        IconButton(
+          tooltip: 'Graph Plotter',
+          icon: const Icon(Icons.show_chart),
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(builder: (_) => const GraphPlotterPage()),
+          ),
+        ),
         IconButton(
           tooltip: 'Stopwatch & Timer',
           icon: const Icon(Icons.timer),

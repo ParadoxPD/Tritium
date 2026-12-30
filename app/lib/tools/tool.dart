@@ -6,7 +6,8 @@ enum ToolCategory {
   finance('Finance'),
   health('Health & Fitness'),
   date('Date & Time'),
-  random('Random');
+  random('Random'),
+  science('Science & Tech');
 
   final String label;
 

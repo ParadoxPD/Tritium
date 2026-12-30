@@ -792,14 +792,14 @@
 
 ### Scientific Extensions
 
-- [~] **Calculus Tools**
+- [x] **Calculus Tools**
 
   - Numerical integration (Simpson's, Trapezoidal)
   - Numerical differentiation
   - Limit calculator
   - Series calculator (convergence tests)
 
-- [~] **Linear Algebra**
+- [x] **Linear Algebra**
 
   - Matrix rank
   - Eigenvalues/Eigenvectors
@@ -807,7 +807,7 @@
   - LU decomposition
   - QR decomposition
 
-- [ ] **Graph Plotter**
+- [x] **Graph Plotter**
   - 2D function plotting
   - Multiple functions
   - Zoom/Pan
@@ -816,28 +816,28 @@
 
 ### Programming Tools
 
-- [ ] **Bitwise Operations**
+- [x] **Bitwise Operations**
 
   - AND, OR, XOR, NOT
   - Bit shifts
   - Bit manipulation
   - Binary visualization
 
-- [ ] **Boolean Algebra**
+- [x] **Boolean Algebra**
 
   - Truth tables
   - Logic gate simulator
   - Boolean expression simplification
   - Karnaugh maps
 
-- [ ] **ASCII/Unicode**
+- [x] **ASCII/Unicode**
   - Character code lookup
   - Text encoding converter
   - Emoji info
 
 ### Engineering
 
-- [ ] **Electrical Engineering**
+- [x] **Electrical Engineering**
 
   - Ohm's law calculator
   - Resistor color code
@@ -845,14 +845,14 @@
   - Power calculations
   - Wire gauge calculator
 
-- [ ] **Mechanical Engineering**
+- [x] **Mechanical Engineering**
 
   - Gear ratio calculator
   - Belt/pulley calculator
   - Stress/Strain
   - Beam calculator
 
-- [ ] **Chemistry Tools**
+- [x] **Chemistry Tools**
   - Molar mass calculator
   - Molarity calculator
   - pH calculator
@@ -860,14 +860,14 @@
 
 ### Specialized
 
-- [ ] **Music Theory**
+- [x] **Music Theory**
 
   - BPM calculator
   - Note frequency
   - Interval calculator
   - Chord finder
 
-- [ ] **Photography**
+- [x] **Photography**
   - Depth of field
   - Exposure calculator
   - Print size calculator
@@ -881,7 +881,7 @@
 
 ### Pre-Release
 
-- [ ] **Code Quality**
+- [x] **Code Quality**
 
   - Code review
   - Refactoring

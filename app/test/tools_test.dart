@@ -127,6 +127,21 @@ void main() {
 
   test('finance', () {
     expect(run('finance.tip')['Per person'], '46.00 USD');
+    const rounding = {
+      'None': '92.40',
+      'Round up': '93.00',
+      'Round down': '92.00',
+    };
+    rounding.forEach((option, total) {
+      final tip = run('finance.tip', {0: '80.35', 3: option});
+      expect(tip['Total'], '$total USD');
+    });
+    expect(
+      run('finance.tip', {0: '80.35', 1: '0', 3: 'Round down'})['Tip'],
+      '0.00 USD',
+      reason: 'never pays less than the bill',
+    );
+    expect(run('finance.return')['Gain or loss'], '500.00 USD');
     expect(run('finance.discount')['Final price'], '72.00 USD');
     expect(run('finance.sales_tax')['Price with tax'], '108.25 USD');
     expect(
@@ -163,6 +178,12 @@ void main() {
     expect(run('health.pace')['Pace per km'], '5:00');
     expect(run('health.pace')['Race time at this pace'], '1:45:29');
     expect(() => run('health.calories', {5: '5'}), throwsArgumentError);
+    expect(run('health.macros', {0: 'Keto (25/5/70)'})['Carbs (g)'], '25');
+    expect(run('health.calories')['Within typical healthy rate'], 'Yes');
+    expect(
+      run('health.calories', {6: '-1500'})['Within typical healthy rate'],
+      'No',
+    );
     expect(run('health.pregnancy')['Due date'], '2024-12-05');
   });
 
@@ -188,6 +209,14 @@ void main() {
     expect(run('date.time_zone')['Time'], '17:30');
     expect(run('date.time_zone', {0: '01:00', 2: '-5'})['Day'], 'Previous day');
     expect(run('date.add_time', {1: '50'})['Day'], '+2 days');
+    expect(run('date.duration')['Hours and minutes'], '8:30');
+    expect(
+      run('date.duration', {0: '22:00', 1: '06:15'})['Decimal hours'],
+      '8.25',
+    );
+    final clock = run('date.world_clock', {0: '20:00'});
+    expect(clock['Mumbai (UTC+5:30)'], '01:30 (Next day)');
+    expect(clock['New York (UTC-5)'], '15:00');
     expect(() => run('date.time_zone', {2: '15'}), throwsArgumentError);
     expect(() => run('date.facts', {0: '2023-02-29'}), throwsArgumentError);
   });
@@ -211,6 +240,40 @@ void main() {
     expect(run('random.uuid', {0: '3'})['UUIDs']!.split('\n'), hasLength(3));
     expect(() => run('random.picker', {0: ' , '}), throwsArgumentError);
     expect(run('random.strings', {1: ''}), isNot(contains('Custom')));
+  });
+
+  test('science', () {
+    final bits = run('advanced.bitwise', {0: '-1', 1: '15', 2: '31'});
+    expect(bits['a AND b'], '15');
+    expect(bits['a << shift'], '-2147483648');
+    expect(bits['a in hexadecimal'], '0xFFFFFFFF');
+    const outputs = {
+      'AND': '0001',
+      'OR': '0111',
+      'XOR': '0110',
+      'NAND': '1110',
+      'NOR': '1000',
+      'XNOR': '1001',
+      'IMPLIES (A → B)': '1101',
+    };
+    outputs.forEach((gate, table) {
+      expect(run('advanced.boolean', {0: gate}).values.join(), table);
+    });
+    final text = run('advanced.unicode');
+    expect(text['Code points'], 'U+0041 U+00E9 U+1F642');
+    expect(text['UTF-8'], '41 C3 A9 F0 9F 99 82');
+    expect(run('advanced.photography')['Print size (in)'], '20.0 × 13.3');
+    expect(run('advanced.photography', {5: '100'})['Sharp to (m)'], '∞');
+    expect(run('advanced.music')['Note'], 'A4');
+  });
+
+  test('searches by name and category, and ignores unknown ids', () {
+    expect(searchTools(' BMI ').single.id, 'health.bmi');
+    expect(searchTools('science').map((t) => t.category).toSet(), {
+      ToolCategory.science,
+    });
+    expect(searchTools('zzz'), isEmpty);
+    expect(toolsWithIds(['x', 'health.bmi']).single.name, 'BMI');
   });
 
   test('describes values for display', () {

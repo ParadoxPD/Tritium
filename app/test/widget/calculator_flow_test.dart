@@ -119,6 +119,24 @@ void main() {
       expect(app.text('expression'), startsWith('(-0.25'));
     });
 
+    testWidgets('limits must be numbers', (tester) async {
+      final app = await scientific(tester);
+      await app.keys('SHIFT 4');
+      await app.enter('f(X)', 'X');
+      await app.enter('Upper limit', '1');
+      for (final (from, message) in [
+        ('', 'Lower limit is empty'),
+        ('1/0', 'Lower limit: '),
+        ('sqrt(-4)', 'Lower limit must be a number'),
+        ('0', '= 0.5'),
+      ]) {
+        await app.enter('Lower limit', from);
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+        app.sees(message);
+      }
+    });
+
     testWidgets('sum checks its limits', (tester) async {
       final app = await scientific(tester);
       await app.keys('SHIFT 6');
@@ -237,5 +255,48 @@ void main() {
     await tester.pumpAndSettle();
     await app.tapText('Dracula');
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('history can be searched, copied and recalled', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      },
+    );
+    final app = await AppDriver.start(tester, size: phone);
+    await app.keys('7 + 1 = AC 9 + 5 =');
+    await app.tapTooltip('History');
+    final search = find.byKey(const ValueKey('history search'));
+    await tester.enterText(search, '= 8');
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ListTile, '9+5'), findsNothing);
+    await app.tapText('Copy list');
+    expect(copied, '7+1 = 8');
+    await tester.enterText(search, 'zzz');
+    await tester.pumpAndSettle();
+    app.sees('No matches');
+    app.doesNotSee('Copy list');
+    await tester.enterText(search, '');
+    await tester.pumpAndSettle();
+    await app.tap(find.widgetWithText(ListTile, '7+1'));
+    expect(app.text('expression'), '7+1');
+  });
+
+  testWidgets('a hardware Enter key evaluates and keeps the focus', (
+    tester,
+  ) async {
+    final app = await scientific(tester);
+    final field = find.byKey(const ValueKey('expression'));
+    await tester.showKeyboard(field);
+    await tester.enterText(field, '6*7');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(app.text('result'), '42');
+    expect(tester.widget<TextField>(field).focusNode!.hasFocus, isTrue);
   });
 }

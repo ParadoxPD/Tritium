@@ -277,4 +277,16 @@ void main() {
       }
     });
   });
+
+  test('a quadratic curve needs three different x values', () {
+    expect(
+      () => Regression.fit(RegressionType.quadratic, const [
+        Sample(1, y: 1),
+        Sample(1, y: 2),
+        Sample(2, y: 3),
+        Sample(2, y: 5),
+      ]),
+      throwsArgumentError,
+    );
+  });
 }

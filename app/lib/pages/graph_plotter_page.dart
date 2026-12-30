@@ -2,13 +2,20 @@ import 'package:app/core/engine.dart';
 import 'package:app/core/engine_result.dart';
 import 'package:app/core/eval_context.dart';
 import 'package:app/core/eval_types.dart';
+import 'package:app/core/math/plot.dart';
+import 'package:app/core/number_format.dart';
+import 'package:app/services/app_settings_service.dart';
+import 'package:app/services/function_service.dart';
 import 'package:app/theme/theme_provider.dart';
-import 'package:app/widgets/app_page.dart';
 import 'package:app/widgets/common.dart';
+import 'package:app/widgets/function_graph.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-/// 2D function plotter for f(x) and optional g(x), with zoom and root finding.
+/// Plots f(x) and optionally g(x), with their roots and intersections.
+///
+/// Formulas may use everything the calculator knows, including memory and the
+/// user's functions, and follow its angle unit.
 class GraphPlotterPage extends StatefulWidget {
   const GraphPlotterPage({super.key});
 
@@ -17,233 +24,175 @@ class GraphPlotterPage extends StatefulWidget {
 }
 
 class _GraphPlotterPageState extends State<GraphPlotterPage> {
-  final _engine = EvaluationEngine();
-  final _fx = TextEditingController(text: 'sin(x)');
-  final _gx = TextEditingController(text: '');
-  double _xMin = -10;
-  double _xMax = 10;
+  static const _initialHalfWidth = 10.0;
+  static const _maxShown = 8;
+
+  final _f = TextEditingController(text: 'sin(x)');
+  final _g = TextEditingController();
+  double _center = 0;
+  double _halfWidth = _initialHalfWidth;
+
+  // Computed only when an input changes, because sampling is the slow part.
+  List<PlotPoint?> _fCurve = const [];
+  List<PlotPoint?> _gCurve = const [];
+  List<double> _roots = const [];
+  List<double> _intersections = const [];
+
+  double get _from => _center - _halfWidth;
+  double get _to => _center + _halfWidth;
+
+  @override
+  void initState() {
+    super.initState();
+    _compute();
+  }
 
   @override
   void dispose() {
-    _fx.dispose();
-    _gx.dispose();
+    _f.dispose();
+    _g.dispose();
     super.dispose();
   }
 
-  List<Offset?> _sample(String expr, int steps) {
-    final trimmed = expr.trim();
-    if (trimmed.isEmpty) return const [];
-    final points = <Offset?>[];
-    final dx = (_xMax - _xMin) / steps;
-    for (var i = 0; i <= steps; i++) {
-      final x = _xMin + i * dx;
-      final res = _engine.evaluate(
-        trimmed,
-        EvalContext(variables: {'x': NumberValue(x)}),
-        updateAns: false,
+  void _compute() {
+    final (f, g) = (_function(_f.text), _function(_g.text));
+    _fCurve = f == null ? const [] : sampleCurve(f, _from, _to);
+    _gCurve = g == null ? const [] : sampleCurve(g, _from, _to);
+    _roots = f == null ? const [] : findRoots(f, _fCurve);
+    _intersections = const [];
+    if (f != null && g != null) {
+      double? difference(double x) {
+        final (a, b) = (f(x), g(x));
+        return a == null || b == null ? null : a - b;
+      }
+
+      _intersections = findRoots(
+        difference,
+        sampleCurve(difference, _from, _to),
       );
-      if (res case EngineSuccess(value: NumberValue(:final value))) {
-        points.add(
-          value.isFinite && value.abs() < 1e6 ? Offset(x, value) : null,
-        );
-      } else {
-        points.add(null);
-      }
     }
-    return points;
   }
 
-  List<double> _findRoots(List<Offset?> pts) {
-    final roots = <double>[];
-    for (var i = 1; i < pts.length; i++) {
-      final a = pts[i - 1];
-      final b = pts[i];
-      if (a == null || b == null) continue;
-      if (a.dy == 0) {
-        roots.add(a.dx);
-      } else if (a.dy * b.dy < 0) {
-        // Linear interpolation for the sign-change root.
-        final t = a.dy.abs() / (a.dy.abs() + b.dy.abs());
-        roots.add(a.dx + t * (b.dx - a.dx));
-      }
-    }
-    return roots;
+  /// [formula] as a function of x; null when there is nothing to plot.
+  PartialFunction? _function(String formula) {
+    if (formula.trim().isEmpty || _errorIn(formula) != null) return null;
+    final engine = context.read<EvaluationEngine>();
+    final angleMode = context
+        .read<AppSettingsService>()
+        .settings
+        .calculator
+        .defaultAngleMode;
+    return (x) => switch (engine.evaluate(
+      formula,
+      EvalContext(variables: {'x': NumberValue(x)}, angleMode: angleMode),
+      updateAns: false,
+    )) {
+      EngineSuccess(:final value) => value.toDouble(),
+      _ => null,
+    };
   }
 
-  void _zoom(double factor) {
-    final center = (_xMin + _xMax) / 2;
-    final half = ((_xMax - _xMin) / 2 * factor).clamp(0.5, 1000.0);
-    setState(() {
-      _xMin = center - half;
-      _xMax = center + half;
-    });
-  }
+  String? _errorIn(String formula) => formula.trim().isEmpty
+      ? null
+      : context.read<FunctionService>().getValidationError(formula, ['x']);
+
+  void _show({double? center, double? halfWidth}) => setState(() {
+    _center = center ?? _center;
+    _halfWidth = (halfWidth ?? _halfWidth).clamp(0.01, 10000);
+    _compute();
+  });
 
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>().currentTheme;
-    final fPts = _sample(_fx.text, 200);
-    final gPts = _sample(_gx.text, 200);
-    final roots = _findRoots(fPts);
-
-    return AppPage(
+    return ModePage(
       title: 'Graph Plotter',
-      child: Gaps([
-        SectionCard(
-          title: 'Functions',
-          child: Gaps([
-            TextField(
-              controller: _fx,
-              decoration: const InputDecoration(
-                labelText: 'f(x)',
-                hintText: 'e.g. sin(x), x^2 - 4',
-              ),
-              onChanged: (_) => setState(() {}),
-            ),
-            TextField(
-              controller: _gx,
-              decoration: const InputDecoration(
-                labelText: 'g(x) (optional)',
-                hintText: 'e.g. cos(x)',
-              ),
-              onChanged: (_) => setState(() {}),
-            ),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  'x ∈ [${_xMin.toStringAsFixed(1)}, ${_xMax.toStringAsFixed(1)}]',
-                  style: TextStyle(color: theme.muted),
-                ),
-                OutlinedButton(
-                  onPressed: () => _zoom(0.5),
-                  child: const Text('Zoom in'),
-                ),
-                OutlinedButton(
-                  onPressed: () => _zoom(2),
-                  child: const Text('Zoom out'),
-                ),
-                OutlinedButton(
-                  onPressed: () => setState(() {
-                    _xMin = -10;
-                    _xMax = 10;
-                  }),
-                  child: const Text('Reset'),
-                ),
-              ],
-            ),
-          ]),
-        ),
-        SectionCard(
-          title: 'Plot',
-          child: SizedBox(
-            height: 260,
-            width: double.infinity,
-            child: CustomPaint(
-              painter: _GraphPainter(
-                fPts: fPts,
-                gPts: gPts,
-                xMin: _xMin,
-                xMax: _xMax,
+      child: TwoPane(
+        first: [
+          SectionCard(
+            title: 'Functions',
+            child: Gaps([_formulaField('f(x)', _f), _formulaField('g(x)', _g)]),
+          ),
+          if (_roots.isNotEmpty)
+            ResultCard(_list(_roots), title: 'f(x) = 0 at x ='),
+          if (_intersections.isNotEmpty)
+            ResultCard(_list(_intersections), title: 'f(x) = g(x) at x ='),
+        ],
+        second: [
+          SectionCard(
+            title: 'Graph',
+            child: Gaps([
+              FunctionGraph(
+                curves: [(_fCurve, theme.primary), (_gCurve, theme.accent)],
+                from: _from,
+                to: _to,
                 axisColor: theme.muted,
-                fColor: theme.primary,
-                gColor: theme.accent,
               ),
-            ),
+              Text(
+                'x from ${formatNumber(_from)} to ${formatNumber(_to)}',
+                key: const ValueKey('graph range'),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: theme.muted),
+              ),
+              _controls(),
+            ]),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _formulaField(String label, TextEditingController controller) =>
+      TextField(
+        controller: controller,
+        decoration: InputDecoration(
+          labelText: label,
+          hintText: 'x^2 - 4',
+          errorText: _errorIn(controller.text),
         ),
-        if (roots.isNotEmpty)
-          ResultCard(
-            roots.take(8).map((r) => r.toStringAsFixed(3)).join(', '),
-            title: 'Approximate roots of f(x)',
-          ),
-      ]),
+        onChanged: (_) => _show(),
+      );
+
+  Widget _controls() {
+    Widget button(IconData icon, String tooltip, VoidCallback onPressed) =>
+        IconButton(icon: Icon(icon), tooltip: tooltip, onPressed: onPressed);
+    return Wrap(
+      alignment: WrapAlignment.center,
+      children: [
+        button(
+          Icons.chevron_left,
+          'Move left',
+          () => _show(center: _center - _halfWidth / 2),
+        ),
+        button(
+          Icons.zoom_in,
+          'Zoom in',
+          () => _show(halfWidth: _halfWidth / 2),
+        ),
+        button(
+          Icons.restart_alt,
+          'Reset view',
+          () => _show(center: 0, halfWidth: _initialHalfWidth),
+        ),
+        button(
+          Icons.zoom_out,
+          'Zoom out',
+          () => _show(halfWidth: _halfWidth * 2),
+        ),
+        button(
+          Icons.chevron_right,
+          'Move right',
+          () => _show(center: _center + _halfWidth / 2),
+        ),
+      ],
     );
   }
-}
 
-class _GraphPainter extends CustomPainter {
-  final List<Offset?> fPts;
-  final List<Offset?> gPts;
-  final double xMin;
-  final double xMax;
-  final Color axisColor;
-  final Color fColor;
-  final Color gColor;
-
-  _GraphPainter({
-    required this.fPts,
-    required this.gPts,
-    required this.xMin,
-    required this.xMax,
-    required this.axisColor,
-    required this.fColor,
-    required this.gColor,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final allY = [
-      for (final p in [...fPts, ...gPts])
-        if (p != null) p.dy,
-    ];
-    var yMin = allY.isEmpty ? -5.0 : allY.reduce((a, b) => a < b ? a : b);
-    var yMax = allY.isEmpty ? 5.0 : allY.reduce((a, b) => a > b ? a : b);
-    if ((yMax - yMin).abs() < 1e-6) {
-      yMin -= 1;
-      yMax += 1;
-    } else {
-      final pad = (yMax - yMin) * 0.1;
-      yMin -= pad;
-      yMax += pad;
-    }
-
-    Offset toCanvas(Offset p) => Offset(
-      (p.dx - xMin) / (xMax - xMin) * size.width,
-      size.height - (p.dy - yMin) / (yMax - yMin) * size.height,
-    );
-
-    final axisPaint = Paint()
-      ..color = axisColor.withValues(alpha: 0.4)
-      ..strokeWidth = 1;
-    if (yMin <= 0 && yMax >= 0) {
-      final y0 = toCanvas(Offset(xMin, 0)).dy;
-      canvas.drawLine(Offset(0, y0), Offset(size.width, y0), axisPaint);
-    }
-    if (xMin <= 0 && xMax >= 0) {
-      final x0 = toCanvas(Offset(0, yMin)).dx;
-      canvas.drawLine(Offset(x0, 0), Offset(x0, size.height), axisPaint);
-    }
-
-    void drawCurve(List<Offset?> pts, Color color) {
-      final paint = Paint()
-        ..color = color
-        ..strokeWidth = 2
-        ..style = PaintingStyle.stroke;
-      final path = Path();
-      var started = false;
-      for (final p in pts) {
-        if (p == null) {
-          started = false;
-          continue;
-        }
-        final c = toCanvas(p);
-        if (!started) {
-          path.moveTo(c.dx, c.dy);
-          started = true;
-        } else {
-          path.lineTo(c.dx, c.dy);
-        }
-      }
-      canvas.drawPath(path, paint);
-    }
-
-    drawCurve(fPts, fColor);
-    drawCurve(gPts, gColor);
+  static String _list(List<double> values) {
+    final shown = values
+        .take(_maxShown)
+        .map((x) => formatNumber(double.parse(x.toStringAsFixed(6))))
+        .join(', ');
+    return values.length > _maxShown ? '$shown, …' : shown;
   }
-
-  @override
-  bool shouldRepaint(covariant _GraphPainter oldDelegate) => true;
 }

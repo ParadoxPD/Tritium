@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:app/services/finance_service.dart';
 import 'package:app/tools/tool.dart';
 
@@ -29,7 +31,8 @@ final financeTools = [
       );
       final total = switch (i.choice(3)) {
         1 => r.totalAmount.ceilToDouble(),
-        2 => r.totalAmount.floorToDouble(),
+        // Never below the bill itself.
+        2 => math.max(i.number(0), r.totalAmount.floorToDouble()),
         _ => r.totalAmount,
       };
       return {
@@ -288,6 +291,7 @@ final financeTools = [
       ToolField.number('Years', '3'),
     ],
     (i) => {
+      'Gain or loss': Money(i.number(1) - i.number(0)),
       'Total return': Percent(
         _service.roi(gain: i.number(1), cost: i.number(0)),
       ),

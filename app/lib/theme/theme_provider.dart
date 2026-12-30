@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'accessible_theme.dart';
 import 'theme_data.dart';
@@ -161,9 +160,6 @@ class ThemeProvider extends ChangeNotifier {
   }
 
   // Helper method to access theme colors from context
-  static AppThemeData of(BuildContext context, {bool listen = true}) {
-    return Provider.of<ThemeProvider>(context, listen: listen).currentTheme;
-  }
 
   static AppThemeData getThemeData(ThemeType type) {
     switch (type) {

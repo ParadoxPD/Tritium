@@ -10,8 +10,9 @@ import 'package:provider/provider.dart';
 
 /// The app shell: the selected page and the navigation around it.
 ///
-/// Phones get a bottom bar with the first pages and a "More" sheet. Wider
-/// screens get a rail with all pages, which also saves height in landscape.
+/// Phones get a bottom bar with the first pages and a "More" sheet; swiping up
+/// on it opens Quick Access. Wider screens get a rail with all pages and a Quick
+/// Access button, which also saves height in landscape.
 class CalculatorHome extends StatefulWidget {
   const CalculatorHome({super.key});
 
@@ -89,8 +90,8 @@ class _CalculatorHomeState extends State<CalculatorHome> {
 
   void _select(CalculatorPageId page) => setState(() => _selected = page);
 
-  void _openQuickAccess() =>
-      showQuickAccessSheet(context, onSelectPage: _select);
+  void _openQuickAccess(List<CalculatorPageId> pages) =>
+      showQuickAccessSheet(context, pages: pages, onSelectPage: _select);
 
   Widget _rail(List<CalculatorPageId> pages, int current) {
     final theme = context.read<ThemeProvider>().currentTheme;
@@ -132,7 +133,7 @@ class _CalculatorHomeState extends State<CalculatorHome> {
                     child: IconButton(
                       tooltip: 'Quick Access',
                       icon: Icon(Icons.bolt, color: theme.primary),
-                      onPressed: _openQuickAccess,
+                      onPressed: () => _openQuickAccess(pages),
                     ),
                   ),
                 ),
@@ -152,7 +153,7 @@ class _CalculatorHomeState extends State<CalculatorHome> {
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
       onVerticalDragEnd: (details) {
-        if ((details.primaryVelocity ?? 0) < -250) _openQuickAccess();
+        if ((details.primaryVelocity ?? 0) < -250) _openQuickAccess(pages);
       },
       child: BottomNavigationBar(
         currentIndex: current < inBar.length ? current : inBar.length,

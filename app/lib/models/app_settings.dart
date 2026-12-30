@@ -519,13 +519,8 @@ double _asDouble(dynamic value, double fallback) {
   return fallback;
 }
 
-CalculatorPageId? _pageFromString(String raw) {
-  try {
-    return CalculatorPageId.values.firstWhere((e) => e.name == raw);
-  } catch (_) {
-    return null;
-  }
-}
+CalculatorPageId? _pageFromString(String raw) =>
+    CalculatorPageId.values.asNameMap()[raw];
 
 List<CalculatorPageId> _pageListFromDynamic(
   dynamic value,

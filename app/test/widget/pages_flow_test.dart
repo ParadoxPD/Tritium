@@ -3,7 +3,9 @@ import 'package:app/models/app_settings.dart';
 import 'package:app/pages/equation_page.dart';
 import 'package:app/pages/statistics_page.dart';
 import 'package:app/pages/table_page.dart';
+import 'package:app/pages/tool_page.dart';
 import 'package:app/pages/vector_page.dart';
+import 'package:app/tools/tool_catalog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -203,6 +205,51 @@ void main() {
     await tester.pumpAndSettle();
     await app.tapText('Length');
     expect(app.text('converted'), '0.00');
+  });
+
+  testWidgets('custom function form explains every mistake', (tester) async {
+    final app = await startOn(tester, CalculatorPageId.functions);
+    Future<void> rejects(String message) async {
+      await app.tapText('Save Function');
+      app.sees(message);
+      ScaffoldMessenger.of(
+        tester.element(find.text('Save Function')),
+      ).clearSnackBars();
+      await tester.pumpAndSettle();
+    }
+
+    await app.enter('Function Name', '2x');
+    await rejects('2x');
+    await app.enter('Function Name', 'twice');
+    await rejects('Please enter a formula');
+    await app.enter('Formula', 'n * 2');
+    await rejects('Please add at least one parameter');
+    for (final name in ['n', 'k']) {
+      await app.enter('Parameter', name);
+      await app.tapText('Add');
+    }
+    await app.tap(
+      find.descendant(
+        of: find.widgetWithText(Chip, 'k'),
+        matching: find.byTooltip('Delete'),
+      ),
+    );
+    expect(find.byType(Chip), findsOneWidget);
+    await app.enter('Formula', 'n * k');
+    await rejects('Invalid formula');
+    await app.enter('Formula', 'n * 2');
+    await app.tapText('Save Function');
+    app.sees('twice(n)');
+
+    await app.tapText('Test');
+    await app.enter('n', '21');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    app.sees('42');
+    await app.tapText('Close');
+    await app.tap(find.text('Delete'));
+    await app.tapText('Cancel');
+    app.sees('twice(n)');
   });
 
   testWidgets('custom functions', (tester) async {
@@ -465,5 +512,65 @@ void main() {
     await app.tapText('UUID');
     await app.tapText('GENERATE');
     app.sees('UUID v4');
+  });
+
+  testWidgets('units are chosen from the lists', (tester) async {
+    final app = await startOn(tester, CalculatorPageId.conversion);
+    final units = find.byWidgetPredicate(
+      (w) => w is DropdownButton && w.items!.length > 1,
+    );
+    final count = units.evaluate().length;
+    await app.choose(units.at(count - 2), 'km');
+    await app.choose(units.at(count - 1), 'cm');
+    await tester.enterText(find.byType(TextField).hitTestable().first, '2');
+    await tester.pumpAndSettle();
+    expect(app.text('converted').replaceAll(',', ''), '200000');
+  });
+
+  group('Enter on the keyboard submits', () {
+    Future<void> enterKey(WidgetTester tester) async {
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('equations', (tester) async {
+      final app = await startMode(tester, const EquationPage());
+      final fields = find.byType(TextField).hitTestable();
+      for (final (i, v) in ['1', '-5', '6'].indexed) {
+        await tester.enterText(fields.at(i), v);
+      }
+      await enterKey(tester);
+      app.sees('x₁ = 2');
+    });
+
+    testWidgets('statistics', (tester) async {
+      final app = await startMode(tester, const StatisticsPage());
+      await app.enter('x', '4');
+      await enterKey(tester);
+      app.sees('Data (1)');
+    });
+
+    testWidgets('tables', (tester) async {
+      final app = await startMode(tester, const TablePage());
+      await app.enter('f(x)', 'x^2');
+      await app.enter('End', '7');
+      await enterKey(tester);
+      expect(find.text('49'), findsOneWidget);
+    });
+
+    testWidgets('tools', (tester) async {
+      final app = await startMode(
+        tester,
+        ToolPage(
+          tool: allTools.firstWhere((t) => t.name == 'Primes in a Range'),
+        ),
+      );
+      await app.enter('To', '20000');
+      await enterKey(tester);
+      app.sees('must not span more than 10000');
+      await app.enter('To', '11');
+      await enterKey(tester);
+      app.sees('2, 3, 5, 7, 11');
+    });
   });
 }

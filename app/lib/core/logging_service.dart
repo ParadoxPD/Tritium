@@ -31,17 +31,13 @@ class LoggerService {
     ),
   );
 
-  void info(String message) => _log(Level.info, message);
-
-  void debug(String message) => _log(Level.debug, message);
+  void debug(String message) {
+    if (_debug) _logger.d(message);
+  }
 
   void error(String message, [Object? error, StackTrace? stackTrace]) {
     if (_errors || _debug) {
       _logger.e(message, error: error, stackTrace: stackTrace);
     }
-  }
-
-  void _log(Level level, String message) {
-    if (_debug) _logger.log(level, message);
   }
 }

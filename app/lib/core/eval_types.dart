@@ -170,7 +170,7 @@ class StringValue extends Value {
   }
 }
 
-// For future geometry, finance, etc.
+/// Named values, such as the roots of an equation.
 class RecordValue extends Value {
   final Map<String, Value> fields;
   const RecordValue(this.fields);

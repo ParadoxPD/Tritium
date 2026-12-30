@@ -332,4 +332,25 @@ void main() {
     if (confirm.evaluate().isNotEmpty) await app.tap(confirm);
     expect(read<FunctionService>(tester).currentFunctions, isEmpty);
   });
+
+  testWidgets('every slider changes its setting', (tester) async {
+    final app = await AppDriver.start(tester);
+    await app.open(CalculatorPageId.settings);
+    final before = settings(tester);
+    final sliders = find.byType(Slider);
+    for (var i = 0; i < sliders.evaluate().length; i++) {
+      await tester.ensureVisible(sliders.at(i));
+      await tester.pumpAndSettle();
+      await tester.tapAt(
+        tester.getBottomRight(sliders.at(i)) -
+            Offset(30, tester.getSize(sliders.at(i)).height / 2),
+      );
+      await tester.pumpAndSettle();
+    }
+    final after = settings(tester);
+    expect(after.calculator.decimalPrecision, 16);
+    expect(after.calculator.scientificThresholdPower, 18);
+    expect(after.display.fontScale, greaterThan(before.display.fontScale));
+    expect(after.display.buttonScale, greaterThan(before.display.buttonScale));
+  });
 }

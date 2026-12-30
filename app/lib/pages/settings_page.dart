@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:app/core/engine.dart';
 import 'package:app/core/eval_context.dart';
 import 'package:app/models/app_settings.dart';
@@ -12,7 +10,7 @@ import 'package:app/state/calculator_state.dart';
 import 'package:app/theme/theme_provider.dart';
 import 'package:app/widgets/app_page.dart';
 import 'package:app/widgets/common.dart';
-import 'package:app/widgets/themed_card.dart';
+import 'package:app/widgets/settings_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -59,35 +57,17 @@ class SettingsPage extends StatelessWidget {
   Widget _themeSection(BuildContext context) {
     final themeProvider = context.watch<ThemeProvider>();
 
-    return ThemedCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Theme Settings',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<ThemeType>(
-            key: ValueKey(themeProvider.themeType),
-            isExpanded: true,
-            initialValue: themeProvider.themeType,
-            items: ThemeType.values
-                .map(
-                  (theme) => DropdownMenuItem(
-                    value: theme,
-                    child: Text(themeName(theme)),
-                  ),
-                )
-                .toList(),
-            onChanged: (theme) async {
-              if (theme == null) return;
-              await context.read<ThemeProvider>().setTheme(theme);
-            },
-            decoration: const InputDecoration(labelText: 'Theme'),
-          ),
-        ],
-      ),
+    return SettingsSection(
+      title: 'Theme Settings',
+      children: [
+        EnumSetting(
+          label: 'Theme',
+          value: themeProvider.themeType,
+          values: ThemeType.values,
+          describe: themeName,
+          onChanged: themeProvider.setTheme,
+        ),
+      ],
     );
   }
 
@@ -97,101 +77,64 @@ class SettingsPage extends StatelessWidget {
   ) {
     final service = context.read<AppSettingsService>();
 
-    return ThemedCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Calculator Preferences',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+    return SettingsSection(
+      title: 'Calculator Preferences',
+      children: [
+        EnumSetting(
+          label: 'Default angle mode',
+          value: settings.calculator.defaultAngleMode,
+          values: AngleMode.values,
+          onChanged: (value) => service.updateCalculator(
+            (current) => current.copyWith(defaultAngleMode: value),
           ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<AngleMode>(
-            key: ValueKey(settings.calculator.defaultAngleMode),
-            isExpanded: true,
-            initialValue: settings.calculator.defaultAngleMode,
-            items: AngleMode.values
-                .map(
-                  (mode) =>
-                      DropdownMenuItem(value: mode, child: Text(mode.name)),
-                )
-                .toList(),
-            decoration: const InputDecoration(labelText: 'Default angle mode'),
-            onChanged: (mode) async {
-              if (mode == null) return;
-              await service.updateCalculator((current) {
-                return current.copyWith(defaultAngleMode: mode);
-              });
-            },
+        ),
+        EnumSetting(
+          label: 'Default base mode',
+          value: settings.calculator.defaultBaseMode,
+          values: BaseMode.values,
+          onChanged: (value) => service.updateCalculator(
+            (current) => current.copyWith(defaultBaseMode: value),
           ),
-          const SizedBox(height: 8),
-          DropdownButtonFormField<BaseMode>(
-            key: ValueKey(settings.calculator.defaultBaseMode),
-            isExpanded: true,
-            initialValue: settings.calculator.defaultBaseMode,
-            items: BaseMode.values
-                .map(
-                  (mode) =>
-                      DropdownMenuItem(value: mode, child: Text(mode.name)),
-                )
-                .toList(),
-            decoration: const InputDecoration(labelText: 'Default base mode'),
-            onChanged: (mode) async {
-              if (mode == null) return;
-              await service.updateCalculator((current) {
-                return current.copyWith(defaultBaseMode: mode);
-              });
-            },
+        ),
+        const SizedBox(height: 8),
+        SliderSetting(
+          title: 'Decimal precision',
+          value: settings.calculator.decimalPrecision.toDouble(),
+          min: 2,
+          max: 16,
+          divisions: 14,
+          label: settings.calculator.decimalPrecision.toString(),
+          onChanged: (value) => service.updateCalculator(
+            (current) => current.copyWith(decimalPrecision: value.round()),
           ),
-          const SizedBox(height: 8),
-          _sliderRow(
-            title: 'Decimal precision',
-            value: settings.calculator.decimalPrecision.toDouble(),
-            min: 2,
-            max: 16,
-            divisions: 14,
-            label: settings.calculator.decimalPrecision.toString(),
-            onChanged: (value) async {
-              await service.updateCalculator((current) {
-                return current.copyWith(decimalPrecision: value.round());
-              });
-            },
+        ),
+        SliderSetting(
+          title: 'Scientific threshold (10^x)',
+          value: settings.calculator.scientificThresholdPower.toDouble(),
+          min: 6,
+          max: 18,
+          divisions: 12,
+          label: settings.calculator.scientificThresholdPower.toString(),
+          onChanged: (value) => service.updateCalculator(
+            (current) =>
+                current.copyWith(scientificThresholdPower: value.round()),
           ),
-          _sliderRow(
-            title: 'Scientific threshold (10^x)',
-            value: settings.calculator.scientificThresholdPower.toDouble(),
-            min: 6,
-            max: 18,
-            divisions: 12,
-            label: settings.calculator.scientificThresholdPower.toString(),
-            onChanged: (value) async {
-              await service.updateCalculator((current) {
-                return current.copyWith(
-                  scientificThresholdPower: value.round(),
-                );
-              });
-            },
+        ),
+        SwitchListTile(
+          title: const Text('Thousands separator'),
+          value: settings.calculator.thousandSeparator,
+          onChanged: (value) => service.updateCalculator(
+            (current) => current.copyWith(thousandSeparator: value),
           ),
-          SwitchListTile(
-            title: const Text('Thousands separator'),
-            value: settings.calculator.thousandSeparator,
-            onChanged: (value) async {
-              await service.updateCalculator((current) {
-                return current.copyWith(thousandSeparator: value);
-              });
-            },
+        ),
+        SwitchListTile(
+          title: const Text('Auto-close parentheses'),
+          value: settings.calculator.autoCloseParentheses,
+          onChanged: (value) => service.updateCalculator(
+            (current) => current.copyWith(autoCloseParentheses: value),
           ),
-          SwitchListTile(
-            title: const Text('Auto-close parentheses'),
-            value: settings.calculator.autoCloseParentheses,
-            onChanged: (value) async {
-              await service.updateCalculator((current) {
-                return current.copyWith(autoCloseParentheses: value);
-              });
-            },
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -199,69 +142,60 @@ class SettingsPage extends StatelessWidget {
     final service = context.read<AppSettingsService>();
     final ordered = settings.pages.pageOrder;
 
-    return ThemedCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Page Management',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+    return SettingsSection(
+      title: 'Page Management',
+      children: [
+        const Text('Pinned pages come first, then favorites.'),
+        for (final (i, page) in ordered.indexed) ...[
+          SwitchListTile(
+            key: ValueKey('show ${page.name}'),
+            contentPadding: EdgeInsets.zero,
+            secondary: Icon(page.icon),
+            title: Text(page.label),
+            value:
+                page == CalculatorPageId.settings ||
+                !settings.pages.hiddenPages.contains(page),
+            onChanged: page == CalculatorPageId.settings
+                ? null // Hiding it would leave no way back.
+                : (enabled) => service.setPageEnabled(page, enabled),
           ),
-          const SizedBox(height: 8),
-          const Text('Pinned pages come first, then favorites.'),
-          for (final (i, page) in ordered.indexed) ...[
-            SwitchListTile(
-              key: ValueKey('show ${page.name}'),
-              contentPadding: EdgeInsets.zero,
-              secondary: Icon(page.icon),
-              title: Text(page.label),
-              value:
-                  page == CalculatorPageId.settings ||
-                  !settings.pages.hiddenPages.contains(page),
-              onChanged: page == CalculatorPageId.settings
-                  ? null // Hiding it would leave no way back.
-                  : (enabled) => service.setPageEnabled(page, enabled),
-            ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                IconButton(
-                  tooltip: 'Move ${page.label} up',
-                  onPressed: i == 0
-                      ? null
-                      : () => service.movePage(page, i - 1),
-                  icon: const Icon(Icons.arrow_upward),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              IconButton(
+                tooltip: 'Move ${page.label} up',
+                onPressed: i == 0 ? null : () => service.movePage(page, i - 1),
+                icon: const Icon(Icons.arrow_upward),
+              ),
+              IconButton(
+                tooltip: 'Move ${page.label} down',
+                onPressed: i == ordered.length - 1
+                    ? null
+                    : () => service.movePage(page, i + 1),
+                icon: const Icon(Icons.arrow_downward),
+              ),
+              IconButton(
+                tooltip: 'Favorite ${page.label}',
+                onPressed: () => service.toggleFavoritePage(page),
+                icon: Icon(
+                  settings.pages.favoritePages.contains(page)
+                      ? Icons.star
+                      : Icons.star_border,
                 ),
-                IconButton(
-                  tooltip: 'Move ${page.label} down',
-                  onPressed: i == ordered.length - 1
-                      ? null
-                      : () => service.movePage(page, i + 1),
-                  icon: const Icon(Icons.arrow_downward),
+              ),
+              IconButton(
+                tooltip: 'Pin ${page.label}',
+                onPressed: () => service.togglePinnedPage(page),
+                icon: Icon(
+                  settings.pages.pinnedPages.contains(page)
+                      ? Icons.push_pin
+                      : Icons.push_pin_outlined,
                 ),
-                IconButton(
-                  tooltip: 'Favorite ${page.label}',
-                  onPressed: () => service.toggleFavoritePage(page),
-                  icon: Icon(
-                    settings.pages.favoritePages.contains(page)
-                        ? Icons.star
-                        : Icons.star_border,
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Pin ${page.label}',
-                  onPressed: () => service.togglePinnedPage(page),
-                  icon: Icon(
-                    settings.pages.pinnedPages.contains(page)
-                        ? Icons.push_pin
-                        : Icons.push_pin_outlined,
-                  ),
-                ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ],
-      ),
+      ],
     );
   }
 
@@ -269,61 +203,54 @@ class SettingsPage extends StatelessWidget {
     final settings = context.read<AppSettingsService>();
     final engine = context.read<EvaluationEngine>();
 
-    return ThemedCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Memory Management',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              ElevatedButton(
-                onPressed: () async {
-                  if (!await _confirm(
-                    context,
-                    'Delete all memory variables?',
-                  )) {
-                    return;
-                  }
+    return SettingsSection(
+      title: 'Memory Management',
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            ElevatedButton(
+              onPressed: () async {
+                if (!await askToConfirm(
+                  context,
+                  'Delete all memory variables?',
+                )) {
+                  return;
+                }
+                if (!context.mounted) return;
+                await settings.clearAllMemory(engine);
+                if (!context.mounted) return;
+                showMessage(context, 'Memory variables reset');
+              },
+              child: const Text('Clear Memory Variables'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                final raw = settings.exportMemoryVariables(engine);
+                showJsonDialog(context, 'Memory Export', raw);
+              },
+              child: const Text('Export Memory'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final raw = await askForJson(context, 'Import Memory JSON');
+                if (raw == null) return;
+                try {
+                  settings.importMemoryVariables(engine, raw);
+                  await settings.saveMemory(engine);
                   if (!context.mounted) return;
-                  await settings.clearAllMemory(engine);
+                  showMessage(context, 'Memory imported');
+                } catch (_) {
                   if (!context.mounted) return;
-                  _showInfo(context, 'Memory variables reset');
-                },
-                child: const Text('Clear Memory Variables'),
-              ),
-              ElevatedButton(
-                onPressed: () {
-                  final raw = settings.exportMemoryVariables(engine);
-                  _showLargeDialog(context, 'Memory Export', raw);
-                },
-                child: const Text('Export Memory'),
-              ),
-              ElevatedButton(
-                onPressed: () async {
-                  final raw = await _askInput(context, 'Import Memory JSON');
-                  if (raw == null) return;
-                  try {
-                    settings.importMemoryVariables(engine, raw);
-                    await settings.saveMemory(engine);
-                    if (!context.mounted) return;
-                    _showInfo(context, 'Memory imported');
-                  } catch (_) {
-                    if (!context.mounted) return;
-                    _showInfo(context, 'This is not a valid export');
-                  }
-                },
-                child: const Text('Import Memory'),
-              ),
-            ],
-          ),
-        ],
-      ),
+                  showMessage(context, 'This is not a valid export');
+                }
+              },
+              child: const Text('Import Memory'),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -331,92 +258,85 @@ class SettingsPage extends StatelessWidget {
     final settings = context.read<AppSettingsService>();
     final functionService = context.read<FunctionService>();
 
-    return ThemedCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Data & Privacy',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              ElevatedButton(
-                onPressed: () async {
-                  if (!await _confirm(
-                    context,
-                    'Delete the calculation history?',
-                  )) {
-                    return;
-                  }
+    return SettingsSection(
+      title: 'Data & Privacy',
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            ElevatedButton(
+              onPressed: () async {
+                if (!await askToConfirm(
+                  context,
+                  'Delete the calculation history?',
+                )) {
+                  return;
+                }
+                if (!context.mounted) return;
+                await context.read<CalculatorState>().clearHistory();
+                if (!context.mounted) return;
+                showMessage(context, 'Calculation history cleared');
+              },
+              child: const Text('Clear History'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                if (!await askToConfirm(
+                  context,
+                  'Delete all custom functions?',
+                )) {
+                  return;
+                }
+                if (!context.mounted) return;
+                await functionService.setFunctions([]);
+                if (!context.mounted) return;
+                showMessage(context, 'Custom functions cleared');
+              },
+              child: const Text('Clear Custom Functions'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                showJsonDialog(
+                  context,
+                  'Settings Export',
+                  settings.exportSettingsJson(),
+                );
+              },
+              child: const Text('Export Settings'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final raw = await askForJson(context, 'Import Settings JSON');
+                if (raw == null) return;
+                try {
+                  await settings.importSettingsJson(raw);
                   if (!context.mounted) return;
-                  await context.read<CalculatorState>().clearHistory();
+                  showMessage(context, 'Settings imported');
+                } catch (_) {
                   if (!context.mounted) return;
-                  _showInfo(context, 'Calculation history cleared');
-                },
-                child: const Text('Clear History'),
-              ),
-              ElevatedButton(
-                onPressed: () async {
-                  if (!await _confirm(
-                    context,
-                    'Delete all custom functions?',
-                  )) {
-                    return;
-                  }
-                  if (!context.mounted) return;
-                  await functionService.setFunctions([]);
-                  if (!context.mounted) return;
-                  _showInfo(context, 'Custom functions cleared');
-                },
-                child: const Text('Clear Custom Functions'),
-              ),
-              ElevatedButton(
-                onPressed: () {
-                  _showLargeDialog(
-                    context,
-                    'Settings Export',
-                    settings.exportSettingsJson(),
-                  );
-                },
-                child: const Text('Export Settings'),
-              ),
-              ElevatedButton(
-                onPressed: () async {
-                  final raw = await _askInput(context, 'Import Settings JSON');
-                  if (raw == null) return;
-                  try {
-                    await settings.importSettingsJson(raw);
-                    if (!context.mounted) return;
-                    _showInfo(context, 'Settings imported');
-                  } catch (_) {
-                    if (!context.mounted) return;
-                    _showInfo(context, 'This is not a valid export');
-                  }
-                },
-                child: const Text('Import Settings'),
-              ),
-              ElevatedButton(
-                onPressed: () async {
-                  final ok = await _confirm(
-                    context,
-                    'This clears all app data, are you sure?',
-                  );
-                  if (!ok) return;
-                  if (!context.mounted) return;
-                  await _clearEverything(context);
-                  if (!context.mounted) return;
-                  _showInfo(context, 'All app data cleared');
-                },
-                child: const Text('Clear All App Data'),
-              ),
-            ],
-          ),
-        ],
-      ),
+                  showMessage(context, 'This is not a valid export');
+                }
+              },
+              child: const Text('Import Settings'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final ok = await askToConfirm(
+                  context,
+                  'This clears all app data, are you sure?',
+                );
+                if (!ok) return;
+                if (!context.mounted) return;
+                await _clearEverything(context);
+                if (!context.mounted) return;
+                showMessage(context, 'All app data cleared');
+              },
+              child: const Text('Clear All App Data'),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -438,424 +358,234 @@ class SettingsPage extends StatelessWidget {
   Widget _displaySection(BuildContext context, AppSettings settings) {
     final service = context.read<AppSettingsService>();
 
-    return ThemedCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Display Settings',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+    return SettingsSection(
+      title: 'Display Settings',
+      children: [
+        SliderSetting(
+          title: 'Font scale',
+          value: settings.display.fontScale,
+          min: 0.8,
+          max: 1.5,
+          divisions: 7,
+          label: settings.display.fontScale.toStringAsFixed(2),
+          onChanged: (value) => service.updateDisplay(
+            (current) => current.copyWith(fontScale: value),
           ),
-          _sliderRow(
-            title: 'Font scale',
-            value: settings.display.fontScale,
-            min: 0.8,
-            max: 1.5,
-            divisions: 7,
-            label: settings.display.fontScale.toStringAsFixed(2),
-            onChanged: (value) async {
-              await service.updateDisplay((current) {
-                return current.copyWith(fontScale: value);
-              });
-            },
+        ),
+        SliderSetting(
+          title: 'Button scale',
+          value: settings.display.buttonScale,
+          min: 0.8,
+          max: 1.5,
+          divisions: 7,
+          label: settings.display.buttonScale.toStringAsFixed(2),
+          onChanged: (value) => service.updateDisplay(
+            (current) => current.copyWith(buttonScale: value),
           ),
-          _sliderRow(
-            title: 'Button scale',
-            value: settings.display.buttonScale,
-            min: 0.8,
-            max: 1.5,
-            divisions: 7,
-            label: settings.display.buttonScale.toStringAsFixed(2),
-            onChanged: (value) async {
-              await service.updateDisplay((current) {
-                return current.copyWith(buttonScale: value);
-              });
-            },
+        ),
+        EnumSetting(
+          label: 'Animation speed',
+          value: settings.display.animationSpeed,
+          values: AnimationSpeed.values,
+          onChanged: (value) => service.updateDisplay(
+            (current) => current.copyWith(animationSpeed: value),
           ),
-          DropdownButtonFormField<AnimationSpeed>(
-            key: ValueKey(settings.display.animationSpeed),
-            isExpanded: true,
-            initialValue: settings.display.animationSpeed,
-            items: AnimationSpeed.values
-                .map((v) => DropdownMenuItem(value: v, child: Text(v.name)))
-                .toList(),
-            onChanged: (v) async {
-              if (v == null) return;
-              await service.updateDisplay((current) {
-                return current.copyWith(animationSpeed: v);
-              });
-            },
-            decoration: const InputDecoration(labelText: 'Animation speed'),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
   Widget _inputSection(BuildContext context, AppSettings settings) {
     final service = context.read<AppSettingsService>();
 
-    return ThemedCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Input Settings',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+    return SettingsSection(
+      title: 'Input Settings',
+      children: [
+        SwitchListTile(
+          title: const Text('Vibration on press'),
+          value: settings.input.vibrationOnPress,
+          onChanged: (value) => service.updateInput(
+            (current) => current.copyWith(vibrationOnPress: value),
           ),
-          SwitchListTile(
-            title: const Text('Vibration on press'),
-            value: settings.input.vibrationOnPress,
-            onChanged: (value) async {
-              await service.updateInput((current) {
-                return current.copyWith(vibrationOnPress: value);
-              });
-            },
+        ),
+        SwitchListTile(
+          title: const Text('Key click sound'),
+          value: settings.input.keyClickSound,
+          onChanged: (value) => service.updateInput(
+            (current) => current.copyWith(keyClickSound: value),
           ),
-          SwitchListTile(
-            title: const Text('Key click sound'),
-            value: settings.input.keyClickSound,
-            onChanged: (value) async {
-              await service.updateInput((current) {
-                return current.copyWith(keyClickSound: value);
-              });
-            },
+        ),
+        SwitchListTile(
+          title: const Text('Swipe gestures'),
+          subtitle: const Text('Swipe the display up for =, down for AC'),
+          value: settings.input.swipeGestures,
+          onChanged: (value) => service.updateInput(
+            (current) => current.copyWith(swipeGestures: value),
           ),
-          SwitchListTile(
-            title: const Text('Swipe gestures'),
-            subtitle: const Text('Swipe the display up for =, down for AC'),
-            value: settings.input.swipeGestures,
-            onChanged: (value) async {
-              await service.updateInput((current) {
-                return current.copyWith(swipeGestures: value);
-              });
-            },
+        ),
+        SwitchListTile(
+          title: const Text('Long-press actions'),
+          subtitle: const Text(
+            'Hold the result to copy, DEL to clear, = for a fraction',
           ),
-          SwitchListTile(
-            title: const Text('Long-press actions'),
-            subtitle: const Text(
-              'Hold the result to copy, DEL to clear, = for a fraction',
-            ),
-            value: settings.input.longPressActions,
-            onChanged: (value) async {
-              await service.updateInput((current) {
-                return current.copyWith(longPressActions: value);
-              });
-            },
+          value: settings.input.longPressActions,
+          onChanged: (value) => service.updateInput(
+            (current) => current.copyWith(longPressActions: value),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
   Widget _unitSection(BuildContext context, AppSettings settings) {
     final service = context.read<AppSettingsService>();
 
-    return ThemedCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Unit Preferences',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+    return SettingsSection(
+      title: 'Unit Preferences',
+      children: [
+        EnumSetting(
+          label: 'Default unit system',
+          value: settings.units.defaultUnitSystem,
+          values: UnitSystem.values,
+          onChanged: (value) => service.updateUnits(
+            (current) => current.copyWith(defaultUnitSystem: value),
           ),
-          DropdownButtonFormField<UnitSystem>(
-            key: ValueKey(settings.units.defaultUnitSystem),
-            isExpanded: true,
-            initialValue: settings.units.defaultUnitSystem,
-            items: UnitSystem.values
-                .map((v) => DropdownMenuItem(value: v, child: Text(v.name)))
-                .toList(),
-            onChanged: (v) async {
-              if (v == null) return;
-              await service.updateUnits((current) {
-                return current.copyWith(defaultUnitSystem: v);
-              });
-            },
-            decoration: const InputDecoration(labelText: 'Default unit system'),
+        ),
+        EnumSetting(
+          label: 'Temperature preference',
+          value: settings.units.temperaturePreference,
+          values: TemperaturePreference.values,
+          onChanged: (value) => service.updateUnits(
+            (current) => current.copyWith(temperaturePreference: value),
           ),
-          const SizedBox(height: 8),
-          DropdownButtonFormField<TemperaturePreference>(
-            key: ValueKey(settings.units.temperaturePreference),
-            isExpanded: true,
-            initialValue: settings.units.temperaturePreference,
-            items: TemperaturePreference.values
-                .map((v) => DropdownMenuItem(value: v, child: Text(v.name)))
-                .toList(),
-            onChanged: (v) async {
-              if (v == null) return;
-              await service.updateUnits((current) {
-                return current.copyWith(temperaturePreference: v);
-              });
-            },
-            decoration: const InputDecoration(
-              labelText: 'Temperature preference',
-            ),
+        ),
+        const SizedBox(height: 8),
+        TextFormField(
+          key: ValueKey(settings.units.preferredCurrency),
+          initialValue: settings.units.preferredCurrency,
+          decoration: const InputDecoration(labelText: 'Preferred currency'),
+          onFieldSubmitted: (value) async {
+            final normalized = value.trim().toUpperCase();
+            if (normalized.isEmpty) return;
+            await service.updateUnits((current) {
+              return current.copyWith(preferredCurrency: normalized);
+            });
+          },
+        ),
+        const SizedBox(height: 8),
+        TextFormField(
+          key: ValueKey(settings.units.favoriteConversions.join(', ')),
+          initialValue: settings.units.favoriteConversions.join(', '),
+          decoration: const InputDecoration(
+            labelText: 'Favorite conversions (comma-separated)',
+            helperText: 'Category names, e.g. Length, Temperature',
           ),
-          const SizedBox(height: 8),
-          TextFormField(
-            key: ValueKey(settings.units.preferredCurrency),
-            initialValue: settings.units.preferredCurrency,
-            decoration: const InputDecoration(labelText: 'Preferred currency'),
-            onFieldSubmitted: (value) async {
-              final normalized = value.trim().toUpperCase();
-              if (normalized.isEmpty) return;
-              await service.updateUnits((current) {
-                return current.copyWith(preferredCurrency: normalized);
-              });
-            },
-          ),
-          const SizedBox(height: 8),
-          TextFormField(
-            key: ValueKey(settings.units.favoriteConversions.join(', ')),
-            initialValue: settings.units.favoriteConversions.join(', '),
-            decoration: const InputDecoration(
-              labelText: 'Favorite conversions (comma-separated)',
-              helperText: 'Category names, e.g. Length, Temperature',
-            ),
-            onFieldSubmitted: (value) async {
-              final items = value
-                  .split(',')
-                  .map((e) => e.trim())
-                  .where((e) => e.isNotEmpty)
-                  .toList();
-              await service.updateUnits((current) {
-                return current.copyWith(favoriteConversions: items);
-              });
-            },
-          ),
-        ],
-      ),
+          onFieldSubmitted: (value) async {
+            final items = value
+                .split(',')
+                .map((e) => e.trim())
+                .where((e) => e.isNotEmpty)
+                .toList();
+            await service.updateUnits((current) {
+              return current.copyWith(favoriteConversions: items);
+            });
+          },
+        ),
+      ],
     );
   }
 
   Widget _developerSection(BuildContext context, AppSettings settings) {
     final service = context.read<AppSettingsService>();
 
-    return ThemedCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Developer Options',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+    return SettingsSection(
+      title: 'Developer Options',
+      children: [
+        SwitchListTile(
+          title: const Text('Debug mode'),
+          value: settings.developer.debugMode,
+          onChanged: (value) => service.updateDeveloper(
+            (current) => current.copyWith(debugMode: value),
           ),
-          SwitchListTile(
-            title: const Text('Debug mode'),
-            value: settings.developer.debugMode,
-            onChanged: (value) async {
-              await service.updateDeveloper((current) {
-                return current.copyWith(debugMode: value);
-              });
-            },
+        ),
+        SwitchListTile(
+          title: const Text('Show calculation steps'),
+          value: settings.developer.showCalculationSteps,
+          onChanged: (value) => service.updateDeveloper(
+            (current) => current.copyWith(showCalculationSteps: value),
           ),
-          SwitchListTile(
-            title: const Text('Show calculation steps'),
-            value: settings.developer.showCalculationSteps,
-            onChanged: (value) async {
-              await service.updateDeveloper((current) {
-                return current.copyWith(showCalculationSteps: value);
-              });
-            },
+        ),
+        SwitchListTile(
+          title: const Text('Show expression tree'),
+          value: settings.developer.showExpressionTree,
+          onChanged: (value) => service.updateDeveloper(
+            (current) => current.copyWith(showExpressionTree: value),
           ),
-          SwitchListTile(
-            title: const Text('Show expression tree'),
-            value: settings.developer.showExpressionTree,
-            onChanged: (value) async {
-              await service.updateDeveloper((current) {
-                return current.copyWith(showExpressionTree: value);
-              });
-            },
+        ),
+        SwitchListTile(
+          title: const Text('Show performance metrics'),
+          value: settings.developer.showPerformanceMetrics,
+          onChanged: (value) => service.updateDeveloper(
+            (current) => current.copyWith(showPerformanceMetrics: value),
           ),
-          SwitchListTile(
-            title: const Text('Show performance metrics'),
-            value: settings.developer.showPerformanceMetrics,
-            onChanged: (value) async {
-              await service.updateDeveloper((current) {
-                return current.copyWith(showPerformanceMetrics: value);
-              });
-            },
+        ),
+        SwitchListTile(
+          title: const Text('Error logging'),
+          value: settings.developer.errorLogging,
+          onChanged: (value) => service.updateDeveloper(
+            (current) => current.copyWith(errorLogging: value),
           ),
-          SwitchListTile(
-            title: const Text('Error logging'),
-            value: settings.developer.errorLogging,
-            onChanged: (value) async {
-              await service.updateDeveloper((current) {
-                return current.copyWith(errorLogging: value);
-              });
-            },
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
   Widget _accessibilitySection(BuildContext context, AppSettings settings) {
     final service = context.read<AppSettingsService>();
 
-    return ThemedCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Accessibility',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-          SwitchListTile(
-            title: const Text('Announce results'),
-            subtitle: const Text('Screen readers read out every new result'),
-            value: settings.accessibility.screenReaderSupport,
-            onChanged: (value) async {
-              await service.updateAccessibility((current) {
-                return current.copyWith(screenReaderSupport: value);
-              });
-            },
-          ),
-          SwitchListTile(
-            title: const Text('Large text mode'),
-            value: settings.accessibility.largeText,
-            onChanged: (value) async {
-              await service.updateAccessibility((current) {
-                return current.copyWith(largeText: value);
-              });
-            },
-          ),
-          SwitchListTile(
-            title: const Text('High contrast'),
-            value: settings.accessibility.highContrast,
-            onChanged: (value) async {
-              await service.updateAccessibility((current) {
-                return current.copyWith(highContrast: value);
-              });
-            },
-          ),
-          SwitchListTile(
-            title: const Text('Color blind mode'),
-            subtitle: const Text('Blue and orange instead of green and red'),
-            value: settings.accessibility.colorBlindMode,
-            onChanged: (value) async {
-              await service.updateAccessibility((current) {
-                return current.copyWith(colorBlindMode: value);
-              });
-            },
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton(
-            onPressed: () async {
-              await service.resetToDefaults();
-              if (!context.mounted) return;
-              _showInfo(context, 'Settings reset to defaults');
-            },
-            child: const Text('Reset Settings to Defaults'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _sliderRow({
-    required String title,
-    required double value,
-    required double min,
-    required double max,
-    required int divisions,
-    required String label,
-    required ValueChanged<double> onChanged,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return SettingsSection(
+      title: 'Accessibility',
       children: [
-        Text(title),
-        Slider(
-          value: value,
-          min: min,
-          max: max,
-          divisions: divisions,
-          label: label,
-          onChanged: onChanged,
+        SwitchListTile(
+          title: const Text('Announce results'),
+          subtitle: const Text('Screen readers read out every new result'),
+          value: settings.accessibility.screenReaderSupport,
+          onChanged: (value) => service.updateAccessibility(
+            (current) => current.copyWith(screenReaderSupport: value),
+          ),
+        ),
+        SwitchListTile(
+          title: const Text('Large text mode'),
+          value: settings.accessibility.largeText,
+          onChanged: (value) => service.updateAccessibility(
+            (current) => current.copyWith(largeText: value),
+          ),
+        ),
+        SwitchListTile(
+          title: const Text('High contrast'),
+          value: settings.accessibility.highContrast,
+          onChanged: (value) => service.updateAccessibility(
+            (current) => current.copyWith(highContrast: value),
+          ),
+        ),
+        SwitchListTile(
+          title: const Text('Color blind mode'),
+          subtitle: const Text('Blue and orange instead of green and red'),
+          value: settings.accessibility.colorBlindMode,
+          onChanged: (value) => service.updateAccessibility(
+            (current) => current.copyWith(colorBlindMode: value),
+          ),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton(
+          onPressed: () async {
+            await service.resetToDefaults();
+            if (!context.mounted) return;
+            showMessage(context, 'Settings reset to defaults');
+          },
+          child: const Text('Reset Settings to Defaults'),
         ),
       ],
     );
-  }
-
-  Future<void> _showLargeDialog(
-    BuildContext context,
-    String title,
-    String body,
-  ) async {
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: SizedBox(
-          width: 480,
-          child: SingleChildScrollView(
-            child: SelectableText(
-              const JsonEncoder.withIndent('  ').convert(jsonDecode(body)),
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<String?> _askInput(BuildContext context, String title) async {
-    var text = '';
-    return showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: TextField(
-          onChanged: (value) => text = value,
-          maxLines: 8,
-          decoration: const InputDecoration(
-            hintText: 'Paste JSON',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(context).pop(text),
-            child: const Text('Apply'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<bool> _confirm(BuildContext context, String message) async {
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Confirm'),
-          ),
-        ],
-      ),
-    );
-    return result ?? false;
-  }
-
-  void _showInfo(BuildContext context, String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
   }
 }

@@ -1,4 +1,5 @@
 import 'package:app/services/app_settings_service.dart';
+import 'package:app/services/quick_access_service.dart';
 import 'package:app/services/validation.dart';
 import 'package:app/theme/theme_provider.dart';
 import 'package:app/tools/tool.dart';
@@ -6,6 +7,15 @@ import 'package:app/widgets/common.dart';
 import 'package:app/widgets/themed_card.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
+/// Opens [tool] and remembers it as recently used.
+void openTool(BuildContext context, Tool tool) {
+  context.read<QuickAccessService>().markUsed(tool.id);
+  Navigator.push(
+    context,
+    MaterialPageRoute<void>(builder: (_) => ToolPage(tool: tool)),
+  );
+}
 
 /// The form and results of any [Tool].
 class ToolPage extends StatefulWidget {

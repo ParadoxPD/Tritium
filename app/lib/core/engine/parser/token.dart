@@ -55,7 +55,4 @@ class Token {
   final Object? literal;
 
   const Token(this.type, this.lexeme, this.position, {this.literal});
-
-  @override
-  String toString() => 'Token($type, "$lexeme", $position)';
 }

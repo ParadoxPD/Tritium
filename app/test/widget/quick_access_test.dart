@@ -5,62 +5,66 @@ import 'package:flutter_test/flutter_test.dart';
 import 'app_driver.dart';
 
 void main() {
-  testWidgets('quick access opens from the rail, searches and opens a tool', (
+  const search = 'Search pages and tools';
+
+  testWidgets('shows saved tools, searches, and opens tools and pages', (
     tester,
   ) async {
     final app = await AppDriver.start(
       tester,
       saved: {
-        'quick_access_favorites': ['health.bmi'],
+        'quick_access_favorites': ['health.bmi', 'a.removed.tool'],
         'quick_access_recent': ['finance.tip'],
       },
     );
     await app.tapTooltip('Quick Access');
-    app.sees('Quick Access');
-    app.sees('Favorites');
-    app.sees('BMI');
-    app.sees('Recent');
-    app.sees('Tip & Split');
+    for (final text in ['Favorites', 'BMI', 'Recent', 'Tip & Split']) {
+      app.sees(text);
+    }
+    // Every common tool exists.
+    expect(find.byType(ActionChip), findsNWidgets(2 + 6 + 8));
 
-    await tester.enterText(
-      find.byKey(const ValueKey('quick access search')),
-      'circle',
-    );
-    await tester.pumpAndSettle();
-    app.sees('Circle');
-    await app.tapText('Circle');
+    await app.enter(search, 'circle');
+    await app.tap(find.widgetWithText(ActionChip, 'Circle'));
     app.sees('Radius');
     await app.back();
 
-    // Opening a page from the sheet switches to it.
     await app.tapTooltip('Quick Access');
-    await tester.enterText(
-      find.byKey(const ValueKey('quick access search')),
-      'matrix',
-    );
-    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ActionChip, 'Circle'), findsNWidgets(2));
+    await app.enter(search, 'matrix');
     await app.tap(find.widgetWithText(ActionChip, 'Matrix'));
     app.sees('Matrix A');
   });
 
-  testWidgets('swiping up on the bottom bar opens quick access from any page', (
+  testWidgets('swiping up on the bottom bar opens it on any page', (
     tester,
   ) async {
     final app = await AppDriver.start(tester, size: phone);
+    final bar = find.byType(BottomNavigationBar);
     await app.open(CalculatorPageId.modulo);
-    await tester.fling(
-      find.byType(BottomNavigationBar),
-      const Offset(0, -120),
-      800,
-    );
+    await tester.fling(bar, const Offset(0, 40), 800);
+    await tester.pumpAndSettle();
+    app.doesNotSee('Quick Access');
+    await tester.fling(bar, const Offset(0, -120), 800);
     await tester.pumpAndSettle();
     app.sees('Quick Access');
+    await app.enter(search, 'zzz');
+    app.sees('Nothing found');
+  });
 
-    await tester.enterText(
-      find.byKey(const ValueKey('quick access search')),
-      'zzznomatch',
+  testWidgets('leaves out hidden pages, which cannot be opened', (
+    tester,
+  ) async {
+    final app = await AppDriver.start(
+      tester,
+      settings: AppSettings(
+        pages: PageManagementPreferences.defaults().copyWith(
+          hiddenPages: {CalculatorPageId.matrix},
+        ),
+      ),
     );
-    await tester.pumpAndSettle();
-    app.sees('No calculators found');
+    await app.tapTooltip('Quick Access');
+    expect(find.widgetWithText(ActionChip, 'Modulo'), findsOneWidget);
+    expect(find.widgetWithText(ActionChip, 'Matrix'), findsNothing);
   });
 }

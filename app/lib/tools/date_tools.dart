@@ -25,6 +25,25 @@ Set<DateTime> _holidays(DateTime from, DateTime to) => {
 /// A time of day on a fixed date without daylight saving.
 DateTime _at(Duration time) => DateTime.utc(2000).add(time);
 
+/// [time] on the day of [start], or on the next day if it is earlier: a shift
+/// from 22:00 to 06:00 lasts 8 hours.
+DateTime _endAfter(DateTime start, Duration time) {
+  final end = _at(time);
+  return end.isBefore(start) ? _service.addTime(end, hours: 24) : end;
+}
+
+/// Differences to UTC without summer time.
+const _cityOffsets = {
+  'Los Angeles (UTC-8)': Duration(hours: -8),
+  'New York (UTC-5)': Duration(hours: -5),
+  'London (UTC+0)': Duration.zero,
+  'Paris (UTC+1)': Duration(hours: 1),
+  'Dubai (UTC+4)': Duration(hours: 4),
+  'Mumbai (UTC+5:30)': Duration(hours: 5, minutes: 30),
+  'Tokyo (UTC+9)': Duration(hours: 9),
+  'Sydney (UTC+10)': Duration(hours: 10),
+};
+
 /// Calendar and working time.
 final dateTools = [
   _tool(
@@ -126,9 +145,7 @@ final dateTools = [
     ],
     (i) {
       final start = _at(i.time(0));
-      var end = _at(i.time(1));
-      // A shift that ends "earlier" ends on the next day.
-      if (end.isBefore(start)) end = _service.addTime(end, hours: 24);
+      final end = _endAfter(start, i.time(1));
       final hours = _service.punchCardHours(
         start,
         end,
@@ -184,61 +201,57 @@ final dateTools = [
     ],
     (i) {
       final start = _at(i.time(0));
-      var end = _at(i.time(1));
-      if (end.isBefore(start)) end = _service.addTime(end, hours: 24);
-      final diff = end.difference(start);
-      String two(int n) => '$n'.padLeft(2, '0');
-      final h = diff.inHours;
-      final m = diff.inMinutes % 60;
-      final s = diff.inSeconds % 60;
+      final duration = _service.timeDuration(
+        start,
+        _endAfter(start, i.time(1)),
+      );
       return {
-        'Duration (H:M:S)': '${two(h)}:${two(m)}:${two(s)}',
-        'Decimal hours': diff.inSeconds / 3600,
-        'Total minutes': diff.inMinutes,
-        'Total seconds': diff.inSeconds,
+        'Hours and minutes':
+            '${duration.inHours}:${_twoDigits(duration.inMinutes % 60)}',
+        'Decimal hours': _service.durationInDecimalHours(duration),
+        'Minutes': duration.inMinutes,
+        'Seconds': duration.inSeconds,
       };
     },
   ),
   _tool(
     'world_clock',
-    'World Clock',
+    // Fixed offsets: summer time would need a time zone database.
+    'World Clock (standard time)',
     const [ToolField.time('UTC time', '12:00')],
     (i) {
       final utc = _at(i.time(0));
-      String show(double hours) {
-        final t = _service.convertTimezoneByOffset(
-          utc,
-          Duration(minutes: (hours * 60).round()),
-        );
-        final info = _timeOfDay(t);
-        final day = info['Day'] as String;
-        return day == 'Same day' ? '${info['Time']}' : '${info['Time']} ($day)';
-      }
-
       return {
-        'UTC': show(0),
-        'New York (UTC-5)': show(-5),
-        'London (UTC+0)': show(0),
-        'Paris (UTC+1)': show(1),
-        'Mumbai (UTC+5:30)': show(5.5),
-        'Tokyo (UTC+9)': show(9),
-        'Sydney (UTC+10)': show(10),
+        for (final MapEntry(key: city, value: offset) in _cityOffsets.entries)
+          city: _timeAndDay(_service.convertTimezoneByOffset(utc, offset)),
       };
     },
   ),
 ];
 
 /// The time of [moment], and how many days it is away from [_at]'s date.
-Map<String, Object?> _timeOfDay(DateTime moment) {
-  final days = _service.daysBetween(_at(Duration.zero), moment);
-  String two(int n) => '$n'.padLeft(2, '0');
-  return {
-    'Time': '${two(moment.hour)}:${two(moment.minute)}',
-    'Day': switch (days) {
-      0 => 'Same day',
+Map<String, Object?> _timeOfDay(DateTime moment) => {
+  'Time': _clockTime(moment),
+  'Day': _dayOffset(moment),
+};
+
+/// `17:30`, or `01:00 (Next day)` when the date differs from [_at]'s.
+String _timeAndDay(DateTime moment) {
+  final day = _dayOffset(moment);
+  return day == _sameDay ? _clockTime(moment) : '${_clockTime(moment)} ($day)';
+}
+
+const _sameDay = 'Same day';
+
+String _dayOffset(DateTime moment) =>
+    switch (_service.daysBetween(_at(Duration.zero), moment)) {
+      0 => _sameDay,
       1 => 'Next day',
       -1 => 'Previous day',
-      _ => '${days > 0 ? '+' : ''}$days days',
-    },
-  };
-}
+      final days => '${days > 0 ? '+' : ''}$days days',
+    };
+
+String _clockTime(DateTime moment) =>
+    '${_twoDigits(moment.hour)}:${_twoDigits(moment.minute)}';
+
+String _twoDigits(int n) => '$n'.padLeft(2, '0');

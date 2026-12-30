@@ -23,34 +23,18 @@ class _ToolsPageState extends State<ToolsPage> {
 
   String _query = '';
 
-  void _open(Tool tool) {
-    context.read<QuickAccessService>().markUsed(tool.id);
-    Navigator.push(
-      context,
-      MaterialPageRoute<void>(builder: (_) => ToolPage(tool: tool)),
-    );
-  }
+  void _openPage(Widget page) =>
+      Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
 
   @override
   Widget build(BuildContext context) {
     final quickAccess = context.watch<QuickAccessService>();
-    final byId = {for (final tool in allTools) tool.id: tool};
-    // Saved ids may belong to tools that no longer exist.
-    List<Tool> saved(Iterable<String> ids) => [for (final id in ids) ?byId[id]];
-
-    final names = quickAccess.search([
-      for (final t in allTools) '${t.name} (${t.category.label})',
-    ], _query).toSet();
-    final sections = _query.trim().isNotEmpty
-        ? {
-            'Search results': [
-              for (final t in allTools)
-                if (names.contains('${t.name} (${t.category.label})')) t,
-            ],
-          }
+    final isSearching = _query.trim().isNotEmpty;
+    final sections = isSearching
+        ? {'Search results': searchTools(_query)}
         : {
-            'Favorites': saved(quickAccess.favorites),
-            'Recent': saved(quickAccess.recent.take(_shownRecent)),
+            'Favorites': toolsWithIds(quickAccess.favorites),
+            'Recent': toolsWithIds(quickAccess.recent.take(_shownRecent)),
             for (final category in ToolCategory.values)
               category.label: [
                 for (final t in allTools)
@@ -64,18 +48,12 @@ class _ToolsPageState extends State<ToolsPage> {
         IconButton(
           tooltip: 'Graph Plotter',
           icon: const Icon(Icons.show_chart),
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute<void>(builder: (_) => const GraphPlotterPage()),
-          ),
+          onPressed: () => _openPage(const GraphPlotterPage()),
         ),
         IconButton(
           tooltip: 'Stopwatch & Timer',
           icon: const Icon(Icons.timer),
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute<void>(builder: (_) => const StopwatchTimerPage()),
-          ),
+          onPressed: () => _openPage(const StopwatchTimerPage()),
         ),
       ],
       child: Gaps([
@@ -89,7 +67,7 @@ class _ToolsPageState extends State<ToolsPage> {
         for (final MapEntry(key: title, value: tools) in sections.entries)
           if (tools.isNotEmpty)
             SectionCard(title: title, child: _grid(title, tools, quickAccess))
-          else if (_query.trim().isNotEmpty)
+          else if (isSearching)
             const Center(child: Text('No tools found')),
       ]),
     );
@@ -110,7 +88,7 @@ class _ToolsPageState extends State<ToolsPage> {
                   key: ValueKey('$section ${tool.id}'),
                   contentPadding: const EdgeInsets.only(left: 8),
                   title: Text(tool.name),
-                  onTap: () => _open(tool),
+                  onTap: () => openTool(context, tool),
                   trailing: IconButton(
                     tooltip: 'Favorite ${tool.name}',
                     icon: Icon(

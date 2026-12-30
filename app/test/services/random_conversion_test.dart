@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:app/core/unit_data.dart';
+import 'package:app/models/app_settings.dart';
 import 'package:app/models/unit_models.dart';
 import 'package:app/services/conversion_service.dart';
-import 'package:app/services/finance_service.dart';
 import 'package:app/services/quick_access_service.dart';
 import 'package:app/services/random_generator_service.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -257,7 +257,7 @@ void main() {
   group('QuickAccessService', () {
     setUp(() => SharedPreferences.setMockInitialValues({}));
 
-    test('persists favorites, pins and recents', () async {
+    test('persists favorites and recents', () async {
       final s = QuickAccessService();
       await s.markUsed('a');
       await s.markUsed('b');
@@ -266,59 +266,29 @@ void main() {
       await s.toggleFavorite('b');
       await s.toggleFavorite('a');
       await s.toggleFavorite('b');
-      await s.togglePinned('z');
 
       final restored = QuickAccessService();
       await restored.load();
       expect(restored.recent, ['c', 'a']);
       expect(restored.favorites, ['a']);
       expect(restored.isFavorite('b'), isFalse);
-      expect(restored.pinned, ['z']);
-    });
-
-    test('search', () {
-      final s = QuickAccessService();
-      expect(s.search(['Loan', 'Tip'], ' LO '), ['Loan']);
-      expect(s.search(['Loan', 'Tip'], ''), ['Loan', 'Tip']);
     });
   });
 
-  test('home-screen widget cores', () {
-    final mini = MiniCalculatorCore();
-    expect(['+', '-', '*', '×', '/', '÷'].map((op) => mini.compute(6, 3, op)), [
-      9,
-      3,
-      18,
-      18,
-      2,
-      2,
-    ]);
-    expect(() => mini.compute(1, 0, '/'), throwsArgumentError);
-    expect(() => mini.compute(1, 1, '?'), throwsArgumentError);
-    mini
-      ..memoryAdd(5)
-      ..memorySubtract(2);
-    expect(mini.memory, 3);
-    mini.memoryClear();
-    expect(mini.memory, 0);
-
-    final units = WidgetConversionCore();
-    expect(units.convertLength(1, 'mi', 'km'), closeTo(1.609344, 1e-12));
-    expect(units.convertWeight(1, 'lb', 'oz'), closeTo(16, 1e-9));
-    expect(units.convertTemperature(100, 'C', 'F'), 212);
-    expect(units.convertTemperature(32, 'f', 'k'), 273.15);
-    expect(units.convertTemperature(0, 'K', 'C'), -273.15);
-    expect(() => units.convertLength(1, 'm', 'x'), throwsArgumentError);
-    expect(() => units.convertWeight(1, 'x', 'kg'), throwsArgumentError);
-    expect(() => units.convertTemperature(1, 'x', 'C'), throwsArgumentError);
-    expect(() => units.convertTemperature(1, 'C', 'x'), throwsArgumentError);
-
-    final currency = WidgetCurrencyCore(FinanceService());
-    final snapshot = CurrencyRateSnapshot(
-      baseCurrency: 'USD',
-      updatedAt: DateTime(2026),
-      rates: const {'USD': 1, 'EUR': 0.5},
-    );
-    expect(currency.convert(10, 'USD', 'EUR', snapshot), 5);
+  test('temperatures convert to the preferred unit', () {
+    for (final (preference, symbol) in [
+      (TemperaturePreference.celsius, '°C'),
+      (TemperaturePreference.fahrenheit, '°F'),
+      (TemperaturePreference.kelvin, 'K'),
+    ]) {
+      final service = ConversionService(
+        UnitPreferences(temperaturePreference: preference),
+      );
+      service.setCategory(
+        service.categories.firstWhere((c) => c.name == 'Temperature'),
+      );
+      expect(service.toUnit.symbol, symbol);
+      expect(service.fromUnit, isNot(service.toUnit));
+    }
   });
 }

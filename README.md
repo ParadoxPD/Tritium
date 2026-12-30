@@ -24,12 +24,12 @@ A free, open-source calculator built with Flutter: a scientific calculator in th
 **Other pages**
 - **Matrix:** arithmetic, determinant, inverse, rank, transpose
 - **Modulo:** modular arithmetic with integers of any size
-- **Base N:** binary, octal, decimal and hexadecimal, of any size
+- **Base N:** binary, octal, decimal and hexadecimal, of any size, with a keypad for each base
 - **Convert:** 215 units in 56 categories
 - **Functions:** your own functions, usable in every expression
 - **Tools:** numbers and algebra, geometry, finance, health, dates, random values and science, with search and favorites
 - **Quick Access:** swipe up on the bottom bar to find any page or tool
-- **Graph plotter** with roots and intersections, and a **stopwatch and timer**
+- **Graph plotter** with a draggable tracer, pinch zoom, roots and intersections, and a **stopwatch and timer**
 
 **Appearance and settings**
 - 30 themes, including pastel themes from a colour you pick

@@ -59,7 +59,11 @@ class HelpPage extends StatelessWidget {
           'opens equations, vectors, tables and more.',
     ),
     ('Matrix', 'Arithmetic, determinants, inverses and other operations.'),
-    ('Base N', 'Whole numbers in binary, octal, decimal and hexadecimal.'),
+    (
+      'Base N',
+      'Whole numbers in binary, octal, decimal and hexadecimal. The keypad '
+          'shows only the digits of the chosen base.',
+    ),
     ('Modulo', 'Remainders, powers and inverses for a modulus.'),
     (
       'Functions',

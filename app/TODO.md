@@ -267,7 +267,7 @@
 
 ### Text/Password Generators
 
-- [~] **Password Generator**
+- [~] **Password Generator** _(open: several at once, pronounceable)_
 
   - Length selector (4-128)
   - Character sets (A-Z, a-z, 0-9, symbols)
@@ -430,7 +430,7 @@
 
 ### Body Metrics
 
-- [x] **BMI Calculator**
+- [~] **BMI Calculator** _(open: age and gender)_
 
   - Weight & Height input
   - Metric/Imperial units
@@ -549,7 +549,7 @@
   - Future dates
   - Week number
 
-- [x] **World Clock**
+- [~] **World Clock** _(summer time switches by date, not at the exact hour)_
   - Multiple timezones
   - Time conversion
   - Meeting planner
@@ -693,7 +693,7 @@
 
 ### UI/UX Improvements
 
-- [x] **Onboarding**
+- [~] **Onboarding** _(the tour opens from Help; open: showing it on first launch)_
 
   - Welcome screens
   - Feature highlights
@@ -799,7 +799,7 @@
   - Limit calculator
   - Series calculator (convergence tests)
 
-- [x] **Linear Algebra**
+- [~] **Linear Algebra** _(open: pivoting, LU fails when a pivot is zero)_
 
   - Matrix rank
   - Eigenvalues/Eigenvectors
@@ -807,7 +807,7 @@
   - LU decomposition
   - QR decomposition
 
-- [~] **Graph Plotter** _(two functions, zoom, roots, intersections; open: more functions, image export)_
+- [~] **Graph Plotter** _(two functions, tracer, zoom, roots, intersections; open: more functions, image export)_
   - 2D function plotting
   - Multiple functions
   - Zoom/Pan
@@ -823,7 +823,7 @@
   - Bit manipulation
   - Binary visualization
 
-- [x] **Boolean Algebra**
+- [~] **Boolean Algebra** _(open: simplification, Karnaugh maps)_
 
   - Truth tables
   - Logic gate simulator

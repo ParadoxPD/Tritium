@@ -30,7 +30,7 @@ Dependencies point down only.
 
 | Folder | Contents | Rule |
 | --- | --- | --- |
-| `core/math/` | Calculus, complex numbers, equations, graphs, linear algebra, number theory, statistics | Pure functions. No Flutter, no state. |
+| `core/math/` | Calculus, complex numbers, equations, graphs (sampling, visible range, grid), linear algebra, number theory, statistics | Pure functions. No Flutter, no state. |
 | `core/engine/` | Tokenizer, parser, binder, evaluator, built-in functions | Used only through `EvaluationEngine`. |
 | `models/` | Settings, custom functions, units | Immutable data. |
 | `repositories/`, `services/` | Saved data, unit conversion, finance, geometry, health, dates, random values, science | Bad input throws an `ArgumentError` whose message can be shown to the user. |

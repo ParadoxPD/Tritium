@@ -175,6 +175,57 @@ final dateTools = [
       return _timeOfDay(_service.convertTimezoneByOffset(utc, offset(2)));
     },
   ),
+  _tool(
+    'duration',
+    'Time Duration',
+    const [
+      ToolField.time('Start time', '09:15'),
+      ToolField.time('End time', '17:45'),
+    ],
+    (i) {
+      final start = _at(i.time(0));
+      var end = _at(i.time(1));
+      if (end.isBefore(start)) end = _service.addTime(end, hours: 24);
+      final diff = end.difference(start);
+      String two(int n) => '$n'.padLeft(2, '0');
+      final h = diff.inHours;
+      final m = diff.inMinutes % 60;
+      final s = diff.inSeconds % 60;
+      return {
+        'Duration (H:M:S)': '${two(h)}:${two(m)}:${two(s)}',
+        'Decimal hours': diff.inSeconds / 3600,
+        'Total minutes': diff.inMinutes,
+        'Total seconds': diff.inSeconds,
+      };
+    },
+  ),
+  _tool(
+    'world_clock',
+    'World Clock',
+    const [ToolField.time('UTC time', '12:00')],
+    (i) {
+      final utc = _at(i.time(0));
+      String show(double hours) {
+        final t = _service.convertTimezoneByOffset(
+          utc,
+          Duration(minutes: (hours * 60).round()),
+        );
+        final info = _timeOfDay(t);
+        final day = info['Day'] as String;
+        return day == 'Same day' ? '${info['Time']}' : '${info['Time']} ($day)';
+      }
+
+      return {
+        'UTC': show(0),
+        'New York (UTC-5)': show(-5),
+        'London (UTC+0)': show(0),
+        'Paris (UTC+1)': show(1),
+        'Mumbai (UTC+5:30)': show(5.5),
+        'Tokyo (UTC+9)': show(9),
+        'Sydney (UTC+10)': show(10),
+      };
+    },
+  ),
 ];
 
 /// The time of [moment], and how many days it is away from [_at]'s date.

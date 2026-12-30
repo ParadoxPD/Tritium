@@ -527,7 +527,7 @@
 
 ### Date Calculations
 
-- [~] **Date Difference**
+- [x] **Date Difference**
 
   - Days between dates
   - Years, months, weeks breakdown
@@ -535,21 +535,21 @@
   - Age calculator
   - Relationship anniversary
 
-- [~] **Date Addition/Subtraction**
+- [x] **Date Addition/Subtraction**
 
   - Add/subtract days/months/years
   - Business days calculation
   - Exclude weekends/holidays
   - Due date calculator
 
-- [~] **Day of Week**
+- [x] **Day of Week**
 
   - Find day for any date
   - Historical dates
   - Future dates
   - Week number
 
-- [~] **World Clock**
+- [x] **World Clock**
   - Multiple timezones
   - Time conversion
   - Meeting planner
@@ -557,20 +557,20 @@
 
 ### Time Calculations
 
-- [ ] **Time Duration**
+- [x] **Time Duration**
 
   - Between two times
   - Hours:Minutes:Seconds
   - Decimal hours
   - Timesheet calculator
 
-- [~] **Time Addition/Subtraction**
+- [x] **Time Addition/Subtraction**
 
   - Add/subtract time
   - Shift calculator
   - Break time deduction
 
-- [ ] **Stopwatch & Timer**
+- [x] **Stopwatch & Timer**
   - Lap times
   - Split times
   - Countdown timer
@@ -578,20 +578,20 @@
 
 ### Specialized
 
-- [~] **Work Hours Calculator**
+- [x] **Work Hours Calculator**
 
   - Weekly hours
   - Overtime calculation
   - Punch card calculator
   - Shift differential
 
-- [~] **Deadline Calculator**
+- [x] **Deadline Calculator**
 
   - Project timeline
   - Working days to deadline
   - Milestone planner
 
-- [~] **Holiday Calculator**
+- [x] **Holiday Calculator**
   - Next holiday
   - Holiday list
   - Custom holidays

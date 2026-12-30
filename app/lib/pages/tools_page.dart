@@ -1,3 +1,4 @@
+import 'package:app/pages/stopwatch_timer_page.dart';
 import 'package:app/pages/tool_page.dart';
 import 'package:app/services/quick_access_service.dart';
 import 'package:app/theme/theme_provider.dart';
@@ -58,6 +59,16 @@ class _ToolsPageState extends State<ToolsPage> {
 
     return AppPage(
       title: 'Tools',
+      actions: [
+        IconButton(
+          tooltip: 'Stopwatch & Timer',
+          icon: const Icon(Icons.timer),
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(builder: (_) => const StopwatchTimerPage()),
+          ),
+        ),
+      ],
       child: Gaps([
         TextField(
           decoration: const InputDecoration(

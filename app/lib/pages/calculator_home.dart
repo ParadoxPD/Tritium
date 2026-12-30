@@ -1,20 +1,15 @@
-import 'package:app/core/engine.dart';
 import 'package:app/models/app_settings.dart';
+import 'package:app/pages/page_info.dart';
 import 'package:app/services/app_settings_service.dart';
-import 'package:app/services/calculator_service.dart';
+import 'package:app/theme/theme_provider.dart';
+import 'package:app/widgets/common.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../state/calculator_state.dart';
-import '../theme/theme_provider.dart';
-import 'base_n_calculator_page.dart';
-import 'conversion_page.dart';
-import 'custom_functions_page.dart';
-import 'matrix_calculator_page.dart';
-import 'modulo_calculator_page.dart';
-import 'scientific_calculator_page.dart';
-import 'settings_page.dart';
-
+/// The app shell: the selected page and the navigation around it.
+///
+/// Phones get a bottom bar with the first pages and a "More" sheet. Wider
+/// screens get a rail with all pages, which also saves height in landscape.
 class CalculatorHome extends StatefulWidget {
   const CalculatorHome({super.key});
 
@@ -23,81 +18,94 @@ class CalculatorHome extends StatefulWidget {
 }
 
 class _CalculatorHomeState extends State<CalculatorHome> {
-  int _selectedIndex = 0;
-  CalculatorService? _calculatorService;
+  /// Pages that fit a phone's bottom bar next to "More".
+  static const _barPages = 4;
 
-  CalculatorService _getCalculatorService(BuildContext context) {
-    if (_calculatorService == null) {
-      final engine = context.read<EvaluationEngine>();
-      _calculatorService = CalculatorService(engine);
-    }
-    return _calculatorService!;
-  }
+  CalculatorPageId? _selected;
 
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>().currentTheme;
-    final settingsService = context.watch<AppSettingsService>();
-    final visiblePages = settingsService.visiblePages();
-    final calculatorService = _getCalculatorService(context);
+    final pages = context.watch<AppSettingsService>().visiblePages();
+    // The selected page may have been hidden or moved in the settings.
+    final index = _selected == null ? 0 : pages.indexOf(_selected!);
+    final current = index < 0 ? 0 : index;
+    final useRail = MediaQuery.sizeOf(context).width >= Breakpoints.rail;
 
-    if (_selectedIndex >= visiblePages.length) {
-      _selectedIndex = 0;
-    }
+    final content = SafeArea(
+      child: IndexedStack(
+        index: current,
+        children: [
+          for (final page in pages)
+            KeyedSubtree(
+              key: ValueKey(page),
+              // Hidden pages must not react to the keyboard or run animations.
+              child: TickerMode(
+                enabled: page == pages[current],
+                child: ExcludeFocus(
+                  excluding: page != pages[current],
+                  child: page.page,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
 
-    return MultiProvider(
-      providers: [
-        Provider<CalculatorService>.value(value: calculatorService),
-        ChangeNotifierProvider(
-          create: (_) => CalculatorState(
-            context.read<EvaluationEngine>(),
-            settingsService: context.read<AppSettingsService>(),
-          ),
-        ),
-      ],
-      child: Scaffold(
-        body: SafeArea(
-          child: IndexedStack(
-            index: _selectedIndex,
-            children: visiblePages.map(_pageForId).toList(),
-          ),
-        ),
-        backgroundColor: theme.background,
-        bottomNavigationBar: Container(
-          decoration: BoxDecoration(
-            color: theme.surface,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.2),
-                blurRadius: 8,
-                offset: const Offset(0, -2),
-              ),
-            ],
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
-            child: BottomNavigationBar(
-              currentIndex: _selectedIndex,
-              onTap: (i) => setState(() => _selectedIndex = i),
-              backgroundColor: Colors.transparent,
-              selectedItemColor: theme.primary,
-              unselectedItemColor: theme.muted,
-              selectedLabelStyle: const TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 12,
-              ),
-              unselectedLabelStyle: const TextStyle(fontSize: 12),
-              type: BottomNavigationBarType.fixed,
-              elevation: 0,
-              items: [
-                for (int i = 0; i < visiblePages.length; i++)
-                  _buildNavItem(
-                    icon: _iconForPage(visiblePages[i]),
-                    label: _labelForPage(visiblePages[i]),
-                    isSelected: _selectedIndex == i,
-                    theme: theme,
-                  ),
+    return Scaffold(
+      backgroundColor: theme.background,
+      body: useRail
+          ? Row(
+              children: [
+                _rail(pages, current),
+                VerticalDivider(width: 1, color: theme.subtle),
+                Expanded(child: content),
               ],
+            )
+          : content,
+      bottomNavigationBar: useRail ? null : _bar(pages, current),
+    );
+  }
+
+  void _select(CalculatorPageId page) => setState(() => _selected = page);
+
+  Widget _rail(List<CalculatorPageId> pages, int current) {
+    final theme = context.read<ThemeProvider>().currentTheme;
+    return ColoredBox(
+      color: theme.surface,
+      child: SafeArea(
+        right: false,
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: IntrinsicHeight(
+                child: NavigationRail(
+                  backgroundColor: theme.surface,
+                  indicatorColor: theme.primary.withValues(alpha: 0.2),
+                  selectedIconTheme: IconThemeData(color: theme.primary),
+                  unselectedIconTheme: IconThemeData(color: theme.muted),
+                  selectedLabelTextStyle: TextStyle(
+                    color: theme.primary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  unselectedLabelTextStyle: TextStyle(
+                    color: theme.muted,
+                    fontSize: 12,
+                  ),
+                  labelType: NavigationRailLabelType.all,
+                  selectedIndex: current,
+                  onDestinationSelected: (i) => _select(pages[i]),
+                  destinations: [
+                    for (final page in pages)
+                      NavigationRailDestination(
+                        icon: Icon(page.icon),
+                        label: Text(page.label),
+                      ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -105,64 +113,49 @@ class _CalculatorHomeState extends State<CalculatorHome> {
     );
   }
 
-  Widget _pageForId(CalculatorPageId page) {
-    return switch (page) {
-      CalculatorPageId.scientific => const ScientificCalculatorPage(),
-      CalculatorPageId.modulo => const ModuloCalculatorPage(),
-      CalculatorPageId.matrix => const MatrixCalculatorPage(),
-      CalculatorPageId.baseN => const BaseNCalculatorPage(),
-      CalculatorPageId.conversion => const ConversionPage(),
-      CalculatorPageId.functions => const CustomFunctionsPage(),
-      CalculatorPageId.settings => const SettingsPage(),
-    };
-  }
-
-  IconData _iconForPage(CalculatorPageId page) {
-    return switch (page) {
-      CalculatorPageId.scientific => Icons.calculate,
-      CalculatorPageId.modulo => Icons.percent,
-      CalculatorPageId.matrix => Icons.grid_on,
-      CalculatorPageId.baseN => Icons.tag,
-      CalculatorPageId.conversion => Icons.swap_horiz,
-      CalculatorPageId.functions => Icons.functions,
-      CalculatorPageId.settings => Icons.settings,
-    };
-  }
-
-  String _labelForPage(CalculatorPageId page) {
-    return switch (page) {
-      CalculatorPageId.scientific => 'Calculator',
-      CalculatorPageId.modulo => 'Modulo',
-      CalculatorPageId.matrix => 'Matrix',
-      CalculatorPageId.baseN => 'Base N',
-      CalculatorPageId.conversion => 'Convert',
-      CalculatorPageId.functions => 'Functions',
-      CalculatorPageId.settings => 'Settings',
-    };
-  }
-
-  BottomNavigationBarItem _buildNavItem({
-    required IconData icon,
-    required String label,
-    required bool isSelected,
-    required dynamic theme,
-  }) {
-    return BottomNavigationBarItem(
-      icon: Container(
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? theme.primary.withOpacity(0.15)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Icon(
-          icon,
-          size: 24,
-          color: isSelected ? theme.primary : theme.muted,
-        ),
-      ),
-      label: label,
+  Widget _bar(List<CalculatorPageId> pages, int current) {
+    final fitsAll = pages.length <= _barPages + 1;
+    final inBar = fitsAll ? pages : pages.take(_barPages).toList();
+    // BottomNavigationBar needs at least two items.
+    if (pages.length < 2) return const SizedBox.shrink();
+    return BottomNavigationBar(
+      currentIndex: current < inBar.length ? current : inBar.length,
+      onTap: (i) => i < inBar.length
+          ? _select(inBar[i])
+          : _showMore(pages.skip(inBar.length).toList()),
+      items: [
+        for (final page in inBar)
+          BottomNavigationBarItem(icon: Icon(page.icon), label: page.label),
+        if (!fitsAll)
+          const BottomNavigationBarItem(
+            icon: Icon(Icons.more_horiz),
+            label: 'More',
+          ),
+      ],
     );
   }
+
+  void _showMore(List<CalculatorPageId> pages) => showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (sheet) => SafeArea(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final page in pages)
+              ListTile(
+                leading: Icon(page.icon),
+                title: Text(page.label),
+                onTap: () {
+                  Navigator.pop(sheet);
+                  _select(page);
+                },
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

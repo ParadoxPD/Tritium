@@ -1,76 +1,62 @@
 import 'package:app/core/engine.dart';
+import 'package:app/pages/calculator_home.dart';
 import 'package:app/repositories/function_repository.dart';
-import 'package:app/services/conversion_service.dart';
-import 'package:app/services/date_time_service.dart';
-import 'package:app/services/function_service.dart';
-import 'package:app/services/health_fitness_service.dart';
 import 'package:app/services/app_settings_service.dart';
+import 'package:app/services/conversion_service.dart';
+import 'package:app/services/function_service.dart';
+import 'package:app/services/logging_service.dart';
+import 'package:app/services/quick_access_service.dart';
 import 'package:app/state/calculator_state.dart';
 import 'package:app/state/matrix_calculator_state.dart';
 import 'package:app/state/modulo_calculator_state.dart';
 import 'package:app/theme/theme_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'services/algebra_service.dart';
-import 'services/finance_service.dart';
-import 'services/geometry_service.dart';
-import 'services/quick_access_service.dart';
-import 'services/random_generator_service.dart';
-import 'pages/calculator_home.dart';
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  runApp(await createApp());
+}
 
-  // Create core engine
+/// Builds the app: creates every service, restores the saved data, and
+/// provides both to the widget tree. Tests start the app the same way.
+Future<Widget> createApp() async {
   final engine = EvaluationEngine();
+  final settings = AppSettingsService();
+  final functions = FunctionService(FunctionRepository(), engine);
+  final quickAccess = QuickAccessService();
 
-  // Create repositories
-  final functionRepo = FunctionRepository();
+  await Future.wait([
+    settings.load(),
+    settings.restoreMemory(engine),
+    functions.restore(),
+    quickAccess.load(),
+  ]);
 
-  // Create services
-  final functionService = FunctionService(functionRepo, engine);
-  final conversionService = ConversionService();
-  final geometryService = GeometryService();
-  final algebraService = AlgebraService();
-  final randomGeneratorService = RandomGeneratorService();
-  final financeService = FinanceService();
-  final healthFitnessService = HealthFitnessService();
-  final dateTimeService = DateTimeService();
-  final quickAccessService = QuickAccessService();
-  final appSettingsService = AppSettingsService();
-
-  // Restore saved data
-  await functionService.restore();
-  await appSettingsService.load();
-  await quickAccessService.load();
-
-  runApp(
-    MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => ThemeProvider()),
-        ChangeNotifierProvider(create: (_) => CalculatorState(engine)),
-        ChangeNotifierProvider(create: (_) => MatrixCalculatorState(engine)),
-        ChangeNotifierProvider(create: (_) => ModuloCalculatorState(engine)),
-        Provider<EvaluationEngine>.value(value: engine),
-        Provider<FunctionService>.value(value: functionService),
-        Provider<GeometryService>.value(value: geometryService),
-        Provider<AlgebraService>.value(value: algebraService),
-        Provider<RandomGeneratorService>.value(value: randomGeneratorService),
-        Provider<FinanceService>.value(value: financeService),
-        Provider<HealthFitnessService>.value(value: healthFitnessService),
-        Provider<DateTimeService>.value(value: dateTimeService),
-        ChangeNotifierProvider<QuickAccessService>.value(
-          value: quickAccessService,
-        ),
-        ChangeNotifierProvider<AppSettingsService>.value(
-          value: appSettingsService,
-        ),
-        ChangeNotifierProvider<ConversionService>.value(
-          value: conversionService,
-        ),
-      ],
-      child: const CalculatorApp(),
-    ),
+  return MultiProvider(
+    providers: [
+      Provider.value(value: engine),
+      ChangeNotifierProvider(create: (_) => settings),
+      ChangeNotifierProvider(create: (_) => functions),
+      ChangeNotifierProvider(create: (_) => quickAccess),
+      ChangeNotifierProxyProvider<AppSettingsService, ThemeProvider>(
+        create: (_) => ThemeProvider(),
+        update: (_, settings, theme) => theme!
+          ..setAccessibility(
+            highContrast: settings.settings.accessibility.highContrast,
+            colorBlind: settings.settings.accessibility.colorBlindMode,
+          ),
+      ),
+      ChangeNotifierProvider(create: (_) => CalculatorState(engine, settings)),
+      ChangeNotifierProvider(create: (_) => MatrixCalculatorState(engine)),
+      ChangeNotifierProvider(create: (_) => ModuloCalculatorState(engine)),
+      ChangeNotifierProxyProvider<AppSettingsService, ConversionService>(
+        create: (_) => ConversionService(settings.settings.units),
+        update: (_, settings, conversion) =>
+            conversion!..setPreferences(settings.settings.units),
+      ),
+    ],
+    child: const CalculatorApp(),
   );
 }
 
@@ -79,21 +65,32 @@ class CalculatorApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<ThemeProvider>(
-      builder: (context, provider, _) {
-        return AnimatedTheme(
-          data: provider.theme,
-          duration: const Duration(milliseconds: 500),
-          curve: Curves.fastOutSlowIn,
-          child: MaterialApp(
-            title: "Tritium",
-            theme: provider.theme,
-            darkTheme: provider.theme,
-            themeMode: provider.currentThemeGroup,
-            home: const CalculatorHome(),
+    final theme = context.watch<ThemeProvider>();
+    final settings = context.watch<AppSettingsService>().settings;
+    LoggerService().configure(
+      debug: settings.developer.debugMode,
+      errors: settings.developer.errorLogging,
+    );
+
+    return MaterialApp(
+      title: 'Tritium',
+      debugShowCheckedModeBanner: false,
+      theme: theme.theme,
+      themeAnimationDuration: settings.animation(500),
+      themeAnimationCurve: Curves.fastOutSlowIn,
+      builder: (context, child) {
+        // Multiply with the size chosen in the system settings.
+        final system = MediaQuery.textScalerOf(context).scale(1);
+        return MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(
+              (system * settings.textScale).clamp(0.7, 2.5),
+            ),
           ),
+          child: child!,
         );
       },
+      home: const CalculatorHome(),
     );
   }
 }

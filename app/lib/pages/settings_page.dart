@@ -4,13 +4,18 @@ import 'package:app/core/engine.dart';
 import 'package:app/core/eval_context.dart';
 import 'package:app/models/app_settings.dart';
 import 'package:app/services/app_settings_service.dart';
+import 'package:app/pages/page_info.dart';
 import 'package:app/services/function_service.dart';
+import 'package:app/services/quick_access_service.dart';
+import 'package:app/state/calculator_state.dart';
 import 'package:app/theme/theme_provider.dart';
 import 'package:app/widgets/app_page.dart';
+import 'package:app/widgets/common.dart';
 import 'package:app/widgets/themed_card.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+/// Everything the user can configure, saved as soon as it changes.
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
 
@@ -21,28 +26,20 @@ class SettingsPage extends StatelessWidget {
 
     return AppPage(
       title: 'Settings',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+      child: TwoPane(
+        first: [
           _themeSection(context),
-          const SizedBox(height: 12),
           _calculatorPreferencesSection(context, settings),
-          const SizedBox(height: 12),
-          _pageManagementSection(context, settings),
-          const SizedBox(height: 12),
-          _memorySection(context),
-          const SizedBox(height: 12),
-          _dataPrivacySection(context),
-          const SizedBox(height: 12),
           _displaySection(context, settings),
-          const SizedBox(height: 12),
           _inputSection(context, settings),
-          const SizedBox(height: 12),
-          _unitSection(context, settings),
-          const SizedBox(height: 12),
-          _developerSection(context, settings),
-          const SizedBox(height: 12),
           _accessibilitySection(context, settings),
+        ],
+        second: [
+          _pageManagementSection(context, settings),
+          _unitSection(context, settings),
+          _memorySection(context),
+          _dataPrivacySection(context),
+          _developerSection(context, settings),
         ],
       ),
     );
@@ -61,11 +58,15 @@ class SettingsPage extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<ThemeType>(
+            key: ValueKey(themeProvider.themeType),
+            isExpanded: true,
             initialValue: themeProvider.themeType,
             items: ThemeType.values
                 .map(
-                  (theme) =>
-                      DropdownMenuItem(value: theme, child: Text(theme.name)),
+                  (theme) => DropdownMenuItem(
+                    value: theme,
+                    child: Text(themeName(theme)),
+                  ),
                 )
                 .toList(),
             onChanged: (theme) async {
@@ -95,6 +96,8 @@ class SettingsPage extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<AngleMode>(
+            key: ValueKey(settings.calculator.defaultAngleMode),
+            isExpanded: true,
             initialValue: settings.calculator.defaultAngleMode,
             items: AngleMode.values
                 .map(
@@ -112,6 +115,8 @@ class SettingsPage extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           DropdownButtonFormField<BaseMode>(
+            key: ValueKey(settings.calculator.defaultBaseMode),
+            isExpanded: true,
             initialValue: settings.calculator.defaultBaseMode,
             items: BaseMode.values
                 .map(
@@ -192,57 +197,58 @@ class SettingsPage extends StatelessWidget {
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
-          for (int i = 0; i < ordered.length; i++)
+          const Text('Pinned pages come first, then favorites.'),
+          for (final (i, page) in ordered.indexed) ...[
+            SwitchListTile(
+              key: ValueKey('show ${page.name}'),
+              contentPadding: EdgeInsets.zero,
+              secondary: Icon(page.icon),
+              title: Text(page.label),
+              value:
+                  page == CalculatorPageId.settings ||
+                  !settings.pages.hiddenPages.contains(page),
+              onChanged: page == CalculatorPageId.settings
+                  ? null // Hiding it would leave no way back.
+                  : (enabled) => service.setPageEnabled(page, enabled),
+            ),
             Row(
+              mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                Expanded(
-                  child: SwitchListTile(
-                    title: Text(ordered[i].name),
-                    subtitle: Text('Order: ${i + 1}'),
-                    value: ordered[i] == CalculatorPageId.settings
-                        ? true
-                        : !settings.pages.hiddenPages.contains(ordered[i]),
-                    onChanged: ordered[i] == CalculatorPageId.settings
-                        ? null
-                        : (enabled) async {
-                            await service.setPageEnabled(ordered[i], enabled);
-                          },
-                  ),
-                ),
                 IconButton(
+                  tooltip: 'Move ${page.label} up',
                   onPressed: i == 0
                       ? null
-                      : () async {
-                          await service.movePage(ordered[i], i - 1);
-                        },
+                      : () => service.movePage(page, i - 1),
                   icon: const Icon(Icons.arrow_upward),
                 ),
                 IconButton(
+                  tooltip: 'Move ${page.label} down',
                   onPressed: i == ordered.length - 1
                       ? null
-                      : () async {
-                          await service.movePage(ordered[i], i + 1);
-                        },
+                      : () => service.movePage(page, i + 1),
                   icon: const Icon(Icons.arrow_downward),
                 ),
                 IconButton(
-                  onPressed: () async => service.toggleFavoritePage(ordered[i]),
+                  tooltip: 'Favorite ${page.label}',
+                  onPressed: () => service.toggleFavoritePage(page),
                   icon: Icon(
-                    settings.pages.favoritePages.contains(ordered[i])
+                    settings.pages.favoritePages.contains(page)
                         ? Icons.star
                         : Icons.star_border,
                   ),
                 ),
                 IconButton(
-                  onPressed: () async => service.togglePinnedPage(ordered[i]),
+                  tooltip: 'Pin ${page.label}',
+                  onPressed: () => service.togglePinnedPage(page),
                   icon: Icon(
-                    settings.pages.pinnedPages.contains(ordered[i])
+                    settings.pages.pinnedPages.contains(page)
                         ? Icons.push_pin
                         : Icons.push_pin_outlined,
                   ),
                 ),
               ],
             ),
+          ],
         ],
       ),
     );
@@ -267,6 +273,13 @@ class SettingsPage extends StatelessWidget {
             children: [
               ElevatedButton(
                 onPressed: () async {
+                  if (!await _confirm(
+                    context,
+                    'Delete all memory variables?',
+                  )) {
+                    return;
+                  }
+                  if (!context.mounted) return;
                   await settings.clearAllMemory(engine);
                   if (!context.mounted) return;
                   _showInfo(context, 'Memory variables reset');
@@ -286,11 +299,12 @@ class SettingsPage extends StatelessWidget {
                   if (raw == null) return;
                   try {
                     settings.importMemoryVariables(engine, raw);
+                    await settings.saveMemory(engine);
                     if (!context.mounted) return;
                     _showInfo(context, 'Memory imported');
-                  } catch (e) {
+                  } catch (_) {
                     if (!context.mounted) return;
-                    _showInfo(context, 'Import failed: $e');
+                    _showInfo(context, 'This is not a valid export');
                   }
                 },
                 child: const Text('Import Memory'),
@@ -321,7 +335,14 @@ class SettingsPage extends StatelessWidget {
             children: [
               ElevatedButton(
                 onPressed: () async {
-                  await settings.clearCalculationHistory();
+                  if (!await _confirm(
+                    context,
+                    'Delete the calculation history?',
+                  )) {
+                    return;
+                  }
+                  if (!context.mounted) return;
+                  await context.read<CalculatorState>().clearHistory();
                   if (!context.mounted) return;
                   _showInfo(context, 'Calculation history cleared');
                 },
@@ -329,15 +350,15 @@ class SettingsPage extends StatelessWidget {
               ),
               ElevatedButton(
                 onPressed: () async {
-                  await settings.clearCachedData();
+                  if (!await _confirm(
+                    context,
+                    'Delete all custom functions?',
+                  )) {
+                    return;
+                  }
                   if (!context.mounted) return;
-                  _showInfo(context, 'Cached data cleared');
-                },
-                child: const Text('Clear Cache'),
-              ),
-              ElevatedButton(
-                onPressed: () async {
-                  functionService.setFunctions([]);
+                  await functionService.setFunctions([]);
+                  if (!context.mounted) return;
                   _showInfo(context, 'Custom functions cleared');
                 },
                 child: const Text('Clear Custom Functions'),
@@ -360,9 +381,9 @@ class SettingsPage extends StatelessWidget {
                     await settings.importSettingsJson(raw);
                     if (!context.mounted) return;
                     _showInfo(context, 'Settings imported');
-                  } catch (e) {
+                  } catch (_) {
                     if (!context.mounted) return;
-                    _showInfo(context, 'Import failed: $e');
+                    _showInfo(context, 'This is not a valid export');
                   }
                 },
                 child: const Text('Import Settings'),
@@ -374,7 +395,8 @@ class SettingsPage extends StatelessWidget {
                     'This clears all app data, are you sure?',
                   );
                   if (!ok) return;
-                  await settings.clearAllAppData();
+                  if (!context.mounted) return;
+                  await _clearEverything(context);
                   if (!context.mounted) return;
                   _showInfo(context, 'All app data cleared');
                 },
@@ -385,6 +407,21 @@ class SettingsPage extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// Deletes the stored data and brings everything in memory in line with it.
+  Future<void> _clearEverything(BuildContext context) async {
+    final engine = context.read<EvaluationEngine>();
+    final functions = context.read<FunctionService>();
+    final theme = context.read<ThemeProvider>();
+    final calculator = context.read<CalculatorState>();
+    final quickAccess = context.read<QuickAccessService>();
+    engine.clearVariables();
+    await context.read<AppSettingsService>().clearAllAppData();
+    await functions.restore();
+    await theme.reload();
+    await quickAccess.load();
+    await calculator.reset();
   }
 
   Widget _displaySection(BuildContext context, AppSettings settings) {
@@ -424,25 +461,9 @@ class SettingsPage extends StatelessWidget {
               });
             },
           ),
-          SwitchListTile(
-            title: const Text('Haptic feedback'),
-            value: settings.display.hapticFeedback,
-            onChanged: (value) async {
-              await service.updateDisplay((current) {
-                return current.copyWith(hapticFeedback: value);
-              });
-            },
-          ),
-          SwitchListTile(
-            title: const Text('Sound effects'),
-            value: settings.display.soundEffects,
-            onChanged: (value) async {
-              await service.updateDisplay((current) {
-                return current.copyWith(soundEffects: value);
-              });
-            },
-          ),
           DropdownButtonFormField<AnimationSpeed>(
+            key: ValueKey(settings.display.animationSpeed),
+            isExpanded: true,
             initialValue: settings.display.animationSpeed,
             items: AnimationSpeed.values
                 .map((v) => DropdownMenuItem(value: v, child: Text(v.name)))
@@ -491,6 +512,7 @@ class SettingsPage extends StatelessWidget {
           ),
           SwitchListTile(
             title: const Text('Swipe gestures'),
+            subtitle: const Text('Swipe the display up for =, down for AC'),
             value: settings.input.swipeGestures,
             onChanged: (value) async {
               await service.updateInput((current) {
@@ -500,6 +522,9 @@ class SettingsPage extends StatelessWidget {
           ),
           SwitchListTile(
             title: const Text('Long-press actions'),
+            subtitle: const Text(
+              'Hold the result to copy, DEL to clear, = for a fraction',
+            ),
             value: settings.input.longPressActions,
             onChanged: (value) async {
               await service.updateInput((current) {
@@ -524,6 +549,8 @@ class SettingsPage extends StatelessWidget {
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
           DropdownButtonFormField<UnitSystem>(
+            key: ValueKey(settings.units.defaultUnitSystem),
+            isExpanded: true,
             initialValue: settings.units.defaultUnitSystem,
             items: UnitSystem.values
                 .map((v) => DropdownMenuItem(value: v, child: Text(v.name)))
@@ -538,6 +565,8 @@ class SettingsPage extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           DropdownButtonFormField<TemperaturePreference>(
+            key: ValueKey(settings.units.temperaturePreference),
+            isExpanded: true,
             initialValue: settings.units.temperaturePreference,
             items: TemperaturePreference.values
                 .map((v) => DropdownMenuItem(value: v, child: Text(v.name)))
@@ -554,6 +583,7 @@ class SettingsPage extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           TextFormField(
+            key: ValueKey(settings.units.preferredCurrency),
             initialValue: settings.units.preferredCurrency,
             decoration: const InputDecoration(labelText: 'Preferred currency'),
             onFieldSubmitted: (value) async {
@@ -566,9 +596,11 @@ class SettingsPage extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           TextFormField(
+            key: ValueKey(settings.units.favoriteConversions.join(', ')),
             initialValue: settings.units.favoriteConversions.join(', '),
             decoration: const InputDecoration(
               labelText: 'Favorite conversions (comma-separated)',
+              helperText: 'Category names, e.g. Length, Temperature',
             ),
             onFieldSubmitted: (value) async {
               final items = value
@@ -659,7 +691,8 @@ class SettingsPage extends StatelessWidget {
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
           SwitchListTile(
-            title: const Text('Screen reader support'),
+            title: const Text('Announce results'),
+            subtitle: const Text('Screen readers read out every new result'),
             value: settings.accessibility.screenReaderSupport,
             onChanged: (value) async {
               await service.updateAccessibility((current) {
@@ -687,19 +720,11 @@ class SettingsPage extends StatelessWidget {
           ),
           SwitchListTile(
             title: const Text('Color blind mode'),
+            subtitle: const Text('Blue and orange instead of green and red'),
             value: settings.accessibility.colorBlindMode,
             onChanged: (value) async {
               await service.updateAccessibility((current) {
                 return current.copyWith(colorBlindMode: value);
-              });
-            },
-          ),
-          SwitchListTile(
-            title: const Text('Voice input'),
-            value: settings.accessibility.voiceInput,
-            onChanged: (value) async {
-              await service.updateAccessibility((current) {
-                return current.copyWith(voiceInput: value);
               });
             },
           ),
@@ -770,13 +795,13 @@ class SettingsPage extends StatelessWidget {
   }
 
   Future<String?> _askInput(BuildContext context, String title) async {
-    final controller = TextEditingController();
+    var text = '';
     return showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(title),
         content: TextField(
-          controller: controller,
+          onChanged: (value) => text = value,
           maxLines: 8,
           decoration: const InputDecoration(
             hintText: 'Paste JSON',
@@ -789,7 +814,7 @@ class SettingsPage extends StatelessWidget {
             child: const Text('Cancel'),
           ),
           ElevatedButton(
-            onPressed: () => Navigator.of(context).pop(controller.text),
+            onPressed: () => Navigator.of(context).pop(text),
             child: const Text('Apply'),
           ),
         ],

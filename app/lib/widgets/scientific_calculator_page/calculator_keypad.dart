@@ -16,11 +16,15 @@ class CalculatorKeypad extends StatelessWidget {
   /// Keys wider than this look stretched.
   static const _maxWidth = 760.0;
 
+  /// Shown instead of the keys of the current keypad mode.
+  final List<CalculatorKey>? keys;
+
   final ValueChanged<CalculatorKey> onPressed;
   final ValueChanged<CalculatorKey>? onLongPress;
 
   const CalculatorKeypad({
     super.key,
+    this.keys,
     required this.onPressed,
     this.onLongPress,
   });
@@ -50,7 +54,7 @@ class CalculatorKeypad extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<CalculatorState>();
     final theme = context.watch<ThemeProvider>().currentTheme;
-    final keys = _keys(state);
+    final keys = this.keys ?? _keys(state);
     final rows = keys.length ~/ keyColumns;
 
     Widget button(CalculatorKey key) {

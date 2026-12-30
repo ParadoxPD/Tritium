@@ -50,6 +50,12 @@ const basicKeys = [
   CalculatorKey('=', KeyKind.control),
 ];
 
+/// The keypad of the floating calculator, which has no scientific mode.
+final floatingKeys = [
+  const CalculatorKey('!', KeyKind.operator),
+  ...basicKeys.skip(1),
+];
+
 /// The scientific keypad; [hyp] swaps the trigonometric keys for their
 /// hyperbolic versions.
 List<CalculatorKey> scientificKeys({required bool hyp}) {

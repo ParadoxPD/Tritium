@@ -1,5 +1,6 @@
 import 'package:app/core/engine.dart';
 import 'package:app/pages/calculator_home.dart';
+import 'package:app/pages/floating_app.dart';
 import 'package:app/repositories/function_repository.dart';
 import 'package:app/services/app_settings_service.dart';
 import 'package:app/services/conversion_service.dart';
@@ -18,9 +19,17 @@ Future<void> main() async {
   runApp(await createApp());
 }
 
+/// Starts the floating calculator. Android runs this in a second Flutter
+/// engine; see `FloatingCalculatorService.kt`.
+@pragma('vm:entry-point')
+Future<void> floatingMain() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(await createApp(isFloating: true));
+}
+
 /// Builds the app: creates every service, restores the saved data, and
 /// provides both to the widget tree. Tests start the app the same way.
-Future<Widget> createApp() async {
+Future<Widget> createApp({bool isFloating = false}) async {
   final engine = EvaluationEngine();
   final settings = AppSettingsService();
   final functions = FunctionService(FunctionRepository(), engine);
@@ -47,7 +56,10 @@ Future<Widget> createApp() async {
             colorBlind: settings.settings.accessibility.colorBlindMode,
           ),
       ),
-      ChangeNotifierProvider(create: (_) => CalculatorState(engine, settings)),
+      ChangeNotifierProvider(
+        create: (_) =>
+            CalculatorState(engine, settings, isFloating: isFloating),
+      ),
       ChangeNotifierProvider(create: (_) => MatrixCalculatorState(engine)),
       ChangeNotifierProvider(create: (_) => ModuloCalculatorState(engine)),
       ChangeNotifierProxyProvider<AppSettingsService, ConversionService>(
@@ -56,7 +68,7 @@ Future<Widget> createApp() async {
             conversion!..setPreferences(settings.settings.units),
       ),
     ],
-    child: const CalculatorApp(),
+    child: isFloating ? const FloatingApp() : const CalculatorApp(),
   );
 }
 

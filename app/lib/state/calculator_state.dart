@@ -51,10 +51,14 @@ class CalculatorState extends ChangeNotifier {
   /// Whether the next key names the variable to store the result in.
   bool isStoreMode = false;
 
-  CalculatorState(this._engine, this._settings) {
+  /// The floating calculator runs next to the app with its own copy of the
+  /// saved data. It saves nothing, so the two cannot overwrite each other.
+  final bool isFloating;
+
+  CalculatorState(this._engine, this._settings, {this.isFloating = false}) {
     // Precision, separators and the angle unit all affect the display.
     _settings.addListener(notifyListeners);
-    unawaited(_load());
+    if (!isFloating) unawaited(_load());
   }
 
   CalculatorUIMode get uiMode => _uiMode;
@@ -277,6 +281,7 @@ class CalculatorState extends ChangeNotifier {
     switch (result) {
       case EngineSuccess(:final value):
         _value = value;
+        if (isFloating) break;
         _remember((expression: typed, result: display));
         unawaited(_settings.saveMemory(_engine)); // Ans, and maybe a variable.
       case EngineError(:final message):

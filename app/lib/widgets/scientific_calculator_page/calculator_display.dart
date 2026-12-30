@@ -1,5 +1,6 @@
 import 'package:app/core/eval_context.dart';
 import 'package:app/services/app_settings_service.dart';
+import 'package:app/services/floating_window.dart';
 import 'package:app/state/calculator_state.dart';
 import 'package:app/theme/theme_provider.dart';
 import 'package:app/widgets/scientific_calculator_page/theme_settings.dart';
@@ -294,6 +295,12 @@ class _StatusRow extends StatelessWidget {
         ),
         if (showHistoryButton)
           button(Icons.history, 'History', () => _showHistory(context)),
+        if (FloatingWindow.isSupported)
+          button(
+            Icons.picture_in_picture_alt,
+            'Floating calculator',
+            () => _openFloating(context),
+          ),
         button(Icons.apps, 'Mode Menu', onModeMenu),
         button(
           Icons.palette_outlined,
@@ -305,6 +312,32 @@ class _StatusRow extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  Future<void> _openFloating(BuildContext context) async {
+    if (await FloatingWindow.open() || !context.mounted) return;
+    final agreed = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Allow the floating calculator'),
+        content: const Text(
+          'To stay visible while you use other apps, Tritium needs the '
+          'permission "Display over other apps". The calculator opens when '
+          'you come back from the settings.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Open settings'),
+          ),
+        ],
+      ),
+    );
+    if (agreed ?? false) await FloatingWindow.requestPermission();
   }
 
   void _showHistory(BuildContext context) => showModalBottomSheet<void>(

@@ -1,6 +1,7 @@
 import 'package:app/models/app_settings.dart';
 import 'package:app/pages/page_info.dart';
 import 'package:app/services/app_settings_service.dart';
+import 'package:app/services/floating_window.dart';
 import 'package:app/theme/theme_provider.dart';
 import 'package:app/widgets/common.dart';
 import 'package:flutter/material.dart';
@@ -22,6 +23,24 @@ class _CalculatorHomeState extends State<CalculatorHome> {
   static const _barPages = 4;
 
   CalculatorPageId? _selected;
+
+  /// The floating calculator takes over new settings when the user leaves the
+  /// app; by then they are saved.
+  late final AppLifecycleListener _lifecycle = AppLifecycleListener(
+    onPause: FloatingWindow.refresh,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle; // Late fields start on first use.
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

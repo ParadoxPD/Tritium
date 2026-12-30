@@ -22,7 +22,7 @@ void main() {
       app.sees(text);
     }
     // Every common tool exists.
-    expect(find.byType(ActionChip), findsNWidgets(2 + 6 + 8));
+    expect(find.byType(ActionChip), findsNWidgets(4 + 2 + 6 + 8));
 
     await app.enter(search, 'circle');
     await app.tap(find.widgetWithText(ActionChip, 'Circle'));
